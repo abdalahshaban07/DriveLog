@@ -62,7 +62,7 @@ async function openSettings(page: Page): Promise<void> {
   await dismissWhatsNewIfOpen(page);
 }
 
-function autoSection(page: Page, label = 'Auto backup') {
+function autoSection(page: Page, label = 'Backup reminder') {
   return page.locator(`section[aria-label="${label}"]`);
 }
 
@@ -96,7 +96,7 @@ test('a downloaded export counts as a backup', async ({ page }) => {
   expect(file.suggestedFilename()).toMatch(/^drivelog-backup-\d{4}-\d{2}-\d{2}\.json$/);
 
   await expect(section.getByText(/Last backup:/)).not.toContainText('Never');
-  await shotSection(page, 'Auto backup', '.qa/auto-backup-manual-en.png');
+  await shotSection(page, 'Backup reminder', '.qa/auto-backup-manual-en.png');
   await expectNoAppErrors(issues);
 });
 
@@ -106,9 +106,9 @@ test('unsupported browser shows the export fallback, no folder picker', async ({
   await openSettings(page);
 
   const section = autoSection(page);
-  await expect(section.getByText(/can't save to folders automatically/i)).toBeVisible();
+  await expect(section.getByText(/can't save to folders/i)).toBeVisible();
   await expect(section.getByRole('button', { name: 'Choose backup folder' })).toHaveCount(0);
-  await shotSection(page, 'Auto backup', '.qa/auto-backup-unsupported-en.png');
+  await shotSection(page, 'Backup reminder', '.qa/auto-backup-unsupported-en.png');
   await expectNoAppErrors(issues);
 });
 
@@ -134,7 +134,7 @@ test('choose folder writes a dated copy and shows status', async ({ page }) => {
   const after = await page.evaluate(() => window.__backupFiles?.size ?? 0);
   expect(after).toBe(1); // same-day copy is overwritten, not duplicated
 
-  await shotSection(page, 'Auto backup', '.qa/auto-backup-en.png');
+  await shotSection(page, 'Backup reminder', '.qa/auto-backup-en.png');
   await expectNoAppErrors(issues);
 });
 
@@ -196,7 +196,7 @@ test('stop unlinks the folder and returns to the chooser', async ({ page }) => {
   const section = autoSection(page);
   await section.getByRole('button', { name: 'Choose backup folder' }).click();
   await expect(section.getByText('My Backups')).toBeVisible();
-  await section.getByRole('button', { name: 'Stop auto backup' }).click();
+  await section.getByRole('button', { name: 'Stop reminder and unlink folder' }).click();
   await expect(section.getByRole('button', { name: 'Choose backup folder' })).toBeVisible();
   await expect(section.getByText('My Backups')).toHaveCount(0);
   await expectNoAppErrors(issues);
@@ -214,9 +214,9 @@ test('auto backup reads correctly in Arabic RTL', async ({ page }) => {
   await page.getByRole('button', { name: 'Language', exact: true }).click();
   await page.getByRole('option', { name: 'Arabic', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
-  const ar = autoSection(page, 'نسخ احتياطي تلقائي');
+  const ar = autoSection(page, 'تذكير بالنسخ الاحتياطي');
   await expect(ar.getByText('احفظ نسخة دلوقتي')).toBeVisible();
-  await shotSection(page, 'نسخ احتياطي تلقائي', '.qa/auto-backup-ar.png');
+  await shotSection(page, 'تذكير بالنسخ الاحتياطي', '.qa/auto-backup-ar.png');
   await expectNoAppErrors(issues);
 });
 test('overdue backup warns on home and in settings', async ({ page }) => {

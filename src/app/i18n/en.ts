@@ -344,14 +344,14 @@ export const en = {
   'backup.cancel': 'Cancel',
   'backup.done': 'Backup restored. A copy of your previous data was saved to your downloads first.',
   'backup.failed': 'Import failed. Your data was not changed.',
-  'backup.autoTitle': 'Auto backup',
+  'backup.autoTitle': 'Backup reminder',
   'backup.autoHint':
-    'Saves a copy to a folder you pick, then weekly. Your phone closes folder access when the app closes, so when a week passes you tap "Back up now" once and allow it. Keeps the latest 4.',
+    'Backups are not automatic: your phone closes folder access when the app closes. DriveLog reminds you every week; tap "Back up now" and allow access once, and the copy is saved to the folder. Keeps the latest 4.',
   'backup.chooseFolder': 'Choose backup folder',
   'backup.lastBackup': 'Last backup',
   'backup.never': 'Never',
   'backup.now': 'Back up now',
-  'backup.stop': 'Stop auto backup',
+  'backup.stop': 'Stop reminder and unlink folder',
   'backup.passphrase': 'Passphrase (optional)',
   'backup.passphraseHint': 'Encrypts backup files. You will need it to restore them.',
   'backup.passphraseSave': 'Save passphrase',
@@ -359,7 +359,7 @@ export const en = {
   'backup.saved': 'Backup saved',
   'backup.writeFailed': 'Could not write the backup. Check folder access and try again.',
   'backup.unsupported':
-    "This browser can't save to folders automatically. Use Export to keep a copy.",
+    "This browser can't save to folders. Use Export to keep a copy.",
   'backup.overdue': 'Backup overdue. Save a copy now to keep your data safe.',
   'backup.overdueTap': 'Weekly backup is waiting. Tap once and allow folder access to save it.',
   'backup.reminderTitle': 'Time to back up',
@@ -552,7 +552,7 @@ export const en = {
     'Tank capacity in Settings powers a more accurate fuel gauge. You can add it anytime.',
   'help.q.backup': 'How do backups work?',
   'help.a.backup':
-    'Settings → Export backup downloads a JSON file. Import lets you replace or merge. Keep your own copies.',
+    'Settings → Export backup downloads a JSON file. Import lets you replace or merge. Keep your own copies. DriveLog reminds you weekly; it does not back up by itself.',
   'help.q.reminders': 'How do reminders work?',
   'help.a.reminders':
     'Turn on Reminders in Settings. License and registration dates, plus maintenance dues, can nudge you. Browser notifications need permission.',
