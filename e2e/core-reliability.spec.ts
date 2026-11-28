@@ -53,7 +53,7 @@ async function importData(page: Page, data: any, mode: 'replace' | 'merge') {
       exact: true,
     })
     .click();
-  await expect(page.getByText('Backup restored', { exact: true })).toBeVisible();
+  await expect(page.getByText(/^Backup restored\./)).toBeVisible();
 }
 
 test('backup replace and repeated merge round-trip all sample ledgers without duplicates', async ({
