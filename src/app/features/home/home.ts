@@ -322,6 +322,27 @@ export class HomePage {
   readonly nextVaultDoc = computed(() => nextExpiringDoc(this.db.vehicleDocuments()));
   /** Linked backup folder with a stale weekly copy. */
   readonly backupOverdue = this.autoBackup.overdue;
+  readonly backupLinked = this.autoBackup.connected;
+  readonly backupBusy = signal(false);
+
+  /**
+   * Browsers drop folder write access when the app closes, so the weekly copy
+   * needs one tap: re-grant inside the tap, then write. Settings stays the fallback.
+   */
+  async backUpFromBanner(): Promise<void> {
+    if (this.backupBusy()) {
+      return;
+    }
+    this.backupBusy.set(true);
+    try {
+      const ok = await this.autoBackup.grantAndBackUp();
+      if (!ok) {
+        await this.router.navigateByUrl('/settings');
+      }
+    } finally {
+      this.backupBusy.set(false);
+    }
+  }
   /** At most one dismissible nudge on the dashboard, highest priority first. */
   readonly nudge = computed((): 'checklist' | 'vault' | 'install' | null => {
     if (this.showChecklist()) return 'checklist';

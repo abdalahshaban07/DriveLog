@@ -923,3 +923,10 @@
 .period-card {
   margin-block-end: var(--space-4);
 }
+
+.backup-nudge--btn {
+  width: 100%;
+  font: inherit;
+  border: 0;
+  cursor: pointer;
+}

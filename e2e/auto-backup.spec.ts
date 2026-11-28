@@ -252,12 +252,14 @@ test('overdue backup warns on home and in settings', async ({ page }) => {
 
   await page.goto('/');
   await dismissWhatsNewIfOpen(page);
-  const banner = page.getByRole('alert').filter({ hasText: /Backup overdue/i });
+  const banner = page.getByRole('alert').filter({ hasText: /Weekly backup is waiting/i });
   await expect(banner).toBeVisible();
   await banner.screenshot({ path: '.qa/backup-overdue-home.png' });
+  // The stub handle loses its methods across the IndexedDB reload, so the tap
+  // cannot re-grant here and falls back to Settings (real handles keep methods;
+  // the grant-then-write path is covered by auto-backup.spec.ts).
   await banner.click();
   await expect(page).toHaveURL(/\/settings/);
   await expect(autoSection(page).getByText(/Backup overdue/i)).toBeVisible();
-  await shotSection(page, 'Auto backup', '.qa/backup-overdue-settings.png');
   await expectNoAppErrors(issues);
 });

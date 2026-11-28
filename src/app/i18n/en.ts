@@ -346,7 +346,7 @@ export const en = {
   'backup.failed': 'Import failed. Your data was not changed.',
   'backup.autoTitle': 'Auto backup',
   'backup.autoHint':
-    'Saves a copy to a folder you pick: right away, then about weekly when you open the app and the folder still allows it. Keeps the latest 4.',
+    'Saves a copy to a folder you pick, then weekly. Your phone closes folder access when the app closes, so when a week passes you tap "Back up now" once and allow it. Keeps the latest 4.',
   'backup.chooseFolder': 'Choose backup folder',
   'backup.lastBackup': 'Last backup',
   'backup.never': 'Never',
@@ -361,8 +361,9 @@ export const en = {
   'backup.unsupported':
     "This browser can't save to folders automatically. Use Export to keep a copy.",
   'backup.overdue': 'Backup overdue. Save a copy now to keep your data safe.',
+  'backup.overdueTap': 'Weekly backup is waiting. Tap once and allow folder access to save it.',
   'backup.reminderTitle': 'Time to back up',
-  'backup.reminderBody': 'Open DriveLog and back up your data from Settings.',
+  'backup.reminderBody': 'Open DriveLog and tap the backup banner on Home.',
   'backup.decryptHint': 'This file is encrypted. Enter its passphrase to import.',
   'backup.decryptPassphrase': 'File passphrase',
   'backup.decryptImport': 'Decrypt & import',
