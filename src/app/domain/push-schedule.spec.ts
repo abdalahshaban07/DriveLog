@@ -147,3 +147,25 @@ describe('formatPush', () => {
     expect(formatPush({ ...soon, id: 'weird' }, '2026-11-27', 'ar').title).toBe('t');
   });
 });
+
+import { buildMonthlyReminder, isMonthlyReminder, planDevice } from './push-schedule';
+
+describe('monthly summary push', () => {
+  it('fires on the 1st of the next month and expires after 3 days', () => {
+    const r = buildMonthlyReminder('2026-11', 'DriveLog · Your car this month', 'Nov: 100 spent');
+    expect(r).toMatchObject({ id: 'month.2026-11', fireOn: '2026-12-01', expireOn: '2026-12-04' });
+    expect(buildMonthlyReminder('2026-12', 't', 'b')?.fireOn).toBe('2027-01-01');
+    expect(buildMonthlyReminder('bad', 't', 'b')).toBeNull();
+  });
+
+  it('is sent with its stored text, once, on the right day', () => {
+    const r = buildMonthlyReminder('2026-11', 'T', 'B')!;
+    expect(isMonthlyReminder(r)).toBe(true);
+    expect(formatPush(r, '2026-12-01', 'en')).toEqual({ title: 'T', body: 'B' });
+    const device = { tz: 'Africa/Cairo', lang: 'en', reminders: [r], sent: [] as string[] };
+    expect(planDevice(device, new Date('2026-11-30T12:00:00Z')).toSend).toHaveLength(0);
+    expect(planDevice(device, new Date('2026-12-01T06:15:00Z')).toSend).toHaveLength(1);
+    expect(planDevice({ ...device, sent: [r.id] }, new Date('2026-12-01T06:15:00Z')).toSend).toHaveLength(0);
+    expect(planDevice(device, new Date('2026-12-06T06:15:00Z')).toSend).toHaveLength(0);
+  });
+});

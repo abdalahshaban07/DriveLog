@@ -202,6 +202,34 @@ export function mergePushDues(base: readonly PushDue[], docDues: readonly PushDu
   return [...merged, ...docDues];
 }
 
+/** Days after the 1st a monthly summary is still worth sending. */
+export const PUSH_MONTH_GRACE_DAYS = 3;
+
+/**
+ * "Your car this month": one reminder per finished month, sent on the 1st of the
+ * next month. `prefix` is the finished month (YYYY-MM). The text is fixed when the
+ * app last synced; it is not a due item, so it has no kind or due date.
+ */
+export function buildMonthlyReminder(prefix: string, title: string, body: string): PushReminder | null {
+  if (!/^\d{4}-\d{2}$/.test(prefix)) {
+    return null;
+  }
+  const [y, m] = prefix.split('-').map(Number) as [number, number];
+  const next = new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 10);
+  return {
+    id: `month.${prefix}`,
+    fireOn: next,
+    expireOn: addDaysIso(next, PUSH_MONTH_GRACE_DAYS),
+    title,
+    body,
+  };
+}
+
+/** Monthly summaries open the home page (where Share month lives), not the due list. */
+export function isMonthlyReminder(r: { id: string }): boolean {
+  return r.id.startsWith('month.');
+}
+
 /** Reminders that are inside their window today and were not sent before. */
 export function selectToSend(
   reminders: readonly PushReminder[],

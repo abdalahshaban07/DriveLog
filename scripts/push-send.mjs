@@ -10,7 +10,7 @@
  * Node 22.18+ runs the shared TypeScript file directly.
  */
 import { createSign } from 'node:crypto';
-import { formatPush, parseDevice, planDevice, todayInTimeZone } from '../src/app/domain/push-schedule.ts';
+import { formatPush, isMonthlyReminder, parseDevice, planDevice, todayInTimeZone } from '../src/app/domain/push-schedule.ts';
 
 const PROJECT = process.env.FIREBASE_PROJECT_ID ?? '';
 const BASE = process.env.FIRESTORE_BASE ?? 'https://firestore.googleapis.com';
@@ -98,7 +98,7 @@ export function notificationPayload(reminder, today, lang) {
       badge: `${APP_URL}icons/badge-96.png`,
       lang: lang === 'en' ? 'en' : 'ar',
       dir: lang === 'en' ? 'ltr' : 'rtl',
-      data: { onActionClick: { default: { operation: 'navigateLastFocusedOrOpen', url: `${APP_URL}upcoming` } } },
+      data: { onActionClick: { default: { operation: 'navigateLastFocusedOrOpen', url: isMonthlyReminder(reminder) ? APP_URL : `${APP_URL}upcoming` } } },
     },
   });
 }

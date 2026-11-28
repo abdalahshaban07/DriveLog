@@ -3,7 +3,8 @@ import { SwPush } from '@angular/service-worker';
 import { firstValueFrom } from 'rxjs';
 import { Db } from '../data/db';
 import { buildDueItems, todayDateOnly } from '../domain/dues';
-import { buildPushReminders, mergePushDues, type PushDue } from '../domain/push-schedule';
+import { buildMonthShare, monthShareIsEmpty } from '../domain/month-share';
+import { PUSH_MONTH_GRACE_DAYS, buildMonthlyReminder, buildPushReminders, mergePushDues, type PushDue } from '../domain/push-schedule';
 import { upcomingDocTitle } from '../domain/upcoming';
 import type { MsgKey } from '../i18n/en';
 import { I18n } from '../i18n/i18n';
@@ -176,10 +177,13 @@ export class PushSync {
       kind: doc.kind,
     }));
     const dues = mergePushDues(baseDues, docDues);
-    const reminders = buildPushReminders(dues, {
-      soon: this.i18n.t('notify.due.soonTitle' as MsgKey),
-      overdue: this.i18n.t('notify.due.overdueTitle' as MsgKey),
-    });
+    const reminders = [
+      ...buildPushReminders(dues, {
+        soon: this.i18n.t('notify.due.soonTitle' as MsgKey),
+        overdue: this.i18n.t('notify.due.overdueTitle' as MsgKey),
+      }),
+      ...this.monthlyReminders(settings.currency),
+    ];
     const fields = {
       sub: JSON.stringify(sub.toJSON()),
       tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
@@ -212,5 +216,57 @@ export class PushSync {
     } catch {
       return false;
     }
+  }
+
+  /**
+   * "Your car this month": the summary of the current month goes out on the 1st of the
+   * next one. Early in a month the previous summary is kept too, so opening the app on
+   * the 1st (before the daily job runs) does not drop it. Empty months send nothing.
+   */
+  private monthlyReminders(currency: string) {
+    const now = new Date();
+    const dates = [now];
+    if (now.getDate() <= PUSH_MONTH_GRACE_DAYS) {
+      dates.unshift(new Date(now.getFullYear(), now.getMonth() - 1, 1));
+    }
+    const out = [];
+    for (const when of dates) {
+      const share = buildMonthShare(
+        this.db.fillUps(),
+        this.db.maintenance(),
+        this.db.breakdowns(),
+        this.db.otherExpenses(),
+        when,
+      );
+      if (monthShareIsEmpty(share)) {
+        continue;
+      }
+      const month = this.i18n.formatDate(`${share.prefix}-01`, { month: 'long', year: 'numeric' });
+      const parts = [
+        this.i18n.t('notify.month.spent' as MsgKey, {
+          month,
+          total: this.i18n.formatMoney(share.total, currency, 0),
+        }),
+      ];
+      if (share.km != null) {
+        parts.push(
+          this.i18n.t('notify.month.km' as MsgKey, {
+            km: this.i18n.formatNumber(Math.round(share.km), { maximumFractionDigits: 0 }),
+          }),
+        );
+      }
+      if (share.fillCount) {
+        parts.push(this.i18n.t('notify.month.fills' as MsgKey, { count: share.fillCount }));
+      }
+      const reminder = buildMonthlyReminder(
+        share.prefix,
+        `DriveLog · ${this.i18n.t('notify.month.title' as MsgKey)}`,
+        parts.join(' · '),
+      );
+      if (reminder) {
+        out.push(reminder);
+      }
+    }
+    return out;
   }
 }
