@@ -492,6 +492,8 @@ export interface BackupState {
   id: string;
   directoryName?: string;
   directoryHandle?: FileSystemDirectoryHandle;
+  /** ISO timestamp of the first run on this device; starts the pre-backup grace period. */
+  firstRunAt?: string;
   /** ISO timestamp of the last successful auto/manual folder backup. */
   lastBackupAt?: string;
   /** ISO timestamp of the last weekly fallback reminder. */

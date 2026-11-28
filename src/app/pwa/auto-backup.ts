@@ -1,7 +1,7 @@
 import { Injectable, InjectionToken, computed, inject } from '@angular/core';
 import { Db } from '../data/db';
 import { encryptBackup } from '../domain/backup-crypto';
-import { backupFileName, isWeeklyDue, pruneBackupNames } from '../domain/backup-schedule';
+import { backupFileName, isBackupOverdue, isWeeklyDue, pruneBackupNames } from '../domain/backup-schedule';
 import { I18n } from '../i18n/i18n';
 import { Notify } from './notify';
 
@@ -45,6 +45,7 @@ export class AutoBackup {
   private readonly i18n = inject(I18n);
   private readonly notify = inject(Notify);
   private readonly picker = inject(DIRECTORY_PICKER);
+  private inFlight: Promise<boolean> | null = null;
 
   readonly supported = computed(() => this.picker !== null);
   readonly state = this.db.backupState;
@@ -53,7 +54,13 @@ export class AutoBackup {
   /** Folder linked and the weekly copy is due; drives in-app overdue warnings. */
   readonly overdue = computed(() => {
     const state = this.state();
-    return state?.directoryHandle != null && isWeeklyDue(state.lastBackupAt, new Date());
+    const now = new Date();
+    // A linked folder that never produced a copy is a failure worth surfacing at
+    // once; without a folder (manual exports only) a fresh install gets a grace
+    // period first.
+    return state?.directoryHandle != null
+      ? isWeeklyDue(state.lastBackupAt, now)
+      : isBackupOverdue(state?.lastBackupAt, state?.firstRunAt, now);
   });
 
   /** Link a user-picked folder, then write the first copy immediately. */
@@ -84,9 +91,9 @@ export class AutoBackup {
 
   /** Boot path: write when due and already granted, else nudge at most weekly. */
   async check(): Promise<void> {
-    const state = this.state();
-    const dir = this.dirOf(state?.directoryHandle);
+    const dir = this.dirOf(this.state()?.directoryHandle);
     if (!dir) {
+      await this.remindIfDue();
       return;
     }
     const now = new Date();
@@ -96,29 +103,50 @@ export class AutoBackup {
     } catch {
       return; // folder removed or handle revoked
     }
-    const backupDue = isWeeklyDue(state?.lastBackupAt, now);
     if (perm === 'granted') {
-      if (backupDue) {
+      if (isWeeklyDue(this.state()?.lastBackupAt, now)) {
         await this.backUpNow();
       }
       return;
     }
-    // Write access needs a gesture. Nudge at most weekly, only while a copy is
-    // due, and only count a reminder that actually reached the user.
-    if (backupDue && isWeeklyDue(state?.lastReminderAt, now)) {
-      const shown = await this.notify.showGeneric(
-        this.i18n.t('backup.reminderTitle'),
-        this.i18n.t('backup.reminderBody'),
-        'drivelog-backup',
-      );
-      if (shown) {
-        await this.db.updateBackupState({ lastReminderAt: now.toISOString() });
-      }
+    // Write access needs a gesture.
+    await this.remindIfDue();
+  }
+
+  /** Weekly nudge, counted only when it actually reached the user. */
+  private async remindIfDue(): Promise<void> {
+    const now = new Date();
+    if (!this.overdue() || !isWeeklyDue(this.state()?.lastReminderAt, now)) {
+      return;
+    }
+    const shown = await this.notify.showGeneric(
+      this.i18n.t('backup.reminderTitle'),
+      this.i18n.t('backup.reminderBody'),
+      'drivelog-backup',
+    );
+    if (shown) {
+      await this.db.updateBackupState({ lastReminderAt: now.toISOString() });
     }
   }
 
-  /** Write one dated copy and prune old ones. False when access is missing. */
-  async backUpNow(): Promise<boolean> {
+  /**
+   * Write one dated copy and prune old ones. False when access is missing.
+   * Boot, visibility change and the settings button can overlap; a second writer
+   * on the same dated file would interleave and leave it half-written.
+   */
+  backUpNow(): Promise<boolean> {
+    this.inFlight ??= this.writeCopy().finally(() => {
+      this.inFlight = null;
+    });
+    return this.inFlight;
+  }
+
+  /** Count a downloaded export as a backup so the nudge stays honest. */
+  async noteManualExport(): Promise<void> {
+    await this.db.updateBackupState({ lastBackupAt: new Date().toISOString() });
+  }
+
+  private async writeCopy(): Promise<boolean> {
     const state = this.state();
     const dir = this.dirOf(state?.directoryHandle);
     if (!dir) {
@@ -134,18 +162,39 @@ export class AutoBackup {
       const payload = passphrase
         ? JSON.stringify(await encryptBackup(plain, passphrase), null, 2)
         : plain;
-      const file = await dir.getFileHandle(backupFileName(now, Boolean(passphrase)), {
-        create: true,
-      });
+      const name = backupFileName(now, Boolean(passphrase));
+      const file = await dir.getFileHandle(name, { create: true });
       const writable = await file.createWritable();
       await writable.write(payload);
       await writable.close();
+      if (!(await this.copyLanded(file, payload))) {
+        // A short or empty file is worse than none: never leave it looking valid.
+        try {
+          await dir.removeEntry(name);
+        } catch {
+          // Locked or already gone; the next attempt overwrites the same day.
+        }
+        return false;
+      }
       // Stamp before pruning: a locked old file must not fail a written backup.
       await this.db.updateBackupState({ lastBackupAt: now.toISOString() });
       await this.prune(dir);
       return true;
     } catch {
       return false;
+    }
+  }
+
+  /** Read the copy back so a silently truncated write never counts as a backup. */
+  private async copyLanded(
+    file: FileSystemFileHandle,
+    payload: string,
+  ): Promise<boolean> {
+    try {
+      const written = await file.getFile();
+      return written.size === new TextEncoder().encode(payload).byteLength;
+    } catch {
+      return true; // no size check on this browser; keep the copy it wrote
     }
   }
 

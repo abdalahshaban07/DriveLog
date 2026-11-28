@@ -30,6 +30,9 @@ async function stubPicker(page: Page, supported: boolean): Promise<void> {
               },
               close: async () => {},
             }),
+            getFile: async () => ({
+              size: new TextEncoder().encode(files.get(name) ?? '').byteLength,
+            }),
           };
         }
         async removeEntry(name: string) {
@@ -78,6 +81,24 @@ async function expectNoAppErrors(issues: { text: string }[]): Promise<void> {
   );
   expect(real, real.map((i) => i.text).join('\n')).toEqual([]);
 }
+
+test('a downloaded export counts as a backup', async ({ page }) => {
+  const issues = watchConsole(page);
+  await stubPicker(page, false);
+  await openSettings(page);
+
+  const section = autoSection(page);
+  await expect(section.getByText(/Last backup:/)).toContainText('Never');
+
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export backup' }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toMatch(/^drivelog-backup-\d{4}-\d{2}-\d{2}\.json$/);
+
+  await expect(section.getByText(/Last backup:/)).not.toContainText('Never');
+  await shotSection(page, 'Auto backup', '.qa/auto-backup-manual-en.png');
+  await expectNoAppErrors(issues);
+});
 
 test('unsupported browser shows the export fallback, no folder picker', async ({ page }) => {
   const issues = watchConsole(page);

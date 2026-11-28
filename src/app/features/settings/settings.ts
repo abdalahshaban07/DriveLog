@@ -279,6 +279,9 @@ export class SettingsPage {
     a.download = `${prefix}-${day}.json`;
     a.click();
     URL.revokeObjectURL(url);
+    // A downloaded copy is a real backup: count it so the weekly nudge and the
+    // "last backup" line tell the truth on browsers without folder access.
+    void this.autoBackup.noteManualExport();
   }
 
   async onFile(event: Event): Promise<void> {

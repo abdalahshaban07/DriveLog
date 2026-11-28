@@ -397,7 +397,20 @@ export class Db {
       this._preTripChecksAll.set(preTripRows);
       this._chargeSessionsAll.set(chargeRows);
       this._fuelPriceHistoryAll.set(priceHistoryRows);
-      this._backupState.set(backupStateRaw[0] ?? null);
+      const storedBackupState = backupStateRaw[0] ?? null;
+      if (storedBackupState?.firstRunAt) {
+        this._backupState.set(storedBackupState);
+      } else {
+        // First run on this device: stamp it so the backup nudge gives a new
+        // install a grace period instead of nagging on day one.
+        const seeded: BackupState = {
+          ...(storedBackupState ?? { id: 'backupState' }),
+          firstRunAt: nowIso(),
+          id: 'backupState',
+        };
+        await this.put(BACKUP_STATE_STORE, seeded);
+        this._backupState.set(seeded);
+      }
       if (active) {
         this.recalcOdometer();
       }

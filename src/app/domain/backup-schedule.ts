@@ -24,6 +24,30 @@ export function backupFileName(now: Date, encrypted: boolean): string {
   return `${BACKUP_PREFIX}${day}${encrypted ? '.json.enc' : '.json'}`;
 }
 
+/** Days a fresh install may go without any copy before the first nudge. */
+export const BACKUP_GRACE_DAYS = 7;
+
+/**
+ * Overdue warning for every setup, folder-linked or manual export only: a
+ * never-backed-up install gets one grace period from first run, anything with
+ * a timestamp follows the weekly cadence.
+ */
+export function isBackupOverdue(
+  lastAt: string | null | undefined,
+  firstRunAt: string | null | undefined,
+  now: Date,
+): boolean {
+  if (!isWeeklyDue(lastAt, now)) {
+    return false;
+  }
+  const last = lastAt ? Date.parse(lastAt) : NaN;
+  if (Number.isFinite(last)) {
+    return true;
+  }
+  const first = firstRunAt ? Date.parse(firstRunAt) : NaN;
+  return Number.isFinite(first) && now.getTime() - first >= BACKUP_GRACE_DAYS * DAY_MS;
+}
+
 /** Dated backup names to delete so only the newest `keep` remain. */
 export function pruneBackupNames(names: readonly string[], keep = BACKUP_KEEP): string[] {
   const dated = names

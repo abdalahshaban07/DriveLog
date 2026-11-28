@@ -17,7 +17,7 @@ beforeAll(() => {
   }
 });
 
-function makeFakeDir(perm: PermissionState = 'granted') {
+function makeFakeDir(perm: PermissionState = 'granted', opts: { truncateTo?: number } = {}) {
   const files = new Map<string, string>();
   const dir = {
     name: 'Backups',
@@ -29,6 +29,11 @@ function makeFakeDir(perm: PermissionState = 'granted') {
           files.set(name, data);
         },
         close: async () => {},
+      }),
+      getFile: async () => ({
+        size:
+          opts.truncateTo ??
+          new TextEncoder().encode(files.get(name) ?? '').byteLength,
       }),
     }) as unknown as FileSystemFileHandle),
     removeEntry: vi.fn(async (name: string) => {
@@ -102,6 +107,7 @@ describe('AutoBackup', () => {
     updateBackupState.mockClear();
     exportBackup.mockClear();
     showGeneric.mockClear();
+    showGeneric.mockResolvedValue(true);
     picker = vi.fn(async () => null);
   });
 
@@ -279,6 +285,64 @@ describe('AutoBackup', () => {
     expect(await service.backUpNow()).toBe(false);
     expect(dir.getFileHandle).not.toHaveBeenCalled();
     expect(backupState()?.lastBackupAt).toBeUndefined();
+  });
+
+  it('counts a downloaded export as a backup', async () => {
+    configure(picker);
+    expect(backupState()?.lastBackupAt).toBeUndefined();
+
+    await service.noteManualExport();
+    expect(Date.parse(backupState()!.lastBackupAt!)).toBeGreaterThan(Date.now() - 60_000);
+  });
+
+  it('warns about a manual-only install once the grace period ends', () => {
+    configure(picker);
+    const oldFirstRun = new Date(Date.now() - 8 * 86_400_000).toISOString();
+
+    backupState.set({ id: 'backupState', firstRunAt: oldFirstRun });
+    expect(service.overdue()).toBe(true);
+
+    backupState.set({ id: 'backupState', firstRunAt: new Date().toISOString() });
+    expect(service.overdue()).toBe(false);
+
+    backupState.set({
+      id: 'backupState',
+      firstRunAt: oldFirstRun,
+      lastBackupAt: new Date().toISOString(),
+    });
+    expect(service.overdue()).toBe(false);
+  });
+
+  it('nudges a manual-only install when nothing was saved for a week', async () => {
+    configure(picker);
+    backupState.set({
+      id: 'backupState',
+      firstRunAt: new Date(Date.now() - 8 * 86_400_000).toISOString(),
+    });
+
+    await service.check();
+    expect(showGeneric).toHaveBeenCalledTimes(1);
+    expect(backupState()?.lastReminderAt).toBeTruthy();
+  });
+
+  it('shares one write when backups overlap', async () => {
+    const dir = makeFakeDir();
+    link(dir);
+    configure(picker);
+
+    const [first, second] = await Promise.all([service.backUpNow(), service.backUpNow()]);
+    expect([first, second]).toEqual([true, true]);
+    expect(dir.getFileHandle).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not count a truncated copy as a backup', async () => {
+    const dir = makeFakeDir('granted', { truncateTo: 0 });
+    link(dir);
+    configure(picker);
+
+    expect(await service.backUpNow()).toBe(false);
+    expect(backupState()?.lastBackupAt).toBeUndefined();
+    expect(dir.files.size).toBe(0);
   });
 
   it('disconnect unlinks the folder and clears the passphrase', async () => {
