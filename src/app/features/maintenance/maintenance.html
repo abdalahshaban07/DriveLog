@@ -111,6 +111,9 @@
       <app-numeric-field [label]="i18n.t('maint.dueKm')" [(value)]="dueKm" />
       <app-date-field [label]="i18n.t('maint.dueDate')" [(value)]="dueDate" mode="due" />
     </div>
+    @if (intervalHint()) {
+      <p class="maint-form__hint">{{ intervalHint() }}</p>
+    }
     <app-text-field [label]="i18n.t('maint.step.notes')" [(value)]="note" [multiline]="true" />
   </section>
 

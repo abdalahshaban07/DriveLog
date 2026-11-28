@@ -3,6 +3,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   ElementRef,
   Injector,
   runInInjectionContext,
@@ -17,6 +18,7 @@ import { countryFromCurrency } from '../../domain/country';
 import { buildDueItems, todayDateOnly } from '../../domain/dues';
 import { firstDueHolidayNudge, type PublicHoliday } from '../../domain/holidays';
 import { SYSTEM_ENGINE_OIL_ID } from '../../domain/part-catalog';
+import { PART_INTERVALS, suggestNextDue, type PartInterval } from '../../domain/part-intervals';
 import { legacyTypeForPart } from '../../domain/health-migration';
 import { dueItemLabel, maintenanceRecordLabel, partDefinitionLabel } from '../../domain/part-name';
 import { sampleDiscoveryHoliday } from '../../domain/sample-data';
@@ -150,6 +152,57 @@ export class MaintenancePage {
   );
 
   readonly canSave = computed(() => !!this.partId());
+
+  /** Prefill next due from the part's estimated interval; stays fully editable. */
+  private readonly intervalSuggestion = effect(() => {
+    const partId = this.partId();
+    if (this.editId() !== null || this.dueKm() !== '' || this.dueDate() !== '') {
+      return;
+    }
+    const car = this.db.car();
+    if (!car) {
+      return;
+    }
+    const suggestion = suggestNextDue(partId, car.currentOdometer);
+    if (!suggestion) {
+      return;
+    }
+    if (suggestion.dueKm != null) {
+      this.dueKm.set(odometerInputValue(suggestion.dueKm));
+    }
+    if (suggestion.dueDate) {
+      this.dueDate.set(suggestion.dueDate);
+    }
+  });
+
+  /** "Every 5,000 km or 6 months" text for the selected part, when known. */
+  readonly intervalHint = computed(() => {
+    const interval: PartInterval | undefined = PART_INTERVALS[this.partId()];
+    if (!interval) {
+      return '';
+    }
+    const parts: string[] = [];
+    if (interval.km != null) {
+      parts.push(this.i18n.formatUnit(interval.km, 'common.km'));
+    }
+    if (interval.months != null) {
+      const years = interval.months / 12;
+      if (Number.isInteger(years)) {
+        const key =
+          years === 1
+            ? 'maint.interval.year1'
+            : years === 2
+              ? 'maint.interval.year2'
+              : 'maint.interval.years';
+        parts.push(this.i18n.t(key as MsgKey, { n: years }));
+      } else {
+        parts.push(this.i18n.t('maint.interval.months' as MsgKey, { n: interval.months }));
+      }
+    }
+    return this.i18n.t('maint.interval.hint' as MsgKey, {
+      value: parts.join(this.i18n.t('maint.interval.or' as MsgKey)),
+    });
+  });
 
   readonly history = computed(() =>
     [...this.db.maintenance()].sort(
