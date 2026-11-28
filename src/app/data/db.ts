@@ -402,10 +402,15 @@ export class Db {
         this._backupState.set(storedBackupState);
       } else {
         // First run on this device: stamp it so the backup nudge gives a new
-        // install a grace period instead of nagging on day one.
+        // install a grace period instead of nagging on day one. An install that
+        // already holds records is not new, so it keeps its real age.
+        const oldestRecord = cars.reduce<string | null>(
+          (oldest, c) => (c.createdAt && (!oldest || c.createdAt < oldest) ? c.createdAt : oldest),
+          null,
+        );
         const seeded: BackupState = {
           ...(storedBackupState ?? { id: 'backupState' }),
-          firstRunAt: nowIso(),
+          firstRunAt: oldestRecord ?? nowIso(),
           id: 'backupState',
         };
         await this.put(BACKUP_STATE_STORE, seeded);
