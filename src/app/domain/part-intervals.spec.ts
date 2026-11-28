@@ -26,7 +26,7 @@ describe('part interval suggestions', () => {
   it('suggests a date only for parts without a km interval', () => {
     const s = suggestNextDue('sys-battery', 45_000, '2026-11-29');
     expect(s?.dueKm).toBeUndefined();
-    expect(s?.dueDate).toBe('2028-11-29');
+    expect(s?.dueDate).toBe('2029-11-29');
   });
 
   it('keeps the calendar day across year ends and short months', () => {

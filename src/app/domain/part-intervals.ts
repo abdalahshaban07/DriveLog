@@ -7,9 +7,10 @@ import { todayDateOnly } from './dues';
  * on common manufacturer schedules and AAA guidance:
  *  - Oil/filter: 5,000-10,000 km or 6-12 months (manufacturer schedules;
  *    severe heat/dust driving sits at the short end).
- *  - Battery: ~3 years in hot climates, 3-5 otherwise (AAA).
+ *  - Battery: ~3 years in hot climates, 5+ in cool ones (AAA).
  *  - Air/cabin filters: 12,000-15,000 miles (~20,000-24,000 km) or yearly (AAA).
- *  - Brake pads: commonly 30,000-70,000 km depending on driving.
+ *  - Brake pads: 20,000-25,000 miles (~32,000-40,000 km) in very severe
+ *    heavy-traffic city use, 40,000-60,000 miles on average (Chevrolet).
  *  - Serpentine belt ~60,000-100,000 km, timing belt ~100,000-160,000 km
  *    (manufacturer schedules vary widely; check the service book).
  *  - Tires: age limit ~4-6 years; tread wear usually first around 40,000 km.
@@ -25,11 +26,11 @@ export const PART_INTERVALS: Readonly<Record<string, PartInterval>> = {
   'sys-oil-filter': { km: 5_000, months: 6 },
   'sys-air-filter': { km: 20_000, months: 12 },
   'sys-cabin-filter': { km: 20_000, months: 12 },
-  'sys-battery': { months: 24 },
+  'sys-battery': { months: 36 },
   'sys-tires': { km: 40_000, months: 48 },
   'sys-serpentine-belt': { km: 60_000, months: 48 },
   'sys-timing-belt': { km: 100_000, months: 60 },
-  'sys-brake-pads': { km: 40_000, months: 24 },
+  'sys-brake-pads': { km: 30_000, months: 24 },
 };
 
 export interface DueSuggestion {
