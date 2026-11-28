@@ -34,3 +34,21 @@ describe('mayReloadQuietly', () => {
     expect(mayReloadQuietly({ ...idle, dialogOpen: true })).toBe(false);
   });
 });
+
+import { installMode } from './install-pwa';
+
+describe('installMode', () => {
+  const base = { installed: false, canPrompt: false, isIos: false, isSafari: false };
+  it('uses the native prompt when the browser offers it', () => {
+    expect(installMode({ ...base, canPrompt: true })).toBe('prompt');
+  });
+  it('shows Safari steps on iPhone and a Safari hint in other iPhone browsers', () => {
+    expect(installMode({ ...base, isIos: true, isSafari: true })).toBe('ios');
+    expect(installMode({ ...base, isIos: true })).toBe('ios-other-browser');
+  });
+  it('shows nothing when installed or when there is no way to install', () => {
+    expect(installMode({ ...base, installed: true, canPrompt: true })).toBeNull();
+    expect(installMode({ ...base, installed: true, isIos: true, isSafari: true })).toBeNull();
+    expect(installMode(base)).toBeNull();
+  });
+});

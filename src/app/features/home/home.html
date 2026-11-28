@@ -53,7 +53,7 @@
             }
           }
           @case ('install') {
-            <app-install-card (install)="promptInstall()" (dismiss)="dismissInstallCard()" />
+            <app-install-card [mode]="installMode()" (install)="promptInstall()" (dismiss)="dismissInstallCard()" />
           }
         }
 

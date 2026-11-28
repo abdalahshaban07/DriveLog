@@ -255,8 +255,7 @@ export class HomePage {
       this.hasRealFills() &&
       !this.sampleMode() &&
       !this.db.settings().installCardDismissed &&
-      this.install.canPrompt() &&
-      !this.install.installed(),
+      this.install.mode() !== null,
   );
   readonly checklistItems = computed((): ChecklistItem[] => {
     const draft = buildSetupChecklist({
@@ -510,8 +509,12 @@ export class HomePage {
     await this.db.updateSettings({ installCardDismissed: true });
   }
 
+  readonly installMode = this.install.mode;
+
   async promptInstall(): Promise<void> {
     await this.install.promptInstall();
+    // Accepted or not, do not ask again from the home card.
+    await this.db.updateSettings({ installCardDismissed: true });
   }
 
   onQuickSaved(): void {

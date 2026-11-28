@@ -1,4 +1,4 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 import { SwUpdate, VersionReadyEvent } from '@angular/service-worker';
 import { filter } from 'rxjs';
 import { WhatsNew } from './whats-new';
@@ -48,6 +48,31 @@ export function mayReloadQuietly(state: QuietReloadState): boolean {
   return state.idleMs >= SW_IDLE_RELOAD_MS;
 }
 
+export type InstallMode = 'prompt' | 'ios' | 'ios-other-browser';
+
+/**
+ * How the home install card should help: the native prompt when the browser offers
+ * one (Android, desktop Chrome/Edge), Safari steps on iPhone, "open in Safari" in
+ * another iPhone browser. Nothing once installed, or when the browser gives no way in.
+ */
+export function installMode(s: {
+  installed: boolean;
+  canPrompt: boolean;
+  isIos: boolean;
+  isSafari: boolean;
+}): InstallMode | null {
+  if (s.installed) {
+    return null;
+  }
+  if (s.canPrompt) {
+    return 'prompt';
+  }
+  if (s.isIos) {
+    return s.isSafari ? 'ios' : 'ios-other-browser';
+  }
+  return null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class InstallPwa {
   private deferred: BeforeInstallPromptEvent | null = null;
@@ -59,6 +84,14 @@ export class InstallPwa {
   readonly isSafari =
     /safari/i.test(navigator.userAgent) &&
     !/crios|fxios|edgios|chrome/i.test(navigator.userAgent);
+  readonly mode = computed(() =>
+    installMode({
+      installed: this.installed(),
+      canPrompt: this.canPrompt(),
+      isIos: this.isIos,
+      isSafari: this.isSafari,
+    }),
+  );
   private lastInteractionAt = Date.now();
   private quietReloadArmed = false;
 
