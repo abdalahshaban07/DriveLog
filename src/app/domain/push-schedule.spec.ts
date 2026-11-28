@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   addDaysIso,
   buildPushReminders,
+  mergePushDues,
   pruneSent,
   PUSH_MAX_PER_RUN,
   selectToSend,
@@ -88,6 +89,44 @@ describe('push schedule', () => {
 });
 
 import { formatPush } from './push-schedule';
+
+describe('vault document dues', () => {
+  const base = [
+    { id: 'license', dueDate: '2026-12-04', label: 'الرخصة' },
+    { id: 'maint-m1', dueDate: '2026-12-02', label: 'تيل الفرامل' },
+  ];
+  it('adds insurance and inspection documents with their kind', () => {
+    const merged = mergePushDues(base, [
+      { id: 'doc-a1', dueDate: '2026-12-01', label: 'التأمين', kind: 'insurance' },
+      { id: 'doc-b2', dueDate: '2026-12-20', label: 'الفحص', kind: 'inspection' },
+    ]);
+    expect(merged.map((d) => d.id)).toEqual(['license', 'maint-m1', 'doc-a1', 'doc-b2']);
+    const reminders = buildPushReminders(merged, titles);
+    const ins = reminders.find((r) => r.id.startsWith('doc-a1.soon.'));
+    expect(ins?.kind).toBe('insurance');
+  });
+  it('a vault license or registration replaces the Car date (no duplicates)', () => {
+    const merged = mergePushDues(base, [
+      { id: 'doc-c3', dueDate: '2027-01-10', label: 'الرخصة', kind: 'license' },
+    ]);
+    expect(merged.map((d) => d.id)).toEqual(['maint-m1', 'doc-c3']);
+  });
+  it('formats insurance and inspection pushes in Arabic and English', () => {
+    const [soonIns] = buildPushReminders(
+      [{ id: 'doc-a1', dueDate: '2026-12-10', label: 'التأمين', kind: 'insurance' }],
+      titles,
+    );
+    expect(formatPush(soonIns!, '2026-12-01', 'ar').title).toBe('DriveLog · التأمين قرّبت');
+    expect(formatPush(soonIns!, '2026-12-01', 'ar').body).toContain('فاضل');
+    expect(formatPush(soonIns!, '2026-12-01', 'en').title).toBe('DriveLog · Insurance due soon');
+    const [soonInsp] = buildPushReminders(
+      [{ id: 'doc-b2', dueDate: '2026-12-10', label: 'الفحص', kind: 'inspection' }],
+      titles,
+    );
+    expect(formatPush(soonInsp!, '2026-12-01', 'ar').title).toBe('DriveLog · الفحص قرّبت');
+    expect(formatPush(soonInsp!, '2026-12-01', 'en').title).toBe('DriveLog · Inspection due soon');
+  });
+});
 
 describe('formatPush', () => {
   const soon = { id: 'maint-abc.soon.2026-12-05', fireOn: '2026-11-21', expireOn: '2026-12-04', title: 't', body: 'فرامل' };

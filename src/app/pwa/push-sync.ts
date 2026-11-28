@@ -3,7 +3,8 @@ import { SwPush } from '@angular/service-worker';
 import { firstValueFrom } from 'rxjs';
 import { Db } from '../data/db';
 import { buildDueItems, todayDateOnly } from '../domain/dues';
-import { buildPushReminders, type PushDue } from '../domain/push-schedule';
+import { buildPushReminders, mergePushDues, type PushDue } from '../domain/push-schedule';
+import { upcomingDocTitle } from '../domain/upcoming';
 import type { MsgKey } from '../i18n/en';
 import { I18n } from '../i18n/i18n';
 import { Notify } from './notify';
@@ -153,7 +154,7 @@ export class PushSync {
       return false;
     }
 
-    const dues: PushDue[] = buildDueItems(
+    const baseDues: PushDue[] = buildDueItems(
       settings,
       this.db.maintenance(),
       car.currentOdometer,
@@ -166,6 +167,15 @@ export class PushSync {
         dueDate: d.dueDate!,
         label: this.i18n.t(d.labelKey as MsgKey, d.labelParams),
       }));
+    // Vault documents (insurance, inspection, ...) push too; a vault
+    // license/registration replaces the Car date, like the Upcoming page.
+    const docDues: PushDue[] = this.db.vehicleDocuments().map((doc) => ({
+      id: `doc-${doc.id}`,
+      dueDate: doc.expiryDate,
+      label: upcomingDocTitle(doc.kind, doc.label, (key) => this.i18n.t(key as MsgKey)),
+      kind: doc.kind,
+    }));
+    const dues = mergePushDues(baseDues, docDues);
     const reminders = buildPushReminders(dues, {
       soon: this.i18n.t('notify.due.soonTitle' as MsgKey),
       overdue: this.i18n.t('notify.due.overdueTitle' as MsgKey),

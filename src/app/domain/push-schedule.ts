@@ -9,6 +9,8 @@ export interface PushDue {
   dueDate: string;
   /** Text shown for the item, already localized by the app. */
   label: string;
+  /** Item kind when the id alone does not say it, e.g. a vault document. */
+  kind?: string;
 }
 
 export interface PushReminder {
@@ -59,8 +61,22 @@ function kindOf(id: string): string {
   return id.startsWith('maint-') ? 'maint' : id;
 }
 
-const KIND_AR: Record<string, string> = { maint: 'صيانة', license: 'الرخصة', registration: 'تجديد الرخصة' };
-const KIND_EN: Record<string, string> = { maint: 'Maintenance', license: 'License', registration: 'Registration' };
+const KIND_AR: Record<string, string> = {
+  maint: 'صيانة',
+  license: 'الرخصة',
+  registration: 'تجديد الرخصة',
+  insurance: 'التأمين',
+  inspection: 'الفحص',
+  other: 'مستند',
+};
+const KIND_EN: Record<string, string> = {
+  maint: 'Maintenance',
+  license: 'License',
+  registration: 'Registration',
+  insurance: 'Insurance',
+  inspection: 'Inspection',
+  other: 'Document',
+};
 
 function daysAr(n: number): string {
   if (n === 1) {
@@ -154,7 +170,7 @@ export function buildPushReminders(
       expireOn: addDaysIso(due.dueDate, -1),
       title: titles.soon,
       body: due.label,
-      kind: kindOf(due.id),
+      kind: due.kind ?? kindOf(due.id),
       item: due.label,
       due: due.dueDate,
     });
@@ -164,12 +180,26 @@ export function buildPushReminders(
       expireOn: addDaysIso(due.dueDate, PUSH_OVERDUE_GRACE_DAYS),
       title: titles.overdue,
       body: due.label,
-      kind: kindOf(due.id),
+      kind: due.kind ?? kindOf(due.id),
       item: due.label,
       due: due.dueDate,
     });
   }
   return out;
+}
+
+/**
+ * Merge vault-document dues into the car/maintenance dues for push. A vault
+ * license/registration document replaces the Car-derived date (the vault is the
+ * expiry source of truth); other kinds (insurance, inspection, ...) are added.
+ */
+export function mergePushDues(base: readonly PushDue[], docDues: readonly PushDue[]): PushDue[] {
+  const docKinds = new Set(docDues.map((d) => d.kind).filter((k) => k != null));
+  const merged = base.filter((d) => {
+    const k = d.kind ?? kindOf(d.id);
+    return !((k === 'license' || k === 'registration') && docKinds.has(k));
+  });
+  return [...merged, ...docDues];
 }
 
 /** Reminders that are inside their window today and were not sent before. */
