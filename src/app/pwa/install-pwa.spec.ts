@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { mayReloadQuietly, shouldAutoApplySwUpdate, SW_IDLE_RELOAD_MS, SW_RELOAD_KEY } from './install-pwa';
+import {
+  mayReloadAtStartup,
+  mayReloadQuietly,
+  shouldAutoApplySwUpdate,
+  SW_IDLE_RELOAD_MS,
+  SW_RELOAD_KEY,
+  SW_STARTUP_GRACE_MS,
+} from './install-pwa';
 
 describe('shouldAutoApplySwUpdate', () => {
   it('applies once per session', () => {
@@ -32,6 +39,28 @@ describe('mayReloadQuietly', () => {
     expect(mayReloadQuietly({ ...idle, editing: true })).toBe(false);
     expect(mayReloadQuietly({ ...idle, editing: true, hidden: true })).toBe(false);
     expect(mayReloadQuietly({ ...idle, dialogOpen: true })).toBe(false);
+  });
+});
+
+describe('mayReloadAtStartup', () => {
+  const opening = { msSinceBoot: 2000, interacted: false, editing: false, dialogOpen: false };
+
+  it('replaces the build while the app is still opening', () => {
+    expect(mayReloadAtStartup(opening)).toBe(true);
+    expect(mayReloadAtStartup({ ...opening, msSinceBoot: SW_STARTUP_GRACE_MS })).toBe(true);
+  });
+
+  it('stops once the user has touched anything', () => {
+    expect(mayReloadAtStartup({ ...opening, interacted: true })).toBe(false);
+  });
+
+  it('never reloads over typing or an open sheet', () => {
+    expect(mayReloadAtStartup({ ...opening, editing: true })).toBe(false);
+    expect(mayReloadAtStartup({ ...opening, dialogOpen: true })).toBe(false);
+  });
+
+  it('leaves a settled screen to the quiet path', () => {
+    expect(mayReloadAtStartup({ ...opening, msSinceBoot: SW_STARTUP_GRACE_MS + 1 })).toBe(false);
   });
 });
 

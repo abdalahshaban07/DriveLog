@@ -8,6 +8,8 @@ export const SW_RELOAD_KEY = 'drivelog.swReloaded';
 export const SW_IDLE_RELOAD_MS = 45_000;
 /** Stop hunting for a quiet moment after this long; the next cold open loads the new build anyway. */
 export const SW_QUIET_WINDOW_MS = 15 * 60 * 1000;
+/** A build that lands while the app is still opening reloads straight away. */
+export const SW_STARTUP_GRACE_MS = 15_000;
 
 export function shouldAutoApplySwUpdate(
   storage: Pick<Storage, 'getItem' | 'setItem'> | null,
@@ -46,6 +48,25 @@ export function mayReloadQuietly(state: QuietReloadState): boolean {
     return true;
   }
   return state.idleMs >= SW_IDLE_RELOAD_MS;
+}
+
+export type StartupReloadState = {
+  readonly msSinceBoot: number;
+  readonly interacted: boolean;
+  readonly editing: boolean;
+  readonly dialogOpen: boolean;
+};
+
+/**
+ * A new build found while the app is still opening replaces it immediately: the
+ * user has not started anything yet, so nothing can be lost. The first touch
+ * ends the window and the quiet path takes over.
+ */
+export function mayReloadAtStartup(state: StartupReloadState): boolean {
+  if (state.editing || state.dialogOpen || state.interacted) {
+    return false;
+  }
+  return state.msSinceBoot <= SW_STARTUP_GRACE_MS;
 }
 
 export type InstallMode = 'prompt' | 'ios' | 'ios-other-browser';
@@ -92,7 +113,9 @@ export class InstallPwa {
       isSafari: this.isSafari,
     }),
   );
-  private lastInteractionAt = Date.now();
+  private readonly bootedAt = Date.now();
+  private lastInteractionAt = this.bootedAt;
+  private interacted = false;
   private quietReloadArmed = false;
 
   constructor() {
@@ -139,6 +162,7 @@ export class InstallPwa {
   private trackActivity(): void {
     const touch = () => {
       this.lastInteractionAt = Date.now();
+      this.interacted = true;
     };
     for (const type of ['pointerdown', 'keydown', 'touchstart', 'wheel']) {
       window.addEventListener(type, touch, { passive: true });
@@ -146,11 +170,13 @@ export class InstallPwa {
   }
 
   /**
-   * No prompt, no sheet: activate the new build straight away, then reload at a
-   * moment that cannot cut into typing. Activation alone already means the next
-   * cold open serves the new build, so a missed quiet moment costs nothing.
+   * No prompt, no sheet: activate the new build, then reload. While the app is
+   * still opening that reload happens at once, so nobody sits on an old build;
+   * after the first touch it waits for a moment that cannot cut into typing.
+   * Activation alone already means the next cold open serves the new build, so a
+   * missed quiet moment costs nothing.
    */
-  async applyUpdateQuietly(): Promise<void> {
+  async applyUpdate(): Promise<void> {
     if (this.updates.isEnabled) {
       try {
         await this.updates.activateUpdate();
@@ -158,7 +184,39 @@ export class InstallPwa {
         // ponytail: activate can fail if SW already gone; reload still picks up cache
       }
     }
+    if (this.reloadWhileOpening()) {
+      return;
+    }
     this.armQuietReload();
+  }
+
+  /** One automatic reload per session, and only while the app is still opening. */
+  private reloadWhileOpening(): boolean {
+    if (typeof document === 'undefined' || typeof window === 'undefined') {
+      return false;
+    }
+    const el = document.activeElement as HTMLElement | null;
+    const editing = el
+      ? el.tagName === 'INPUT' ||
+        el.tagName === 'TEXTAREA' ||
+        el.tagName === 'SELECT' ||
+        el.isContentEditable
+      : false;
+    const ready = mayReloadAtStartup({
+      msSinceBoot: Date.now() - this.bootedAt,
+      interacted: this.interacted,
+      editing,
+      dialogOpen: document.querySelector('dialog[open]') !== null,
+    });
+    if (!ready) {
+      return false;
+    }
+    const storage = typeof sessionStorage === 'undefined' ? null : sessionStorage;
+    if (!shouldAutoApplySwUpdate(storage)) {
+      return true; // already reloaded once this session; the next open finishes it
+    }
+    window.location.reload();
+    return true;
   }
 
   private armQuietReload(): void {
@@ -213,7 +271,7 @@ export class InstallPwa {
     this.updates.versionUpdates
       .pipe(filter((e): e is VersionReadyEvent => e.type === 'VERSION_READY'))
       .subscribe(() => {
-        void this.applyUpdateQuietly();
+        void this.applyUpdate();
       });
 
     // ponytail: poll while tab open so gh-pages deploys surface without a hard refresh
