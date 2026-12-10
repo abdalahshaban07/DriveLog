@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { UpdateModal } from './update-modal';
 import { I18n } from '../i18n/i18n';
@@ -107,5 +107,79 @@ describe('UpdateModal', () => {
     expect(el.querySelector('.note')).toBeNull();
     expect(el.querySelector('.update-sheet__later')?.textContent).toContain('update.later');
     expect(el.querySelector('dialog.update-sheet')).toBeTruthy();
+  });
+});
+
+describe('UpdateModal focus', () => {
+  const openUpdate = () => {
+    const fixture = TestBed.createComponent(UpdateModal);
+    fixture.componentRef.setInput('title', 'New version available');
+    fixture.componentRef.setInput('isUpdate', true);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const dialog = el.querySelector('dialog') as HTMLDialogElement;
+    const controls = [...dialog.querySelectorAll<HTMLElement>('button')];
+    return { fixture, dialog, controls };
+  };
+
+  it('wraps Tab past the last control back into the sheet', () => {
+    const { dialog, controls } = openUpdate();
+    expect(controls.length).toBeGreaterThan(1);
+    controls[controls.length - 1]!.focus();
+
+    const event = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
+    dialog.dispatchEvent(event);
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(controls[0]);
+  });
+
+  it('wraps Shift+Tab from the first control to the last', () => {
+    const { dialog, controls } = openUpdate();
+    controls[0]!.focus();
+
+    const event = new KeyboardEvent('keydown', {
+      key: 'Tab',
+      shiftKey: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    dialog.dispatchEvent(event);
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(controls[controls.length - 1]);
+  });
+
+  it('closes on Escape without leaving the page behind', () => {
+    const { fixture } = openUpdate();
+    const closed = vi.fn();
+    fixture.componentInstance.later.subscribe(closed);
+    const cancel = new Event('cancel', { cancelable: true });
+
+    fixture.componentInstance.onCancel(cancel);
+
+    expect(cancel.defaultPrevented).toBe(true);
+    expect(closed).toHaveBeenCalledTimes(1);
+  });
+
+  it('hands focus back to the control that opened it', async () => {
+    const opener = document.createElement('button');
+    opener.textContent = 'open what is new';
+    document.body.appendChild(opener);
+    opener.focus();
+    expect(document.activeElement).toBe(opener);
+
+    const fixture = TestBed.createComponent(UpdateModal);
+    fixture.componentRef.setInput('isUpdate', false);
+    fixture.detectChanges();
+    const closed = vi.fn();
+    fixture.componentInstance.later.subscribe(closed);
+
+    fixture.componentInstance.closeLater();
+    expect(closed).toHaveBeenCalledTimes(1);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(document.activeElement).toBe(opener);
+    opener.remove();
   });
 });

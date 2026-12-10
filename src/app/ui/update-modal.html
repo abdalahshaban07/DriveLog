@@ -4,6 +4,7 @@
   [attr.aria-labelledby]="titleId"
   (cancel)="onCancel($event)"
   (click)="onBackdropClick($event)"
+  (keydown)="onKeydown($event)"
 >
   <div class="update-sheet__panel" role="document">
     <div class="update-sheet__grab" aria-hidden="true"></div>
@@ -71,14 +72,14 @@
           [stretch]="true"
           (pressed)="updateNow.emit()"
         />
-        <button type="button" class="ghost update-sheet__later" (click)="later.emit()">
+        <button type="button" class="ghost update-sheet__later" (click)="closeLater()">
           {{ i18n.t('update.later') }}
         </button>
       } @else {
         <app-primary-button
           [label]="i18n.t('update.dismiss')"
           [stretch]="true"
-          (pressed)="later.emit()"
+          (pressed)="closeLater()"
         />
       }
     </div>

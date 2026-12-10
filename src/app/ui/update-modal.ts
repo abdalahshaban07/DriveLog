@@ -54,6 +54,8 @@ export class UpdateModal {
 
   readonly titleId = `update-modal-${Math.random().toString(36).slice(2, 8)}`;
   private readonly dialog = viewChild<ElementRef<HTMLDialogElement>>('dialog');
+  /** Where focus was before the sheet opened, so it can go back there. */
+  private previousFocus: HTMLElement | null = null;
 
   /** One note is a card. Several notes are a short list. The update prompt shows neither. */
   readonly solo = computed(() => {
@@ -72,6 +74,8 @@ export class UpdateModal {
   });
 
   constructor() {
+    this.previousFocus =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
     afterNextRender(() => {
       const el = this.dialog()?.nativeElement;
       if (el && !el.open) {
@@ -88,14 +92,61 @@ export class UpdateModal {
     return NOTE_ICONS[icon];
   }
 
+  /**
+   * Tab stays inside the sheet: past the last control it wraps to the first, and
+   * Shift+Tab from the first wraps to the last. Without this, Tab leaves the
+   * dialog and lands on the page behind it.
+   */
+  onKeydown(event: KeyboardEvent): void {
+    if (event.key !== 'Tab') {
+      return;
+    }
+    const el = this.dialog()?.nativeElement;
+    if (!el) {
+      return;
+    }
+    const controls = [
+      ...el.querySelectorAll<HTMLElement>(
+        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+      ),
+    ].filter((control) => !control.hasAttribute('disabled'));
+    const first = controls[0];
+    const last = controls[controls.length - 1];
+    if (!first || !last) {
+      return;
+    }
+    const active = document.activeElement;
+    const outside = !el.contains(active);
+    if (event.shiftKey ? active === first || outside : active === last || outside) {
+      event.preventDefault();
+      (event.shiftKey ? last : first).focus();
+    }
+  }
+
   onBackdropClick(event: MouseEvent): void {
     if (event.target === this.dialog()?.nativeElement) {
-      this.later.emit();
+      this.closeLater();
     }
   }
 
   onCancel(event: Event): void {
     event.preventDefault();
+    this.closeLater();
+  }
+
+  closeLater(): void {
     this.later.emit();
+    this.restoreFocus();
+  }
+
+  private restoreFocus(): void {
+    const previous = this.previousFocus;
+    this.previousFocus = null;
+    if (!previous) {
+      return;
+    }
+    // The parent drops the sheet on this emission; hand focus back right after,
+    // otherwise the browser leaves it on the body.
+    setTimeout(() => previous.focus(), 0);
   }
 }
