@@ -49,10 +49,25 @@ export async function ensureSampleCar(page: Page): Promise<void> {
   await dismissWhatsNewIfOpen(page);
 }
 
+/**
+ * A settings select is named by its label plus its visible value ("اللغة العربية"):
+ * aria-labelledby names both, with no separator between them.
+ */
+export const languageSelect = (page: Page) =>
+  page.getByRole('button', { name: /^(Language|اللغة)\s/ });
+
+/** Pick a language on /settings and wait for the document to follow. */
+export async function pickLanguage(page: Page, target: 'en' | 'ar'): Promise<void> {
+  await languageSelect(page).click();
+  const option = target === 'en' ? /^(English|الإنجليزية)$/ : /^(Arabic|العربية)$/;
+  await page.getByRole('option', { name: option }).click();
+  await expect(page.locator('html')).toHaveAttribute('lang', target);
+}
+
 /** Open a settings combobox and pick the exact option. */
 async function chooseSetting(page: Page, label: string, option: string): Promise<void> {
-  // Select rows expose "<label>, <value>" as their accessible name.
-  await page.getByRole('button', { name: new RegExp(`^${label}(,|$)`) }).click();
+  // Select rows expose "<label> <value>" as their accessible name.
+  await page.getByRole('button', { name: new RegExp(`^${label}(\\s|,|$)`) }).click();
   await page.getByRole('option', { name: option, exact: true }).click();
 }
 
@@ -65,9 +80,7 @@ export async function ensureEnglishUi(page: Page): Promise<void> {
   await page.locator('h1').first().waitFor({ state: 'visible', timeout: 15_000 });
   await dismissWhatsNewIfOpen(page);
   // The first run may be Arabic; reach English through either label.
-  await page.getByRole('button', { name: /^(Language|اللغة)(,|$)/ }).click();
-  await page.getByRole('option', { name: /^(English|الإنجليزية)$/ }).click();
-  await expect(root).toHaveAttribute('lang', 'en', { timeout: 5_000 });
+  await pickLanguage(page, 'en');
 }
 
 /** Drive /settings selects to a look + theme; both persist in the DB. */

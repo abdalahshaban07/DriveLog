@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { ensureSampleCar, ensureEnglishUi, dismissWhatsNewIfOpen } from './helpers';
+import { ensureSampleCar, ensureEnglishUi, dismissWhatsNewIfOpen, pickLanguage } from './helpers';
 
 async function records(page: Page): Promise<any[]> {
   return page.evaluate(
@@ -94,9 +94,7 @@ test('correction updates the original without duplicating an expense', async ({ 
 test('Arabic mobile edit and new-service views remain readable', async ({ page }) => {
   const old = await prepare(page);
   await page.goto('/settings');
-  await page.getByRole('button', { name: /^Language(,|$)/ }).click();
-  await page.getByRole('option', { name: 'Arabic', exact: true }).click();
-  await expect(page.locator('html')).toHaveAttribute('lang', 'ar');
+  await pickLanguage(page, 'ar');
   await page.goto('/maintenance?id=' + old.id);
   await dismissWhatsNewIfOpen(page);
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
@@ -230,9 +228,7 @@ test('upcoming starts a fresh service and updates home/dues without losing the l
   await expect(page.locator('.maint-due--late').filter({hasText:'Engine oil'})).toHaveCount(0);
   await expect(page.locator('.maint-due').filter({hasText:'Engine oil'})).toHaveCount(1);
   await page.goto('/settings');
-  await page.getByRole('button', { name: /^Language(,|$)/ }).click();
-  await page.getByRole('option', { name:'Arabic', exact:true }).click();
-  await expect(page.locator('html')).toHaveAttribute('lang','ar');
+  await pickLanguage(page, 'ar');
   await page.goto('/upcoming');
   await page.waitForTimeout(700);
   await page.screenshot({path:'.qa/upcoming-fixed-ar.png'});

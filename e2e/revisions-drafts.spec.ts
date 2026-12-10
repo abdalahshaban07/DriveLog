@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
-import { ensureSampleCar, ensureEnglishUi, dismissWhatsNewIfOpen } from './helpers';
+import { ensureSampleCar, ensureEnglishUi, dismissWhatsNewIfOpen, pickLanguage } from './helpers';
+import { en } from '../src/app/i18n/en';
 async function prepare(page: Page) {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -66,9 +67,7 @@ test('revision captures previous service, restore updates same id and preserves 
   await page.reload();
   await expect(page.locator('.revision-entry')).toHaveCount(2);
   await page.goto('/settings');
-  await page.getByRole('button', { name: /^Language(,|$)/ }).click();
-  await page.getByRole('option', { name: 'Arabic', exact: true }).click();
-  await expect(page.locator('html')).toHaveAttribute('lang', 'ar');
+  await pickLanguage(page, 'ar');
   await page.goto('/maintenance?id=' + old.id);
   await page.locator('.revisions').scrollIntoViewIfNeeded();
   await page.waitForTimeout(500);
@@ -134,7 +133,8 @@ test('maintenance saved draft clears, revisions round-trip through backup and re
   const path = (await download.path())!;
   await page.locator('#backup-import').setInputFiles(path);
   await page.getByRole('button', { name: 'Replace existing data', exact: true }).click();
-  await expect(page.getByText('Backup restored', { exact: true })).toBeVisible();
+  // Read the copy from i18n so a wording change does not fail this test.
+  await expect(page.getByText(en['backup.done'], { exact: true })).toBeVisible();
   await page.reload();
   expect((await state(page)).revisions).toHaveLength(1);
   expect((await state(page)).maintenance).toHaveLength(before.maintenance.length);
@@ -148,9 +148,7 @@ test('Arabic draft status is visible and saved fuel drafts do not return after s
   await page.locator('app-numeric-field').first().locator('input').fill('321');
   await page.locator('app-numeric-field').nth(1).locator('input').fill('27');
   await page.goto('/settings');
-  await page.getByRole('button', { name: /^Language(,|$)/ }).click();
-  await page.getByRole('option', { name: 'Arabic', exact: true }).click();
-  await expect(page.locator('html')).toHaveAttribute('lang', 'ar');
+  await pickLanguage(page, 'ar');
   await page.goto('/fill-up');
   await expect(
     page.getByText('رجّعنا المسودة على الجهاز ده. لسه ما اتحفظتش كعملية.', { exact: true }),

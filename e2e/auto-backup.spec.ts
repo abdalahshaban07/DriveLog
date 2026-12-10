@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { dismissWhatsNewIfOpen, ensureEnglishUi, ensureSampleCar, watchConsole } from './helpers';
+import { dismissWhatsNewIfOpen, ensureEnglishUi, ensureSampleCar, pickLanguage, watchConsole } from './helpers';
 
 declare global {
   interface Window {
@@ -211,8 +211,7 @@ test('auto backup reads correctly in Arabic RTL', async ({ page }) => {
   await section.getByRole('button', { name: 'Choose backup folder' }).click();
   await expect(section.getByText('My Backups')).toBeVisible();
 
-  await page.getByRole('button', { name: /^Language(,|$)/ }).click();
-  await page.getByRole('option', { name: 'Arabic', exact: true }).click();
+  await pickLanguage(page, 'ar');
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   const ar = autoSection(page, 'تذكير بالنسخ الاحتياطي');
   await expect(ar.getByText('احفظ نسخة دلوقتي')).toBeVisible();
