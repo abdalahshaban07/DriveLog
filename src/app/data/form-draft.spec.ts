@@ -30,6 +30,52 @@ describe('form drafts', () => {
     TestBed.tick();
     expect(store.read('maintenance:car:new')).toBeNull();
   });
+
+  it('persists only explicit user changes, ignores programmatic defaults, and still restores', async () => {
+    const store = TestBed.inject(FormDrafts);
+    const grade = signal<string | null>(null);
+    const liters = signal('');
+    const fields = { grade, liters };
+    let draft = TestBed.runInInjectionContext(() =>
+      bindFormDraft(store, 'fill:car:new', fields, { userChangesOnly: true }),
+    );
+    TestBed.tick();
+
+    // Async defaults/data do not create a draft.
+    grade.set('gasoline92');
+    draft.acceptProgrammaticChange('grade');
+    TestBed.tick();
+    expect(store.read('fill:car:new')).toBeNull();
+
+    // An explicit user edit writes the full current form snapshot.
+    liters.set('20');
+    draft.markChanged('liters');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(store.read('fill:car:new')).toEqual({ grade: 'gasoline92', liters: '20' });
+    draft.stop();
+
+    // The initial baseline survives reload, including the late grade default.
+    const restoredGrade = signal<string | null>(null);
+    const restoredLiters = signal('');
+    let draftAgain = TestBed.runInInjectionContext(() =>
+      bindFormDraft(
+        store,
+        'fill:car:new',
+        { grade: restoredGrade, liters: restoredLiters },
+        { userChangesOnly: true },
+      ),
+    );
+    expect(draftAgain.restored()).toBe(true);
+    expect(restoredGrade()).toBe('gasoline92');
+    expect(restoredLiters()).toBe('20');
+    restoredLiters.set('');
+    draftAgain.markChanged('liters');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(store.read('fill:car:new')).toBeNull();
+    draftAgain.stop();
+
+  });
+
   it('scopes by car and record and clears only app drafts on restore/wipe', () => {
     const store = TestBed.inject(FormDrafts);
     store.write('car-a:new', { value: 'a' });

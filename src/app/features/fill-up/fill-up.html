@@ -141,14 +141,14 @@
           [(value)]="date"
           [error]="dateError()"
           mode="record"
-          (valueChange)="dateError.set('')"
+          (valueChange)="dateError.set(''); draft?.markChanged('date')"
         />
         <div class="pair-col">
           <app-numeric-field
             [label]="distanceLabel()"
             [(value)]="distanceKm"
             [error]="distanceError()"
-            (valueChange)="onDistanceChange()"
+            (valueChange)="onDistanceChange(); draft?.markChanged('distanceKm')"
           />
           @if (liveEconomy(); as eco) {
             <p class="pair-eco hint" role="status">
@@ -170,7 +170,7 @@
           [label]="i18n.t('fillUp.liters')"
           [(value)]="liters"
           [error]="litersError()"
-          (valueChange)="onLitersChange()"
+          (valueChange)="onLitersChange(); draft?.markChanged('liters')"
         />
         <div class="pair-col">
           <span class="label">{{ i18n.t('fillUp.total') }}</span>
@@ -204,9 +204,14 @@
             [fallbackPrice]="lastUnit()"
             [options]="gradeOptions()"
             [(value)]="fuelGrade"
+            (valueChange)="draft?.markChanged('fuelGrade')"
           />
           @if (needsManualPrice()) {
-            <app-numeric-field [label]="i18n.t('fillUp.unitPrice')" [(value)]="manualUnitPrice" />
+            <app-numeric-field
+              [label]="i18n.t('fillUp.unitPrice')"
+              [(value)]="manualUnitPrice"
+              (valueChange)="draft?.markChanged('manualUnitPrice')"
+            />
           }
         }
       </div>
@@ -281,7 +286,11 @@
         }
       </div>
 
-      <app-text-field [label]="i18n.t('fillUp.note')" [(value)]="note" />
+      <app-text-field
+        [label]="i18n.t('fillUp.note')"
+        [(value)]="note"
+        (valueChange)="draft?.markChanged('note')"
+      />
 
       <app-fill-up-scan />
     </section>
@@ -292,22 +301,29 @@
         [(value)]="date"
         [error]="dateError()"
         mode="record"
-        (valueChange)="dateError.set('')"
+        (valueChange)="dateError.set(''); draft?.markChanged('date')"
       />
       <app-numeric-field
         [label]="i18n.t('charge.odometer')"
         [(value)]="chargeOdo"
+        (valueChange)="draft?.markChanged('chargeOdo')"
         [error]="chargeOdoError()"
       />
-      <app-numeric-field [label]="i18n.t('charge.distanceKm')" [(value)]="chargeDistance" />
+      <app-numeric-field
+        [label]="i18n.t('charge.distanceKm')"
+        [(value)]="chargeDistance"
+        (valueChange)="draft?.markChanged('chargeDistance')"
+      />
       <app-numeric-field
         [label]="i18n.t('charge.kWh')"
         [(value)]="chargeKWh"
+        (valueChange)="draft?.markChanged('chargeKWh')"
         [error]="chargeKWhError()"
       />
       <app-numeric-field
         [label]="i18n.t('charge.cost')"
         [(value)]="chargeCost"
+        (valueChange)="draft?.markChanged('chargeCost')"
         [error]="chargeCostError()"
       />
       @if (chargeEconomy(); as eco) {
@@ -319,8 +335,16 @@
           }}
         </p>
       }
-      <app-text-field [label]="i18n.t('charge.place')" [(value)]="placeLabel" />
-      <app-text-field [label]="i18n.t('fillUp.note')" [(value)]="note" />
+      <app-text-field
+        [label]="i18n.t('charge.place')"
+        [(value)]="placeLabel"
+        (valueChange)="draft?.markChanged('placeLabel')"
+      />
+      <app-text-field
+        [label]="i18n.t('fillUp.note')"
+        [(value)]="note"
+        (valueChange)="draft?.markChanged('note')"
+      />
     </section>
   }
 

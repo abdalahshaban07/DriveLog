@@ -315,6 +315,7 @@ export class FillUpPage {
         chargeCost: this.chargeCost,
         chargeDistance: this.chargeDistance,
       },
+      { userChangesOnly: true },
     );
     this.scan.onApply = (pick) => this.applyReceiptPick(pick);
     this.scan.init();
@@ -340,6 +341,11 @@ export class FillUpPage {
       if (fill.fuelGrade) {
         this.fuelGrade.set(fill.fuelGrade);
       }
+      const changed: string[] = [];
+      if (fill.liters != null) changed.push('liters');
+      if (fill.distanceKm != null) changed.push('distanceKm');
+      if (fill.fuelGrade) changed.push('fuelGrade');
+      this.draft?.markChanged(...changed);
     };
     void this.maybeSoftStation();
   }
@@ -367,6 +373,7 @@ export class FillUpPage {
       if (nearest) {
         this.softStation.set(nearest);
         this.nearbyStations.set(list.filter((p) => p.kind === 'fuel').slice(0, 5));
+        this.draft?.acceptProgrammaticChange('placeLabel');
       }
     } catch {
       /* ignore permission / API errors */
@@ -388,6 +395,7 @@ export class FillUpPage {
 
   setLogMode(mode: LogMode): void {
     this.logMode.set(mode);
+    this.draft?.markChanged('logMode');
   }
 
   /** Merge an applied OCR pick into the form — never auto-saves. */
@@ -395,12 +403,14 @@ export class FillUpPage {
     if (pick.liters != null) {
       this.liters.set(String(pick.liters));
       this.onLitersChange();
+      this.draft?.markChanged('liters');
     }
     if (pick.unitPrice != null) {
       this.manualUnitPrice.set(String(pick.unitPrice));
       if (!this.fuelGrade()) {
         this.fuelGrade.set('custom');
       }
+      this.draft?.markChanged('manualUnitPrice', 'fuelGrade');
     }
   }
 
@@ -408,6 +418,7 @@ export class FillUpPage {
   private applyOdometerPick(km: number): void {
     if (this.logMode() === 'charge') {
       this.chargeOdo.set(String(km));
+      this.draft?.markChanged('chargeOdo');
       return;
     }
     const car = this.db.car();
@@ -418,6 +429,7 @@ export class FillUpPage {
     this.distanceKm.set(String(Math.max(0, km - base)));
     this.distanceTouched.set(true);
     this.onDistanceChange();
+    this.draft?.markChanged('distanceKm');
   }
 
   loadCharge(id: string): void {
@@ -447,8 +459,10 @@ export class FillUpPage {
       }
       if (!this.fuelGrade() && this.gradeOptions().length) {
         this.fuelGrade.set(this.gradeOptions()[0]!.grade);
+        this.draft?.acceptProgrammaticChange('fuelGrade');
       } else if (!this.fuelGrade() && this.lastUnit()) {
         this.fuelGrade.set('custom');
+        this.draft?.acceptProgrammaticChange('fuelGrade');
       }
       this.seedManualPrice();
     } finally {
@@ -465,6 +479,7 @@ export class FillUpPage {
     const last = this.lastUnit();
     if (last != null && last > 0) {
       this.manualUnitPrice.set(String(last));
+      this.draft?.acceptProgrammaticChange('manualUnitPrice');
     }
   }
 
@@ -525,11 +540,13 @@ export class FillUpPage {
   onPlaceLabelInput(event: Event): void {
     this.placeLabel.set((event.target as HTMLInputElement).value);
     this.selectedStationId.set(null);
+    this.draft?.markChanged('placeLabel');
   }
 
   selectStation(poi: NearbyPoi): void {
     this.selectedStationId.set(poi.id);
     this.placeLabel.set(poi.name);
+    this.draft?.markChanged('placeLabel');
   }
 
   async useLocation(): Promise<void> {
@@ -554,6 +571,7 @@ export class FillUpPage {
       this.nearbyStations.set(fuel);
       this.selectedStationId.set(fuel[0]!.id);
       this.placeLabel.set(fuel[0]!.name);
+      this.draft?.markChanged('placeLabel');
     } finally {
       this.locationBusy.set(false);
     }

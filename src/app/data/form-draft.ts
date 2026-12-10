@@ -24,6 +24,24 @@ export class FormDrafts {
       return null;
     }
   }
+  readBaseline(key: string): DraftFields | null {
+    try {
+      const raw = JSON.parse(localStorage.getItem(this.prefix + key + ':baseline') ?? 'null');
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+      if (!Object.values(raw).every((value) => value === null || typeof value === 'string')) return null;
+      return raw;
+    } catch {
+      this.failed.set(true);
+      return null;
+    }
+  }
+  writeBaseline(key: string, value: DraftFields): void {
+    try {
+      localStorage.setItem(this.prefix + key + ':baseline', JSON.stringify(value));
+    } catch {
+      this.failed.set(true);
+    }
+  }
   write(key: string, value: DraftFields): void {
     try {
       localStorage.setItem(this.prefix + key, JSON.stringify(value));
@@ -34,6 +52,7 @@ export class FormDrafts {
   remove(key: string): void {
     try {
       localStorage.removeItem(this.prefix + key);
+      localStorage.removeItem(this.prefix + key + ':baseline');
     } catch {
       this.failed.set(true);
     }
@@ -45,10 +64,13 @@ export function bindFormDraft(
   store: FormDrafts,
   key: string,
   fields: Record<string, { (): string | null; set(value: any): void }>,
+  options: { userChangesOnly?: boolean } = {},
 ) {
   const capture = (): DraftFields =>
     Object.fromEntries(Object.entries(fields).map(([key, value]) => [key, value()]));
-  let baseline = JSON.stringify(capture());
+  const savedBaseline = store.readBaseline(key);
+  let baseline = savedBaseline ?? capture();
+  let baselineStored = savedBaseline != null;
   const restored = signal(false);
   const candidate = store.read(key);
   if (candidate) {
@@ -56,16 +78,42 @@ export function bindFormDraft(
     restored.set(true);
   }
   const enabled = signal(true);
-  const watcher = effect(() => {
-    if (!enabled()) return;
-    const value = capture();
-    if (JSON.stringify(value) !== baseline) store.write(key, value);
-    else store.remove(key);
-  });
+  const userChanged = new Set<string>();
+  const watcher = options.userChangesOnly
+    ? null
+    : effect(() => {
+        if (!enabled()) return;
+        const value = capture();
+        if (JSON.stringify(value) !== JSON.stringify(baseline)) store.write(key, value);
+        else store.remove(key);
+      });
   return {
     restored,
     stop() {
-      watcher.destroy();
+      watcher?.destroy();
+    },
+    markChanged(...names: string[]) {
+      if (!enabled()) return;
+      for (const name of names) userChanged.add(name);
+      setTimeout(() => {
+        if (!enabled()) return;
+        if (!baselineStored) {
+          store.writeBaseline(key, baseline);
+          baselineStored = true;
+        }
+        const value = capture();
+        if (JSON.stringify(value) !== JSON.stringify(baseline)) store.write(key, value);
+        else {
+          store.remove(key);
+          baselineStored = false;
+        }
+      }, 0);
+    },
+    acceptProgrammaticChange(name: string) {
+      if (enabled() && !userChanged.has(name)) {
+        baseline[name] = fields[name]?.() ?? null;
+        if (baselineStored) store.writeBaseline(key, baseline);
+      }
     },
     clear() {
       enabled.set(false);
@@ -73,7 +121,8 @@ export function bindFormDraft(
       restored.set(false);
     },
     reset() {
-      baseline = JSON.stringify(capture());
+      baseline = capture();
+      baselineStored = false;
       enabled.set(true);
       restored.set(false);
       store.remove(key);
