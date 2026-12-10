@@ -6,6 +6,11 @@ name: Egypt fuel board
 # OpenVan once the file is more than 7 days old.
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/fetch-fuel-eg.mjs'
+      - '.github/workflows/fuel-eg.yml'
   schedule:
     - cron: '*/15 * * * *'
   workflow_dispatch:
