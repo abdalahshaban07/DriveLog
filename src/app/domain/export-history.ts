@@ -4,7 +4,7 @@ import {
   metricBand,
   masthead,
   monthSection,
-  pdfBlob,
+  pdfJobBlob,
   pdfDate,
   pdfNum,
   reportShell,
@@ -490,7 +490,7 @@ export async function fillUpsToPdf(
   copy: ExportPdfCopy,
   opts?: FillUpPdfOptions,
 ): Promise<Blob> {
-  return pdfBlob(fillUpsPdfDoc(rows, copy, opts));
+  return pdfJobBlob({ kind: 'fillUps', rows: [...rows], copy, opts });
 }
 
 export async function maintenanceToPdf(
@@ -498,7 +498,7 @@ export async function maintenanceToPdf(
   copy: ExportPdfCopy,
   opts?: MaintenancePdfOptions,
 ): Promise<Blob> {
-  return pdfBlob(maintenancePdfDoc(rows, copy, opts));
+  return pdfJobBlob({ kind: 'maintenance', rows: [...rows], copy, opts });
 }
 
 /** Always download — user shares from their file manager if they want. */

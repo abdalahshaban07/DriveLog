@@ -8,6 +8,8 @@
  * Upgrade path: a bidi engine that shapes logical Arabic without reversing digits.
  */
 
+import type { PdfJob } from './pdf-job';
+
 export const PDF = {
   ink: '#1c1a17',
   paper: '#f6f1e8',
@@ -125,14 +127,67 @@ function loadPdfMake(): Promise<PdfMakeApi> {
   return pdfApiPromise;
 }
 
-export async function pdfBlob(docDefinition: Record<string, unknown>): Promise<Blob> {
+/** Bytes for one report. The worker runs this too, so it must not touch the DOM. */
+export async function pdfBytes(docDefinition: Record<string, unknown>): Promise<Uint8Array> {
   const pdf = await loadPdfMake();
   const doc = pdf.createPdf(docDefinition);
   if (typeof doc.getBlob === 'function') {
-    return doc.getBlob();
+    return new Uint8Array(await (await doc.getBlob()).arrayBuffer());
   }
   const buffer = await doc.getBuffer!();
-  return new Blob([buffer as BlobPart], { type: 'application/pdf' });
+  return buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
+}
+
+let jobId = 0;
+
+/**
+ * Building a report blocked the main thread for ~2.8 s at 4x CPU throttling, so
+ * the page froze while the file was prepared. The work runs in a module worker
+ * now; the main thread only wraps the finished bytes in a Blob.
+ */
+function workerBytes(job: PdfJob): Promise<Uint8Array> {
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(new URL('./pdf-worker', import.meta.url), { type: 'module' });
+    const id = ++jobId;
+    const finish = (): void => {
+      worker.terminate();
+    };
+    worker.onmessage = (event: MessageEvent<{ id: number; bytes?: Uint8Array; error?: string }>) => {
+      if (event.data.id !== id) {
+        return;
+      }
+      finish();
+      if (event.data.bytes) {
+        resolve(event.data.bytes);
+      } else {
+        reject(new Error(event.data.error ?? 'pdf worker failed'));
+      }
+    };
+    worker.onerror = (event: ErrorEvent) => {
+      finish();
+      reject(new Error(event.message || 'pdf worker failed'));
+    };
+    worker.postMessage({ id, job });
+  });
+}
+
+/**
+ * Render a report off the main thread. Falls back to building it here when the
+ * worker cannot start (old browser, blocked script); the file is the same.
+ */
+export async function pdfJobBlob(job: PdfJob): Promise<Blob> {
+  let bytes: Uint8Array;
+  try {
+    bytes = await workerBytes(job);
+  } catch {
+    const { pdfJobBytes } = await import('./pdf-job');
+    bytes = await pdfJobBytes(job);
+  }
+  return new Blob([bytes as BlobPart], { type: 'application/pdf' });
+}
+
+export async function pdfBlob(docDefinition: Record<string, unknown>): Promise<Blob> {
+  return new Blob([(await pdfBytes(docDefinition)) as BlobPart], { type: 'application/pdf' });
 }
 
 export type PdfSpan = {

@@ -5,7 +5,7 @@ import {
   ledgerCard,
   masthead,
   metricBand,
-  pdfBlob,
+  pdfJobBlob,
   pdfDate,
   pdfNum,
   reportShell,
@@ -283,7 +283,7 @@ export async function carPassportToPdf(
   copy: PassportCopy,
   opts: { rtl: boolean },
 ): Promise<Blob> {
-  return pdfBlob(carPassportDoc(data, copy, opts));
+  return pdfJobBlob({ kind: 'passport', data, copy, opts });
 }
 
 export { downloadFile, pdfDate, pdfNum, unitAscii };
