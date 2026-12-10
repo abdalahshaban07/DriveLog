@@ -583,6 +583,30 @@ describe('pdf lines', () => {
       '05/10/2026',
     ]);
   });
+
+  it('flows a mixed line as inline runs so Arabic shapes and wraps', async () => {
+    const { richLine } = await import('./pdf-theme');
+    const line = richLine('السعر زاد 50 قرش النهاردة', true);
+    // Columns used to cut shaping at every number and kill the line wrap.
+    expect(line['columns']).toBeUndefined();
+    expect((line['text'] as { text: string }[]).map((span) => span.text)).toEqual([
+      'السعر زاد ',
+      '50',
+      ' قرش النهاردة',
+    ]);
+  });
+
+  it('keeps Arabic on Cairo inside the English report', async () => {
+    const { richLine } = await import('./pdf-theme');
+    const line = richLine('Maintenance note: تم تغيير الزيت', false);
+    const spans = line['text'] as { text: string; font: string; direction: string }[];
+    const arabic = spans.find((span) => span.text.includes('تم'));
+    expect(arabic).toMatchObject({ font: 'Cairo', direction: 'rtl' });
+    expect(spans.find((span) => span.text.includes('Maintenance'))).toMatchObject({
+      font: 'Roboto',
+      direction: 'ltr',
+    });
+  });
 });
 
 describe('export history', () => {

@@ -43,16 +43,64 @@ type PdfMakeApi = {
 
 let pdfApiPromise: Promise<PdfMakeApi> | null = null;
 
+/**
+ * Cairo from pdfmake's own VFS keeps the lam-alef ligature, and fontkit draws that
+ * ligature in the wrong slot: السجلات prints as السجالت. These two files are the
+ * same font with the lam-alef substitutions removed (scripts/pdf-fonts/README.md
+ * has the exact steps), so fontkit emits alef + lam in visual order instead.
+ */
+const SHAPED_FONTS = {
+  normal: 'assets/fonts/cairo-pdf-regular.ttf',
+  bold: 'assets/fonts/cairo-pdf-bold.ttf',
+} as const;
+
+async function fontBase64(url: string): Promise<string | null> {
+  try {
+    const res = await fetch(url);
+    if (!res.ok) {
+      return null;
+    }
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    let binary = '';
+    for (const byte of bytes) {
+      binary += String.fromCharCode(byte);
+    }
+    return btoa(binary);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Load the shaped Cairo into the VFS. Offline on a device that never exported
+ * before, the fetch fails and we keep pdfmake's own Cairo: the ligature bug comes
+ * back for that one export, but the export itself still works.
+ */
+async function cairoFonts(vfs: Record<string, string>): Promise<{ normal: string; bold: string }> {
+  const [normal, bold] = await Promise.all([
+    fontBase64(SHAPED_FONTS.normal),
+    fontBase64(SHAPED_FONTS.bold),
+  ]);
+  if (normal && bold) {
+    vfs['Cairo-Shaped-Regular.ttf'] = normal;
+    vfs['Cairo-Shaped-Bold.ttf'] = bold;
+    return { normal: 'Cairo-Shaped-Regular.ttf', bold: 'Cairo-Shaped-Bold.ttf' };
+  }
+  return { normal: 'Cairo-Regular.ttf', bold: 'Cairo-Bold.ttf' };
+}
+
 /** pdfmake + font VFS stay off every page chunk until a PDF is actually built. */
 function loadPdfMake(): Promise<PdfMakeApi> {
   if (!pdfApiPromise) {
     pdfApiPromise = (async () => {
       const { pdfMake, pdfVfs } = await import('./pdf-engine');
       const pdf = pdfMake as unknown as PdfMakeApi;
+      const vfs = pdfVfs as unknown as Record<string, string>;
+      const cairo = await cairoFonts(vfs);
       if (typeof pdf.addVirtualFileSystem === 'function') {
-        pdf.addVirtualFileSystem(pdfVfs);
+        pdf.addVirtualFileSystem(vfs);
       } else {
-        pdf.vfs = pdfVfs;
+        pdf.vfs = vfs;
       }
       pdf.fonts = {
         Roboto: {
@@ -62,10 +110,10 @@ function loadPdfMake(): Promise<PdfMakeApi> {
           bolditalics: 'Roboto-MediumItalic.ttf',
         },
         Cairo: {
-          normal: 'Cairo-Regular.ttf',
-          bold: 'Cairo-Bold.ttf',
-          italics: 'Cairo-Regular.ttf',
-          bolditalics: 'Cairo-Bold.ttf',
+          normal: cairo.normal,
+          bold: cairo.bold,
+          italics: cairo.normal,
+          bolditalics: cairo.bold,
         },
       };
       return pdf;
@@ -177,16 +225,20 @@ function styledSpan(
 }
 
 /** Latin letters must leave the Arabic run or pdfmake reorders them (حساس O2 → Oحساس). */
-function pushPlain(text: string, rtl: boolean, extra: SpanStyle | undefined, out: PdfSpan[]): void {
+function pushPlain(text: string, extra: SpanStyle | undefined, out: PdfSpan[]): void {
   for (const bit of text.split(/([A-Za-z]+)/)) {
     if (bit) {
-      out.push(textSpan(bit, rtl, extra));
+      out.push(textSpan(bit, extra));
     }
   }
 }
 
-function textSpan(text: string, rtl: boolean, extra?: SpanStyle): PdfSpan {
-  const arabic = rtl && hasArabic(text);
+/**
+ * Arabic needs Cairo in both reports: Roboto has no Arabic glyphs and prints
+ * empty boxes (tofu) for a car name or note inside the English export.
+ */
+function textSpan(text: string, extra?: SpanStyle): PdfSpan {
+  const arabic = hasArabic(text);
   return styledSpan(text, arabic ? 'Cairo' : 'Roboto', arabic ? 'rtl' : 'ltr', extra);
 }
 
@@ -227,51 +279,33 @@ export function lineSpans(text: string, rtl: boolean, extra?: SpanStyle): PdfSpa
   for (const match of source.matchAll(token)) {
     const index = match.index ?? 0;
     if (index > last) {
-      pushPlain(source.slice(last, index), rtl, extra, out);
+      pushPlain(source.slice(last, index), extra, out);
     }
     const raw = match[1] ?? '';
     out.push(styledSpan(shownToken(raw), 'Roboto', 'ltr', extra));
     last = index + raw.length;
   }
   if (last < source.length) {
-    pushPlain(source.slice(last), rtl, extra, out);
+    pushPlain(source.slice(last), extra, out);
   }
   if (!out.length) {
-    out.push(textSpan(source, rtl, extra));
+    out.push(textSpan(source, extra));
   }
   return mergeRuns(out);
 }
 
 /**
- * Mixed Arabic + numbers cannot share one pdfmake line: digit-only runs are
- * treated as neutral and get swapped (01/01 - 05/10, or ل/100).
- * Each run becomes its own column so the library never reorders them.
- * ponytail: a mixed line does not wrap. Upgrade path: a bidi engine.
+ * One inline array per line: pdfmake-rtl runs its bidi pass over the inlines and
+ * fontkit shapes each run whole, so Arabic stays joined and wraps. Splitting the
+ * line into columns (the previous approach) cut shaping at every number and lost
+ * the line wrap; a single plain string glued numbers to the next word (50قرش).
  */
 function flowText(
   text: string,
   rtl: boolean,
   extra?: SpanStyle & { margin?: number[] },
 ): Record<string, unknown> {
-  const spans = lineSpans(text, rtl, extra);
-  const margin = extra?.margin;
-  const mixed =
-    spans.some((span) => span.direction === 'rtl') &&
-    spans.some((span) => span.direction === 'ltr');
-  if (!mixed) {
-    return { text: spans, alignment: alignOf(rtl), margin };
-  }
-  const cols: Record<string, unknown>[] = spans.map((span) => ({
-    width: 'auto',
-    text: [span],
-    noWrap: true,
-    alignment: span.direction === 'rtl' ? 'right' : 'left',
-  }));
-  const ordered = rtl ? [...cols].reverse() : cols;
-  if (rtl) {
-    ordered.unshift({ width: '*', text: '' });
-  }
-  return { columns: ordered, columnGap: 0, margin };
+  return { text: lineSpans(text, rtl, extra), alignment: alignOf(rtl), margin: extra?.margin };
 }
 
 function alignOf(rtl: boolean): 'right' | 'left' {
@@ -636,17 +670,8 @@ function paintCell(
   const arabic = hasArabic(text);
   const digits = /\d/.test(text);
   const color = text === '—' ? PDF.muted : header ? PDF.ink : PDF.text;
-  if (arabic && digits) {
-    const flowed = flowText(text, rtl, { fontSize: size, bold: header, color });
-    delete flowed['margin'];
-    return { ...flowed, fillColor: fill };
-  }
   return {
-    text,
-    font: arabic ? 'Cairo' : 'Roboto',
-    fontSize: size,
-    bold: header,
-    color,
+    text: lineSpans(text, rtl, { fontSize: size, bold: header, color }),
     fillColor: fill,
     alignment: alignOf(rtl),
     noWrap: !header && !arabic && (digits || text === '—'),

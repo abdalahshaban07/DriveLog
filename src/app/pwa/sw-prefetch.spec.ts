@@ -7,7 +7,9 @@ import { describe, expect, it } from 'vitest';
  * them into a lazy `engines` group, and it only runs through `npm run build` —
  * so CI has to call that script, not `ng build` directly. It did not once.
  */
-const read = (path: string): string => readFileSync(new URL(`../../../${path}`, import.meta.url), 'utf8');
+// Paths are from the project root (vitest's cwd). new URL(..., import.meta.url)
+// makes Vite treat the argument as a bundled asset and refuse the file.
+const read = (path: string): string => readFileSync(path, 'utf8');
 
 describe('service-worker build', () => {
   it('builds through the script that moves the engines out of prefetch', () => {
