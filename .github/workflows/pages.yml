@@ -30,7 +30,7 @@ jobs:
         run: |
           node scripts/generate-whats-new.mjs --self-check
           node scripts/generate-whats-new.mjs
-      - run: npx ng build --base-href /DriveLog/
+      - run: npm run build -- --base-href /DriveLog/
       - name: Keep PaddleOCR off the install prefetch
         run: |
           node scripts/ngsw-lazy-ocr.mjs --self-check

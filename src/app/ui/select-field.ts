@@ -59,6 +59,7 @@ export class SelectField {
 
   readonly labelId = `sel-l-${this.uid}`;
   readonly listId = `sel-m-${this.uid}`;
+  readonly valueId = `sel-v-${this.uid}`;
 
   readonly currentLabel = computed(() => {
     const v = this.value();

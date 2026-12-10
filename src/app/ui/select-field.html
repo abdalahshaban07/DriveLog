@@ -4,14 +4,14 @@
     <button
       type="button"
       class="input select"
-      [attr.aria-label]="label() + ', ' + currentLabel()"
+      [attr.aria-labelledby]="labelId + ' ' + valueId"
       aria-haspopup="listbox"
       [attr.aria-expanded]="opened()"
       [attr.aria-controls]="listId"
       [attr.aria-activedescendant]="opened() ? optionId(active()) : null"
       (click)="toggle()"
     >
-      {{ currentLabel() }}
+      <span [id]="valueId">{{ currentLabel() }}</span>
     </button>
   </div>
   @if (opened()) {

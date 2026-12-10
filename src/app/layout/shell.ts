@@ -3,6 +3,7 @@ import {
   Component,
   computed,
   afterNextRender,
+  effect,
   inject,
   signal,
 } from '@angular/core';
@@ -19,6 +20,7 @@ import { AutoBackup } from '../pwa/auto-backup';
 import { InstallPwa } from '../pwa/install-pwa';
 import { WhatsNew } from '../pwa/whats-new';
 import { UpdateModal } from '../ui/update-modal';
+import { composeTitle, currentPageKey, titleKeyForUrl } from './page-title';
 
 @Component({
   selector: 'app-shell',
@@ -86,6 +88,21 @@ export class Shell {
       .subscribe(() => {
         document.scrollingElement?.scrollTo(0, 0);
       });
+    // Screen readers announce the page by its title; a static one made every
+    // in-app navigation silent. Re-applied when the language flips.
+    this.router.events
+      .pipe(
+        filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+        takeUntilDestroyed(),
+      )
+      .subscribe((e) => {
+        currentPageKey.set(titleKeyForUrl(e.urlAfterRedirects));
+      });
+    effect(() => {
+      const key = currentPageKey();
+      this.i18n.language();
+      document.title = composeTitle((k) => this.i18n.t(k), key);
+    });
     afterNextRender(() => {
       const runReminders = (): void => {
         void this.holidayReminder.check();

@@ -3,6 +3,7 @@ import { Db } from '../data/db';
 import type { Theme } from '../domain/models';
 import { DEFAULT_LOOK } from '../domain/models';
 import type { MsgKey } from './en';
+import { composeTitle } from '../layout/page-title';
 
 type Table = Record<MsgKey, string>;
 
@@ -96,7 +97,7 @@ export class I18n {
         delete root.dataset['resolvedTheme'];
       }
       root.style.colorScheme = chrome.colorScheme;
-      document.title = this.t('app.name');
+      document.title = composeTitle((k) => this.t(k));
       document.querySelector('meta[name="theme-color"]')?.setAttribute('content', chrome.color);
     });
   }

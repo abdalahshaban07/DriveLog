@@ -128,7 +128,7 @@
     }
 
     @if (importError()) {
-      <p class="error">{{ importError() }}</p>
+      <p class="error" role="alert">{{ importError() }}</p>
     }
     @if (importOk()) {
       <p class="ok">{{ i18n.t('backup.done') }}</p>
