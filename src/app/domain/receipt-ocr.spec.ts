@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bestReceiptPick, parseReceiptText, receiptMathOk } from './receipt-ocr';
+import { toLogicalOrder } from './rtl-order';
 
 describe('receipt-ocr', () => {
   it('parses labeled fields', () => {
@@ -60,6 +61,17 @@ describe('receipt-ocr', () => {
       unitPrice: 24,
       total: 252,
     });
+  });
+
+  it('reads Arabic labels once the reader line is put back in reading order', () => {
+    // Exactly what the worker gets from the model: each word reversed, number first.
+    const raw = ['٤٠٫٥ رتل', '١٢٫٥ رعس', '٥٠٦٫٢٥ يلامجإلا'];
+    const text = raw.map(toLogicalOrder).join('\n');
+    expect(text).toBe('لتر ٤٠٫٥\nسعر ١٢٫٥\nالإجمالي ٥٠٦٫٢٥');
+    const c = parseReceiptText(text);
+    expect(c.labels.liters).toContain(40.5);
+    expect(c.labels.unitPrice).toContain(12.5);
+    expect(c.labels.total).toContain(506.25);
   });
 
   it('does not treat the camera clock as a fill-up', () => {
