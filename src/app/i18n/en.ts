@@ -431,6 +431,8 @@ export const en = {
   'history.efficiencyBanner': 'Latest fill used more fuel than your usual pace',
   'history.range': 'Date range',
   'history.rangeThisMonth': 'This month',
+  'history.emptyRange': 'No records in this range',
+  'history.showAll': 'All time',
   'history.range3Months': '3 months',
   'history.rangeYear': 'Year',
   'history.rangeCustom': 'Custom',

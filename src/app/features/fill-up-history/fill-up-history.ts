@@ -329,6 +329,21 @@ export class FillUpHistoryPage {
     return this.i18n.formatMoney(value, this.db.settings().currency, 2);
   }
 
+  /**
+   * A restored backup looks empty because the log opens on the last 3 months.
+   * The empty state says the period is empty and offers every record instead of
+   * telling someone who just imported a year of fill-ups to log their first one.
+   */
+  readonly hasRecords = computed(
+    () => this.db.fillUps().length > 0 || this.db.chargeSessions().length > 0,
+  );
+
+  showAllTime(): void {
+    this.rangePreset.set('custom');
+    this.fromDate.set('');
+    this.toDate.set('');
+  }
+
   setRangePreset(id: HistoryRangePreset): void {
     this.rangePreset.set(id);
   }

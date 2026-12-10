@@ -166,6 +166,15 @@ export class MaintenanceHistoryPage {
     this.typeFilter.set(id);
   }
 
+  /** Same as the fill-up log: an empty period is not an empty history. */
+  readonly hasRecords = computed(() => this.db.maintenance().length > 0);
+
+  showAllTime(): void {
+    this.rangePreset.set('custom');
+    this.fromDate.set('');
+    this.toDate.set('');
+  }
+
   setRangePreset(id: HistoryRangePreset): void {
     this.rangePreset.set(id);
   }

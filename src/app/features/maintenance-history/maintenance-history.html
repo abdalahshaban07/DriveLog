@@ -35,8 +35,15 @@
   </div>
 
   @if (rows().length === 0) {
-    <p class="empty-state">{{ i18n.t('maint.empty') }}</p>
-    <a routerLink="/maintenance" class="cta">{{ i18n.t('maint.add') }}</a>
+    @if (hasRecords()) {
+      <p class="empty-state">{{ i18n.t('history.emptyRange') }}</p>
+      <button type="button" class="cta" (click)="showAllTime()">
+        {{ i18n.t('history.showAll') }}
+      </button>
+    } @else {
+      <p class="empty-state">{{ i18n.t('maint.empty') }}</p>
+      <a routerLink="/maintenance" class="cta">{{ i18n.t('maint.add') }}</a>
+    }
   } @else {
     @let totals = periodTotals();
     <section class="history-sheet" [attr.aria-label]="i18n.t('history.range')">

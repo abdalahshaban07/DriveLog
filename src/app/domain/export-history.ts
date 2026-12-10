@@ -305,8 +305,10 @@ function monthLabels(copy: ExportPdfCopy): { items: string; cost: string } {
   };
 }
 
-const MAINT_RATIOS = [0.11, 0.12, 0.09, 0.14, 0.1, 0.12, 0.08, 0.07, 0.08, 0.09];
-const FILL_RATIOS = [0.12, 0.16, 0.12, 0.1, 0.12, 0.14, 0.1, 0.14];
+// Notes is the only free-text column, so it takes the width the fixed-value
+// columns can spare; at 0.09 a maintenance note wrapped to seven lines.
+const MAINT_RATIOS = [0.095, 0.105, 0.075, 0.115, 0.085, 0.105, 0.07, 0.07, 0.1, 0.18];
+const FILL_RATIOS = [0.1, 0.14, 0.09, 0.08, 0.12, 0.14, 0.07, 0.26];
 
 function maintenanceHeaders(copy: ExportPdfCopy): string[] {
   const h = copy.columnHeaders;

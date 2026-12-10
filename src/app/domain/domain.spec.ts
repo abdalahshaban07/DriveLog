@@ -784,8 +784,11 @@ describe('export history', () => {
     expect(doc['pageOrientation']).toBe('portrait');
     const table = tablesWithColumns(doc, 10)[0];
     expect(table).toBeTruthy();
-    const header = table?.body[0] ?? [];
-    const data = table?.body[1] ?? [];
+    // Row 0 is the month band (a repeated header row), row 1 the column header.
+    const band = table?.body[0] ?? [];
+    expect(JSON.stringify(band[0])).toContain('سبتمبر');
+    const header = table?.body[1] ?? [];
+    const data = table?.body[2] ?? [];
     const footer = table?.body[table.body.length - 1] ?? [];
     expect(JSON.stringify(header[0])).toContain('التاريخ');
     expect(JSON.stringify(header[1])).toContain('البند');

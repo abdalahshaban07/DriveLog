@@ -737,7 +737,17 @@ function monthFooterRow(
   return [...spanCells(items, before), cost, ...spanCells(empty, after)];
 }
 
-function monthBand(month: string, year: string, rtl: boolean): Record<string, unknown> {
+/**
+ * The month band is the table's first header row, not a separate bar: a month
+ * that runs onto a second page then keeps its title, the way the column header
+ * does. As a standalone node it vanished on every continuation page.
+ */
+function monthBandRow(
+  month: string,
+  year: string,
+  rtl: boolean,
+  columnCount: number,
+): Record<string, unknown>[] {
   const name = {
     width: 'auto',
     text: [
@@ -759,23 +769,13 @@ function monthBand(month: string, year: string, rtl: boolean): Record<string, un
   const cols = rtl
     ? [{ width: '*', text: '' }, y, { width: 6, text: '' }, name]
     : [name, { width: 6, text: '' }, y];
-  return {
-    table: {
-      widths: ['*'],
-      body: [
-        [
-          {
-            columns: cols,
-            columnGap: 0,
-            fillColor: PDF.ink,
-            margin: [CELL_PAD, 4, CELL_PAD, 3],
-          },
-        ],
-      ],
-    },
-    layout: 'noBorders',
-    margin: [0, 8, 0, 0],
+  const band = {
+    columns: cols,
+    columnGap: 0,
+    fillColor: PDF.ink,
+    margin: [0, 2, 0, 1],
   };
+  return spanCells(band, columnCount);
 }
 
 /** One month: ink title, then a table whose last row closes the cost column. */
@@ -796,11 +796,12 @@ export function monthSection(opts: {
     return row.map((value) => paintCell(value || '—', opts.rtl, fill, false));
   });
   const footer = monthFooterRow(count, opts.footer, opts.rtl);
+  const band = monthBandRow(opts.month, opts.year, opts.rtl, count);
   const table: Record<string, unknown> = {
-    headerRows: 1,
+    headerRows: 2,
     widths: fitWidths(opts.ratios, opts.footer.costIndex, count),
     dontBreakRows: true,
-    body: [header, ...body, footer],
+    body: [band, header, ...body, footer],
   };
   // One flip inside pdfmake, including colSpan. A hand-flipped body gets
   // flipped again when enough cells are Arabic, and months disagree.
@@ -808,28 +809,29 @@ export function monthSection(opts: {
     table['rtl'] = true;
   }
   return [
-    monthBand(opts.month, opts.year, opts.rtl),
     {
       table,
       layout: {
+        // Row 0 is the month band, row 1 the column header: no rule above them,
+        // an amber rule under the header and above the totals row.
         hLineWidth: (i: number, node: { table: { body: unknown[] } }) => {
-          if (i === 0 || i === node.table.body.length) {
+          if (i === 0 || i === 1 || i === node.table.body.length) {
             return 0;
           }
-          if (i === 1 || i === node.table.body.length - 1) {
+          if (i === 2 || i === node.table.body.length - 1) {
             return 1.25;
           }
           return 0.4;
         },
         hLineColor: (i: number, node: { table: { body: unknown[] } }) =>
-          i === 1 || i === node.table.body.length - 1 ? PDF.amber : PDF.hair,
+          i === 2 || i === node.table.body.length - 1 ? PDF.amber : PDF.hair,
         vLineWidth: () => 0,
         paddingLeft: () => CELL_PAD,
         paddingRight: () => CELL_PAD,
         paddingTop: () => 2,
         paddingBottom: () => 2,
       },
-      margin: [0, 0, 0, 2],
+      margin: [0, 8, 0, 2],
     },
   ];
 }

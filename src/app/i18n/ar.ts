@@ -422,6 +422,8 @@ export const ar: Record<MsgKey, string> = {
   'history.maintTitle': 'سجل الصيانة',
   'history.range': 'الفترة',
   'history.rangeThisMonth': 'الشهر ده',
+  'history.emptyRange': 'مفيش سجلات في الفترة دي',
+  'history.showAll': 'كل الفترة',
   'history.range3Months': '٣ شهور',
   'history.rangeYear': 'السنة',
   'history.rangeCustom': 'مخصص',
