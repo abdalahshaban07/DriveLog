@@ -211,7 +211,7 @@ test('auto backup reads correctly in Arabic RTL', async ({ page }) => {
   await section.getByRole('button', { name: 'Choose backup folder' }).click();
   await expect(section.getByText('My Backups')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Language', exact: true }).click();
+  await page.getByRole('button', { name: /^Language(,|$)/ }).click();
   await page.getByRole('option', { name: 'Arabic', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   const ar = autoSection(page, 'تذكير بالنسخ الاحتياطي');

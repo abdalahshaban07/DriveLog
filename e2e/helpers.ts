@@ -51,7 +51,8 @@ export async function ensureSampleCar(page: Page): Promise<void> {
 
 /** Open a settings combobox and pick the exact option. */
 async function chooseSetting(page: Page, label: string, option: string): Promise<void> {
-  await page.getByRole('button', { name: label, exact: true }).click();
+  // Select rows expose "<label>, <value>" as their accessible name.
+  await page.getByRole('button', { name: new RegExp(`^${label}(,|$)`) }).click();
   await page.getByRole('option', { name: option, exact: true }).click();
 }
 
@@ -64,7 +65,7 @@ export async function ensureEnglishUi(page: Page): Promise<void> {
   await page.locator('h1').first().waitFor({ state: 'visible', timeout: 15_000 });
   await dismissWhatsNewIfOpen(page);
   // The first run may be Arabic; reach English through either label.
-  await page.getByRole('button', { name: /^(Language|اللغة)$/ }).click();
+  await page.getByRole('button', { name: /^(Language|اللغة)(,|$)/ }).click();
   await page.getByRole('option', { name: /^(English|الإنجليزية)$/ }).click();
   await expect(root).toHaveAttribute('lang', 'en', { timeout: 5_000 });
 }
