@@ -288,8 +288,9 @@ export function coachSnapshot(
   car: Car,
   t: Translate,
 ): CoachSnapshot {
+  // 'unknown' means the log has no data for the part, not that it needs attention.
   const parts = facts.healthItems
-    .filter((item) => item.status !== 'good')
+    .filter((item) => item.status !== 'good' && item.status !== 'unknown')
     .slice(0, 5)
     .map((item) => ({
       name: partLabel(item, t),

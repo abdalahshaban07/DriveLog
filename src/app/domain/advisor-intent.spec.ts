@@ -355,3 +355,40 @@ describe('car summary intent', () => {
     expect(reply.text).toContain('advisor.answer.summaryNoDue');
   });
 });
+
+describe('readAdvisor: the misfires the review found', () => {
+  it('keeps «كام كيلو» a distance question, not a money one', () => {
+    expect(readAdvisor('الزيت لسه فيه كام كيلو')).toMatchObject({
+      intent: 'PART_STATUS',
+      part: 'oil',
+    });
+    expect(readAdvisor('صرفت كام على الزيت')).toMatchObject({
+      intent: 'PART_COST',
+      part: 'oil',
+    });
+  });
+
+  it('does not read gearbox oil as engine oil', () => {
+    expect(readAdvisor('زيت الفتيس اتغير امتى').part).toBeUndefined();
+    expect(readAdvisor('زيت الموتور اتغير امتى').part).toBe('oil');
+  });
+
+  it('reads «بتاكل زيت» as the oil part, and «بتاكل بنزين» as fuel spend', () => {
+    expect(readAdvisor('العربية بتاكل زيت')).toMatchObject({
+      intent: 'PART_STATUS',
+      part: 'oil',
+    });
+    expect(readAdvisor('العربية بتاكل بنزين كتير').intent).toBe('FUEL_SPENDING');
+  });
+
+  it('counts the list noun, not the first number in the sentence', () => {
+    expect(readAdvisor('صرفت 5000 في آخر 3 صيانات').count).toBe(3);
+    expect(readAdvisor('آخر ٣ صيانات').count).toBe(3);
+  });
+
+  it('reads a comparison and a plain «محتاجة ايه» question', () => {
+    expect(readAdvisor('قارن الشهر ده باللي فات').intent).toBe('SPEND_COMPARE');
+    expect(readAdvisor('العربية محتاجة ايه').intent).toBe('UPCOMING_MAINTENANCE');
+    expect(readAdvisor('ايه اللي محتاج يتغير').intent).toBe('MAINTENANCE_PRIORITY');
+  });
+});

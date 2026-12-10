@@ -80,3 +80,37 @@ describe('voice-fill-parser', () => {
     expect(parseVoiceFill('drove 1,200 km').distanceKm).toBe(1200);
   });
 });
+describe('voice-fill-parser: amount paid and odometer', () => {
+  it('reads the amount he paid as a cost, not as a volume', () => {
+    const v = parseVoiceFill('٤٠ لتر بنزين ٩٥ بـ ٥٠٠ جنيه');
+    expect(v.liters).toBe(40);
+    expect(v.cost).toBe(500);
+    expect(v.fuelGrade).toBe('gasoline95');
+  });
+
+  it('reads a bare "بـ" amount and an English total', () => {
+    expect(parseVoiceFill('حطيت 40 لتر بـ 500').cost).toBe(500);
+    expect(parseVoiceFill('40 liter 500 EGP').cost).toBe(500);
+  });
+
+  it('does not read a per-liter price as the amount paid', () => {
+    expect(parseVoiceFill('40 لتر، سعر اللتر 13.5 جنيه').cost).toBeUndefined();
+  });
+
+  it('reads the odometer reading the form needs', () => {
+    const v = parseVoiceFill('٤٠ لتر، العداد ٥٢٣٠٠');
+    expect(v.liters).toBe(40);
+    expect(v.odometerKm).toBe(52300);
+    expect(v.distanceKm).toBeUndefined();
+    expect(parseVoiceFill('40 liters, odometer 45000 km').odometerKm).toBe(45000);
+  });
+
+  it('reads spoken number words and compound numbers', () => {
+    expect(parseVoiceFill('أربعين لتر بنزين ٩٢')).toMatchObject({ liters: 40 });
+    expect(parseVoiceFill('خمسة وأربعين لتر').liters).toBe(45);
+  });
+
+  it('keeps the last try when he corrects himself', () => {
+    expect(parseVoiceFill('40 لتر، لأ 45 لتر').liters).toBe(45);
+  });
+});

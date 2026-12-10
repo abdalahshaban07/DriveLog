@@ -55,6 +55,9 @@ const KIND_RANK: Record<RecommendationKind, number> = {
 };
 
 const REC_DUE_SOON_DAYS = 30;
+/** A pace card needs enough of the month and enough rows to mean anything. */
+const PACE_MIN_DAYS = 7;
+const PACE_MIN_EXPENSES = 3;
 const HIGH_L100 = 10;
 const FUEL_DOMINANT_PCT = 60;
 
@@ -384,8 +387,16 @@ export function buildRecommendations(input: {
     input.maintenance,
     input.breakdowns,
     input.other,
+    new Date(`${today}T12:00:00`),
   );
-  if (outlook.actual > 0 && outlook.projected != null && outlook.projected > outlook.actual * 1.25) {
+  // One early expense projects to a huge month; wait for a few rows before calling that a pace.
+  if (
+    outlook.actual > 0 &&
+    outlook.projected != null &&
+    outlook.elapsedDays >= PACE_MIN_DAYS &&
+    outlook.expenseCount >= PACE_MIN_EXPENSES &&
+    outlook.projected > outlook.actual * 1.25
+  ) {
     candidates.push({
       id: 'spend-pace',
       kind: 'spending',

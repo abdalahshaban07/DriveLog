@@ -83,11 +83,16 @@ export class AssistantPage {
   /** Last answered intent, so "والزيت؟" can keep or shift that slot. */
   private readonly carry = signal<AdvisorRead | null>(null);
   private readonly turns = signal<ChatMessage[]>([]);
+  /** The question on screen; leaving the page or clearing the answer drops it. */
+  private controller: AbortController | null = null;
 
   readonly online = computed(() => isAssistantOnline(this.db));
 
   constructor() {
-    this.destroyRef.onDestroy(() => this.stopWait());
+    this.destroyRef.onDestroy(() => {
+      this.controller?.abort();
+      this.stopWait();
+    });
   }
 
   /** Questions the logs can actually answer, in three groups. */
@@ -175,6 +180,8 @@ export class AssistantPage {
   }
 
   clearAnswer(): void {
+    this.controller?.abort();
+    this.controller = null;
     this.reply.set(null);
     this.turns.set([]);
     this.statusKey.set(null);
@@ -258,6 +265,8 @@ export class AssistantPage {
 
     const history = this.turns();
     this.turns.update((list) => [...list, { role: 'user', content: question }]);
+    const controller = new AbortController();
+    this.controller = controller;
 
     try {
       const reply = await fetchChatReply(
@@ -279,7 +288,9 @@ export class AssistantPage {
           // count it down so a long wait visibly moves.
           this.startWait(seconds);
         },
+        controller.signal,
       );
+      if (controller.signal.aborted) return;
 
       if (forced || reply.card) {
         this.statusKey.set(null);
@@ -314,8 +325,11 @@ export class AssistantPage {
       });
       this.scrollAnswer();
     } finally {
-      this.stopWait();
-      this.busy.set(false);
+      if (this.controller === controller) {
+        this.controller = null;
+        this.stopWait();
+        this.busy.set(false);
+      }
     }
   }
 

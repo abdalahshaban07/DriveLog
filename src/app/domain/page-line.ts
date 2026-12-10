@@ -347,7 +347,8 @@ export function rewriteKeepsFacts(source: string, next: string): boolean {
   if (!sourceWords.length) return nextWords.length === 0;
   const allowedWords = new Set(sourceWords);
   if (nextWords.some((word) => !allowedWords.has(word))) return false;
-  return sourceWords.every((word) => line.includes(word));
+  // A trim may drop words but must not invent them, and must keep most of the sentence.
+  return nextWords.length >= Math.ceil(sourceWords.length * 0.6);
 }
 
 export function firstSentence(text: string): string {

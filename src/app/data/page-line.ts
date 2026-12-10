@@ -176,8 +176,8 @@ export async function polishPageLine(input: {
 
 function systemPrompt(lang: 'en' | 'ar'): string {
   return lang === 'ar'
-    ? 'أعد كتابة الجملة بالعربية المصرية في سطر واحد هادي. خلّي نفس المعلومة. ممنوع تضيف أرقام أو أسعار أو أماكن أو نصيحة مش في الجملة. ممنوع تقول إن محطات البنزين أسعارها مختلفة. ارد بالجملة فقط.'
-    : 'Rewrite the sentence in the same language as one short calm line. Keep the same facts. Do not add numbers, prices, places, or advice that are not in the sentence. Never say fuel stations charge different prices. Reply with the sentence only.';
+    ? 'اختصر الجملة دي لسطر واحد هادي بنفس الكلمات والأرقام. ممنوع تضيف أي كلمة أو رقم أو مكان أو نصيحة مش موجودة، وممنوع تشيل المعلومة الأساسية. ارد بالجملة فقط.'
+    : 'Trim the sentence to one short calm line using the same words and numbers. Do not add any word, number, place, or advice that is not in it, and keep the main fact. Reply with the sentence only.';
 }
 
 function inUnitTest(): boolean {

@@ -107,6 +107,10 @@ export class QuickLog {
       if (fill.fuelGrade) {
         this.fuelGrade.set(fill.fuelGrade);
       }
+      // Spoken amount paid: derive the unit price so the saved cost is that amount.
+      if (fill.cost != null && fill.liters != null && fill.liters > 0) {
+        this.manualUnitPrice.set(String(Math.round((fill.cost / fill.liters) * 10_000) / 10_000));
+      }
     };
     void this.loadPrices();
   }

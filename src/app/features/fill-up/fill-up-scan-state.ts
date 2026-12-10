@@ -28,6 +28,11 @@ export class FillUpScanState {
   readonly stage = signal<'idle' | 'review'>('idle');
   readonly math = computed(() => receiptMathOk(this.pick()));
 
+  /** Every number the reader saw, so a wrong pick is one tap from the right one. */
+  readonly litersChoices = computed(() => this.candidates()?.liters ?? []);
+  readonly priceChoices = computed(() => this.candidates()?.unitPrice ?? []);
+  readonly totalChoices = computed(() => this.candidates()?.total ?? []);
+
   /** The page installs this to merge an applied pick into the live form. */
   onApply: ((pick: ReceiptPick) => void) | null = null;
 
@@ -114,8 +119,9 @@ export class FillUpScanState {
       const text = await ocrReceiptImage(image);
       const candidates = parseReceiptText(text);
       show(candidates, bestReceiptPick(candidates));
-    } catch {
-      this.error.set(this.i18n.t('fillUp.scanFailed'));
+    } catch (err) {
+      const engineDown = err instanceof Error && err.name === 'OcrEngineUnavailable';
+      this.error.set(this.i18n.t(engineDown ? 'fillUp.scanEngineFailed' : 'fillUp.scanFailed'));
     } finally {
       this.busy.set(false);
     }

@@ -22,6 +22,14 @@
                 {{ i18n.formatUnit(parsed.distanceKm, 'common.km', 0) }}
               </span>
             }
+            @if (parsed.cost != null) {
+              <span class="voice-chip">{{ i18n.formatMoney(parsed.cost, currency(), 2) }}</span>
+            }
+            @if (parsed.odometerKm != null) {
+              <span class="voice-chip">
+                {{ i18n.formatUnit(parsed.odometerKm, 'common.km', 0) }}
+              </span>
+            }
             @if (parsed.fuelGrade; as g) {
               <span class="voice-chip">{{ gradeLabel(g) }}</span>
             }

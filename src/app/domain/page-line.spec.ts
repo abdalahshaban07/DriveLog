@@ -593,3 +593,17 @@ describe('rewriteKeepsFacts', () => {
     ).toBe(false);
   });
 });
+
+describe('rewriteKeepsFacts: a trim the model can actually produce', () => {
+  it('keeps a shorter sentence that reuses the same words and numbers', () => {
+    const source = 'صرفت ٥٠٠ جنيه بنزين الأسبوع ده، أعلى من العادي.';
+    expect(rewriteKeepsFacts(source, 'بنزين الأسبوع ده ٥٠٠ جنيه، أعلى من العادي.')).toBe(true);
+    expect(rewriteKeepsFacts(source, 'صرفت ٥٠٠ جنيه بنزين الأسبوع ده، أعلى من العادي.')).toBe(true);
+  });
+
+  it('still rejects a shorter line that drops most of the sentence', () => {
+    expect(rewriteKeepsFacts('صرفت ٥٠٠ جنيه بنزين الأسبوع ده، أعلى من العادي.', '٥٠٠ جنيه.')).toBe(
+      false,
+    );
+  });
+});

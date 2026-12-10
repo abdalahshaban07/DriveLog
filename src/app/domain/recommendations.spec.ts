@@ -262,3 +262,42 @@ describe('buildRecommendations', () => {
     expect(recs[0]?.kind).toBe('localTip');
   });
 });
+
+describe('buildRecommendations: the spending-pace card', () => {
+  const oneFill = [
+    fill({ id: 'f1', carId: 'c1', date: '2026-03-02', cost: 500, liters: 40, odometer: 1400, tankFull: true }),
+  ];
+  const threeFills = [
+    fill({ id: 'f1', carId: 'c1', date: '2026-03-02', cost: 100, liters: 20, odometer: 1200, tankFull: true }),
+    fill({ id: 'f2', carId: 'c1', date: '2026-03-08', cost: 100, liters: 20, odometer: 1400, tankFull: true }),
+    fill({ id: 'f3', carId: 'c1', date: '2026-03-14', cost: 100, liters: 20, odometer: 1600, tankFull: true }),
+  ];
+
+  it('stays quiet when one early expense is the whole month', () => {
+    const recs = buildRecommendations({
+      settings,
+      car: car({ id: 'c1' }),
+      fills: oneFill,
+      maintenance: [],
+      breakdowns: [],
+      other: [],
+      periods: [],
+      today: '2026-03-05',
+    });
+    expect(recs.some((r) => r.id === 'spend-pace')).toBe(false);
+  });
+
+  it('fires once several rows are in and the pace is still ahead', () => {
+    const recs = buildRecommendations({
+      settings,
+      car: car({ id: 'c1' }),
+      fills: threeFills,
+      maintenance: [],
+      breakdowns: [],
+      other: [],
+      periods: [],
+      today: '2026-03-20',
+    });
+    expect(recs.some((r) => r.id === 'spend-pace')).toBe(true);
+  });
+});

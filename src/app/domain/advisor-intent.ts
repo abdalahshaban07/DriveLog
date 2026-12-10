@@ -111,6 +111,7 @@ const RULES: { intent: AdvisorIntent; patterns: RegExp[] }[] = [
       /اغير\s*الزيت/,
       /غير\s*الزيت/,
       /تغيير\s*زيت/,
+      /اللي\s*محتاج/,
       /oil change/i,
       /زيت\s*خلص/,
       /خلص\s*الزيت/,
@@ -133,6 +134,7 @@ const RULES: { intent: AdvisorIntent; patterns: RegExp[] }[] = [
       /جايه/,
       /قرب/,
       /هتحتاج/,
+      /محتاج(?:ه)?\s*ايه/,
     ],
   },
   {
@@ -267,7 +269,13 @@ export function scoreAdvisorIntents(
   return scored.map(({ intent, score }) => ({ intent, score }));
 }
 
+/** Gearbox oil is its own catalog part; «زيت» alone must not pull the engine oil. */
+const GEARBOX = /فتيس|جيربوكس|gearbox|transmission/;
+
 function detectPart(text: string): AdvisorPart | undefined {
+  if (GEARBOX.test(text)) {
+    return undefined;
+  }
   return PART_RULES.find((rule) => rule.re.test(text))?.part;
 }
 
@@ -298,6 +306,9 @@ const WORD_NUMBERS: Record<string, number> = {
 
 const COUNT_WORD = /([0-9]+|[٠-٩]+|اتنين|تنين|تلاته?|اربعه|خمسه|سته|سبعه|تمنيه|تسعه|عشره)/;
 
+/** A count only counts next to a list noun: a spend figure in the same sentence is not it. */
+const LIST_NOUN = String.raw`(?:صيانات|صيان|خدمات|خدم|سجلات|سجل|تصليح|services?|maintenance|repairs?|records?|entries)`;
+
 function parseCount(raw: string | undefined): number | undefined {
   if (!raw) return undefined;
   if (/[0-9٠-٩]/.test(raw)) return parseDigits(raw);
@@ -307,7 +318,9 @@ function parseCount(raw: string | undefined): number | undefined {
 /** «آخر ٣ / تلاتة / صيانتين» — digits, number words, and the dual form. */
 function detectCount(text: string): number | undefined {
   if (/صيانتين|خدمتين|سجلتين|شهرين/.test(text)) return 2;
-  const match = text.match(COUNT_WORD);
+  const before = new RegExp(String.raw`(?:اخر|اخير|last|recent)\s*${COUNT_WORD.source}\s*${LIST_NOUN}`);
+  const next = new RegExp(String.raw`${COUNT_WORD.source}\s*${LIST_NOUN}`);
+  const match = text.match(before) ?? text.match(next);
   const n = parseCount(match?.[1]);
   return n == null ? undefined : Math.min(n, 10);
 }
@@ -453,6 +466,8 @@ function isAdviceAsk(raw: string): boolean {
 /** A spend word next to a part word asks for that part's cost history. */
 const SPEND_WORD = /صرفت|صرف|تكلف|كام|فلوس|how much|cost|paid|spent/i;
 const STATUS_WORD = /حاله|عامل|وضع|ضغط|status|health|pressure|تمام|خربان/i;
+/** «كام كيلو» asks how far, not how much money. */
+const KM_WORD = /كيلو|كيلومتر|\bكم\b|باقي|فاضل|مسافه/;
 
 function partScopedIntent(intent: AdvisorIntent, text: string, part?: AdvisorPart): AdvisorIntent {
   const scoped = withPart(intent, text, part);
@@ -460,7 +475,8 @@ function partScopedIntent(intent: AdvisorIntent, text: string, part?: AdvisorPar
   if (
     (scoped === 'PART_STATUS' || scoped === 'PART_HISTORY' || scoped === 'SPENDING_TREND') &&
     SPEND_WORD.test(text) &&
-    !STATUS_WORD.test(text)
+    !STATUS_WORD.test(text) &&
+    !KM_WORD.test(text)
   ) {
     return 'PART_COST';
   }
@@ -469,6 +485,9 @@ function partScopedIntent(intent: AdvisorIntent, text: string, part?: AdvisorPar
 
 /** A fuel word beside generic spend wording makes it the fuel question. */
 const FUEL_WORD = /petrol|\bgas\b|fuel|بنزين|وقود|استهلاك|بتشرب|بتاكل/;
+
+/** A noun that names the fuel itself, not just the eating verb. */
+const FUEL_NOUN = /بنزين|وقود|سولار|بترول|محروقات|petrol|\bfuel\b|\bgas\b|tank|تنك/;
 
 /** «قارن الشهر ده باللي فات» — a compare ask on top of the spend question. */
 const COMPARE_WORD = /قارن|مقارن[هة]?|compare|versus|\bvs\b/;
@@ -484,6 +503,8 @@ function scopeIntent(intent: AdvisorIntent, text: string, part?: AdvisorPart): A
   const scoped = partScopedIntent(intent, text, part);
   if (scoped === 'SPENDING_TREND' && COMPARE_WORD.test(text)) return 'SPEND_COMPARE';
   if (scoped === 'SPENDING_TREND' && !part && FUEL_WORD.test(text)) return 'FUEL_SPENDING';
+  // «بتاكل زيت» is oil consumption: a part with no fuel noun is that part's status.
+  if (scoped === 'FUEL_SPENDING' && part && !FUEL_NOUN.test(text)) return 'PART_STATUS';
   return scoped;
 }
 
@@ -522,7 +543,12 @@ export function readAdvisor(raw: string, carry?: AdvisorRead | null): AdvisorRea
       count: carry.intent === 'SERVICE_LIST' ? (count ?? carry.count) : undefined,
     };
   }
-  const intent = scopeIntent(bestIntent(text), text, part);
+  const scored = bestIntent(text);
+  // «قارن الشهر ده باللي فات» names a comparison, not a spend word the table knows.
+  const intent =
+    scored === 'UNSUPPORTED' && COMPARE_WORD.test(text)
+      ? 'SPEND_COMPARE'
+      : scopeIntent(scored, text, part);
   return withExtras({ intent, part, window: window ?? defaultWindow(intent) });
 }
 

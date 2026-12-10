@@ -305,8 +305,14 @@ async function tryRemoteChat(
   lang: 'en' | 'ar',
   history: readonly ChatMessage[],
   onWait?: WaitNotice,
+  signal?: AbortSignal,
 ): Promise<FreeChainReply> {
-  return fetchFreeChain(lang, coachMessages(snapshot, question, lang, history), undefined, onWait);
+  return fetchFreeChain(
+    lang,
+    coachMessages(snapshot, question, lang, history),
+    signal,
+    onWait,
+  );
 }
 
 /**
@@ -340,6 +346,7 @@ export async function fetchChatReply(
   carry: AdvisorRead | null = null,
   format?: CardFormat,
   onWait?: WaitNotice,
+  signal?: AbortSignal,
 ): Promise<CoachReply> {
   const q = question.trim();
   if (!q) {
@@ -369,7 +376,11 @@ export async function fetchChatReply(
       lang,
       history,
       onWait,
+      signal,
     );
+    if (signal?.aborted) {
+      return localReply;
+    }
     if (remote.text) {
       return { text: remote.text, source: 'remote', provider: remote.provider ?? undefined };
     }

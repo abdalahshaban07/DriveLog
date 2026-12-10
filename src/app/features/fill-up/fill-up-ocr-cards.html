@@ -16,16 +16,43 @@
       [value]="scan.litersStr()"
       (valueChange)="scan.setLiters($event)"
     />
+    @if (scan.litersChoices().length > 1) {
+      <div class="ocr-choices">
+        @for (n of scan.litersChoices(); track n) {
+          <button type="button" class="ocr-choice" (click)="scan.setLiters(n.toString())">
+            {{ n }}
+          </button>
+        }
+      </div>
+    }
     <app-numeric-field
       [label]="i18n.t('fillUp.unitPrice')"
       [value]="scan.priceStr()"
       (valueChange)="scan.setPrice($event)"
     />
+    @if (scan.priceChoices().length > 1) {
+      <div class="ocr-choices">
+        @for (n of scan.priceChoices(); track n) {
+          <button type="button" class="ocr-choice" (click)="scan.setPrice(n.toString())">
+            {{ n }}
+          </button>
+        }
+      </div>
+    }
     <app-numeric-field
       [label]="i18n.t('fillUp.total')"
       [value]="scan.totalStr()"
       (valueChange)="scan.setTotal($event)"
     />
+    @if (scan.totalChoices().length > 1) {
+      <div class="ocr-choices">
+        @for (n of scan.totalChoices(); track n) {
+          <button type="button" class="ocr-choice" (click)="scan.setTotal(n.toString())">
+            {{ n }}
+          </button>
+        }
+      </div>
+    }
     @if (scan.math() === true) {
       <p class="hint" role="status">{{ i18n.t('fillUp.ocrMathOk') }}</p>
     } @else if (scan.math() === false) {

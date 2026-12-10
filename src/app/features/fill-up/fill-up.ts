@@ -329,22 +329,39 @@ export class FillUpPage {
     };
     this.odoScan.onApply = (km) => this.applyOdometerPick(km);
     this.voice.onApply = (fill) => {
+      const changed: string[] = [];
       if (fill.liters != null) {
         this.liters.set(String(fill.liters));
         this.onLitersChange();
+        changed.push('liters');
       }
-      if (fill.distanceKm != null) {
+      const car = this.db.car();
+      const spokenOdo = fill.odometerKm;
+      if (spokenOdo != null && car) {
+        const base = baseOdometerForDistance(
+          car,
+          this.db.fillUps(),
+          this.editId() ?? undefined,
+        );
+        this.distanceKm.set(String(Math.max(0, spokenOdo - base)));
+        this.distanceTouched.set(true);
+        this.onDistanceChange();
+        changed.push('distanceKm');
+      } else if (fill.distanceKm != null) {
         this.distanceKm.set(String(fill.distanceKm));
         this.distanceTouched.set(true);
         this.onDistanceChange();
+        changed.push('distanceKm');
       }
       if (fill.fuelGrade) {
         this.fuelGrade.set(fill.fuelGrade);
+        changed.push('fuelGrade');
       }
-      const changed: string[] = [];
-      if (fill.liters != null) changed.push('liters');
-      if (fill.distanceKm != null) changed.push('distanceKm');
-      if (fill.fuelGrade) changed.push('fuelGrade');
+      // Spoken amount paid: derive the unit price so the saved cost is that amount.
+      if (fill.cost != null && fill.liters != null && fill.liters > 0) {
+        this.manualUnitPrice.set(String(Math.round((fill.cost / fill.liters) * 10_000) / 10_000));
+        changed.push('manualUnitPrice');
+      }
       this.draft?.markChanged(...changed);
     };
     void this.maybeSoftStation();
@@ -404,6 +421,17 @@ export class FillUpPage {
       this.liters.set(String(pick.liters));
       this.onLitersChange();
       this.draft?.markChanged('liters');
+    }
+    // The pump total is what he paid. Derive the unit price from it so the saved
+    // cost lands on that total instead of on a board or last-fill price.
+    const paid = pick.total != null && pick.liters != null && pick.liters > 0 ? pick.total : null;
+    if (paid != null) {
+      this.manualUnitPrice.set(String(Math.round((paid / pick.liters!) * 10_000) / 10_000));
+      if (!this.fuelGrade()) {
+        this.fuelGrade.set('custom');
+      }
+      this.draft?.markChanged('manualUnitPrice', 'fuelGrade');
+      return;
     }
     if (pick.unitPrice != null) {
       this.manualUnitPrice.set(String(pick.unitPrice));

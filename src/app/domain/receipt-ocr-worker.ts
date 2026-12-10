@@ -47,7 +47,10 @@ async function getEngine(): Promise<OcrEngine> {
       return engine as OcrEngine;
     })().catch((err: unknown) => {
       enginePromise = null;
-      throw err;
+      // Named so the form can say "the reader did not load" instead of "bad receipt".
+      const wrapped = new Error(err instanceof Error ? err.message : 'ocr engine unavailable');
+      wrapped.name = 'OcrEngineUnavailable';
+      throw wrapped;
     });
   }
   return enginePromise;

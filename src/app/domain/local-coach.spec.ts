@@ -550,3 +550,34 @@ describe('record answers: lists, part cost, ranges, compare', () => {
     expect(noPrev.bodyKey).toBe('advisor.answer.compareNoPrev');
   });
 });
+
+describe('coachSnapshot: parts the log has no data for', () => {
+  it('keeps an untracked part out of the "needs attention" lines', () => {
+    const car: Car = {
+      id: 'c1',
+      nickname: 'تست',
+      initialOdometer: 0,
+      currentOdometer: 45540,
+      createdAt: '2026-01-01',
+      updatedAt: '2026-01-01',
+    };
+    const snapshot = coachSnapshot(
+      facts({
+        healthItems: [
+          part(SYSTEM_ENGINE_OIL_ID, 'unknown', 0),
+          part(SYSTEM_BRAKE_PADS_ID, 'soon', 400),
+        ],
+      }),
+      logs,
+      { fuel: 0, maintenance: 0, breakdowns: 0, other: 0, total: 0 },
+      car,
+      t,
+    );
+    expect(snapshot.parts).toEqual([
+      { name: SYSTEM_BRAKE_PADS_ID, status: 'health.status.soon' },
+    ]);
+    const prompt = coachPrompt(snapshot, 'ar');
+    expect(prompt).toContain(`- ${SYSTEM_BRAKE_PADS_ID}`);
+    expect(prompt).not.toContain(`- ${SYSTEM_ENGINE_OIL_ID}`);
+  });
+});

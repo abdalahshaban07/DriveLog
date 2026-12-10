@@ -1,9 +1,12 @@
-/** Per-phone cap so one install cannot sit on the shared UnoRouter key. */
+/** Per-install cap so one device cannot sit on the free gateways' per-IP quota. */
 
 export const ASSISTANT_RATE_HOUR = 30;
 export const ASSISTANT_RATE_DAY = 120;
 
 const STORAGE_KEY = 'drivelog.assistant.rate.v1';
+
+/** Private mode has no storage; the session still carries the same cap. */
+let memoryBucket: RateBucket | null = null;
 
 type RateBucket = {
   hourKey: string;
@@ -57,13 +60,27 @@ function normalize(b: RateBucket, now = new Date()): RateBucket {
   };
 }
 
+function bucketOf(storage: Storage | null): RateBucket {
+  if (storage) {
+    return readBucket(storage);
+  }
+  return memoryBucket ?? { hourKey: hourKey(), hourCount: 0, dayKey: dayKey(), dayCount: 0 };
+}
+
+function saveBucket(storage: Storage | null, b: RateBucket): void {
+  if (storage) {
+    writeBucket(storage, b);
+    return;
+  }
+  memoryBucket = b;
+}
+
 /** True if another remote call is allowed under device caps. */
 export function canRemoteAssistantCall(
   storage: Storage | null = typeof localStorage !== 'undefined' ? localStorage : null,
   now = new Date(),
 ): boolean {
-  if (!storage) return true;
-  const b = normalize(readBucket(storage), now);
+  const b = normalize(bucketOf(storage), now);
   return b.hourCount < ASSISTANT_RATE_HOUR && b.dayCount < ASSISTANT_RATE_DAY;
 }
 
@@ -72,9 +89,8 @@ export function recordRemoteAssistantCall(
   storage: Storage | null = typeof localStorage !== 'undefined' ? localStorage : null,
   now = new Date(),
 ): void {
-  if (!storage) return;
-  const b = normalize(readBucket(storage), now);
+  const b = normalize(bucketOf(storage), now);
   b.hourCount += 1;
   b.dayCount += 1;
-  writeBucket(storage, b);
+  saveBucket(storage, b);
 }
