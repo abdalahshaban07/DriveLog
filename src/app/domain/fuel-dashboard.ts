@@ -37,8 +37,9 @@ export function fuelDashboardMetrics(
   now: Date = new Date(),
 ): FuelDashboardMetrics {
   const filtered = filterByGrade(fills, grade);
-  const eco = latestEconomy(filtered);
-  const overall = overallLitersPer100Km(filtered);
+  const segments = segmentsForGrade(fills, grade);
+  const eco = segments.length > 0 ? segments[segments.length - 1]! : null;
+  const overall = weightedL100(segments);
   const last = eco?.litersPer100Km ?? null;
   return {
     costPerKm: eco?.costPerKm ?? null,
@@ -90,6 +91,23 @@ function segmentsFor(fills: readonly FillUp[]): EconomySegment[] {
   return perFill.length > 0 ? perFill : computeEconomySegments(fills);
 }
 
+/**
+ * Segments are odometer gaps, so they must come from every fill of the car.
+ * Filtering fills by grade first would pair two same-grade fills across the
+ * kilometres burned on another grade and halve the L/100. Filter the segments.
+ */
+function segmentsForGrade(
+  fills: readonly FillUp[],
+  grade: FuelGrade | 'all',
+): EconomySegment[] {
+  const segments = segmentsFor(fills);
+  if (grade === 'all') {
+    return segments;
+  }
+  const byId = new Map(fills.map((f) => [f.id, f]));
+  return segments.filter((s) => byId.get(s.endId)?.fuelGrade === grade);
+}
+
 function weightedL100(segments: readonly EconomySegment[]): number | null {
   if (segments.length < 2) {
     return null;
@@ -112,9 +130,9 @@ export function fuelBoard(
   now: Date = new Date(),
 ): FuelBoard {
   const filtered = filterByGrade(fills, grade);
-  const metrics = fuelDashboardMetrics(filtered, 'all', now);
+  const metrics = fuelDashboardMetrics(fills, grade, now);
   const compare = fuelMonthCompare(filtered, now);
-  const segments = segmentsFor(filtered);
+  const segments = segmentsForGrade(fills, grade);
   const overall = weightedL100(segments);
   const last = metrics.lastL100;
   const y = now.getFullYear();

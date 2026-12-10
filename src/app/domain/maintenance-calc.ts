@@ -97,7 +97,9 @@ export function calcIntervalStatus(input: {
     dueDate = addMonths(input.months.lastDate, input.months.intervalMonths);
     // Whole months elapsed: a month only counts once the day of month is reached
     // (Jan 31 + 6 months is due on Jul 31, not on Jul 1).
-    const dayLast = Number(input.months.lastDate.slice(8, 10));
+    // Use the due date's own day: addMonths clamps Jan 31 + 1 to Feb 28, and
+    // comparing against the 31st would leave a whole month on the clock.
+    const dayLast = Number(dueDate.slice(8, 10));
     const dayToday = Number(input.today.slice(8, 10));
     const elapsed =
       monthsBetween(input.months.lastDate, input.today) - (dayToday < dayLast ? 1 : 0);

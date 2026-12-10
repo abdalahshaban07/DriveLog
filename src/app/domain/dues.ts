@@ -35,7 +35,8 @@ function addDays(date: DateOnly, days: number): DateOnly {
 }
 
 function statusForDate(dueDate: DateOnly, today: DateOnly): DueStatus {
-  if (compareDateOnly(today, dueDate) >= 0) {
+  // The due date itself is still valid: a license expiring today is not late.
+  if (compareDateOnly(today, dueDate) > 0) {
     return 'overdue';
   }
   const soonLimit = addDays(today, DUE_SOON_DAYS);

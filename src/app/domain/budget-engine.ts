@@ -84,7 +84,10 @@ export function historicalMonthlyMaintenanceAverage(
 
 function shiftMonth(date: DateOnly, delta: number): DateOnly {
   const [y, m, d] = date.split('-').map(Number) as [number, number, number];
-  const dt = new Date(Date.UTC(y, m - 1 + delta, d));
+  // Clamp to the target month's last day: 31 Mar minus a month is 28 Feb, not
+  // 3 Mar, which would land back inside the month we started from.
+  const lastDay = new Date(Date.UTC(y, m + delta, 0)).getUTCDate();
+  const dt = new Date(Date.UTC(y, m - 1 + delta, Math.min(d, lastDay)));
   return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(dt.getUTCDate()).padStart(2, '0')}`;
 }
 
@@ -288,7 +291,7 @@ export function evaluateAffordability(input: {
     ) {
       return 'TIGHT';
     }
-    return 'TIGHT';
+    return 'CAN_AFFORD';
   }
   return 'NOT_RECOMMENDED';
 }

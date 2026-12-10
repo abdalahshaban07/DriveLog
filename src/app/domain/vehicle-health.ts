@@ -388,9 +388,12 @@ const SCORE_WEIGHT: Record<HealthStatus, number> = {
 };
 
 export function healthScore(statuses: readonly HealthStatus[]): number | null {
-  if (statuses.length === 0) return null;
-  const sum = statuses.reduce((total, status) => total + SCORE_WEIGHT[status], 0);
-  return Math.round(sum / statuses.length);
+  // An untracked part is not wear: it stays out of the score, the same way it
+  // stays out of "needs attention".
+  const known = statuses.filter((status) => status !== 'unknown');
+  if (known.length === 0) return null;
+  const sum = known.reduce((total, status) => total + SCORE_WEIGHT[status], 0);
+  return Math.round(sum / known.length);
 }
 
 /** Remaining life 0–100. Uses the due span when we have one, otherwise the part interval. */
