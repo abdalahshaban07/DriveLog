@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   bake:
@@ -43,3 +44,15 @@ jobs:
           git add public/data
           git commit -m 'chore(data): refresh Egypt station snapshot'
           git push || { git pull --rebase --autostash && git push; }
+
+      # A commit made with GITHUB_TOKEN does not trigger Pages, so the deployed
+      # snapshot would stay stale until the next human push. Ask for the deploy.
+      - name: Redeploy Pages with the new snapshot
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          curl -sS -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/actions/workflows/pages.yml/dispatches" \
+            -d '{"ref":"main"}'
