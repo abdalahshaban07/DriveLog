@@ -8,8 +8,8 @@ export const SW_RELOAD_KEY = 'drivelog.swReloaded';
 export const SW_IDLE_RELOAD_MS = 45_000;
 /** Stop hunting for a quiet moment after this long; the next cold open loads the new build anyway. */
 export const SW_QUIET_WINDOW_MS = 15 * 60 * 1000;
-/** A build that lands while the app is still opening reloads straight away. */
-export const SW_STARTUP_GRACE_MS = 15_000;
+/** A build that lands while the app is still opening reloads straight away; the window covers the download. */
+export const SW_STARTUP_GRACE_MS = 2 * 60 * 1000;
 
 export function shouldAutoApplySwUpdate(
   storage: Pick<Storage, 'getItem' | 'setItem'> | null,
