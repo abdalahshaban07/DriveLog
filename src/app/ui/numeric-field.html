@@ -7,12 +7,13 @@
     enterkeyhint="next"
     autocomplete="off"
     spellcheck="false"
-    [value]="value()"
+    [value]="display()"
+    (focus)="onFocus($event)"
+    (blur)="onBlur($event)"
     [attr.aria-invalid]="!!error()"
     [attr.aria-describedby]="error() ? errorId : null"
     (beforeinput)="onBeforeInput($event)"
     (input)="onInput($event)"
-    (blur)="touch.emit()"
   />
   @if (error()) {
     <span class="err" [id]="errorId">{{ error() }}</span>

@@ -32,7 +32,20 @@
     @if (approx()) {
       <p class="around-approx">{{ i18n.t('around.approx') }}</p>
     }
-    <section class="card around-radar" role="status" aria-live="polite">
+    <p class="sr-only" role="status" aria-live="polite">
+      @switch (loadState()) {
+        @case ('loading') {
+          {{ i18n.t('around.loading') }}
+        }
+        @case ('error') {
+          {{ i18n.t('home.nearbyUnavailable') }}
+        }
+        @default {
+          {{ i18n.t('around.updated', { date: updated() ?? '' }) }}
+        }
+      }
+    </p>
+    <section class="card around-radar">
       <div class="around-map" [class.around-map--busy]="loadState() === 'loading'">
         <svg class="around-map__svg" viewBox="0 0 100 100" role="img" [attr.aria-label]="i18n.t('around.mapTitle')">
           <circle class="around-map__rim" [attr.cx]="center" [attr.cy]="center" [attr.r]="rim" />

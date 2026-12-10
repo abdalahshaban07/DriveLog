@@ -5,7 +5,12 @@
   <app-section-tabs [tabs]="tabs" [ariaLabel]="i18n.t('nav.fuel')" />
 
   @if (gradeOptions().length) {
-    <div class="grades" role="radiogroup" [attr.aria-label]="i18n.t('fuel.gradeFilter')">
+    <div
+      class="grades"
+      role="radiogroup"
+      [attr.aria-label]="i18n.t('fuel.gradeFilter')"
+      (keydown)="onGroupKey($event)"
+    >
       @for (opt of gradeOptions(); track opt.id) {
         <button
           type="button"
@@ -22,6 +27,12 @@
   }
 
   @let b = board();
+  @if (!hasFills()) {
+    <section class="card stack fuel-empty" [attr.aria-label]="i18n.t('fuel.empty')">
+      <p class="fuel-empty__text">{{ i18n.t('fuel.empty') }}</p>
+      <a routerLink="/fill-up" class="cta">{{ i18n.t('home.logFillUp') }}</a>
+    </section>
+  } @else {
   <section
     class="ledger card receipt-slip"
     role="status"
@@ -164,6 +175,8 @@
         <span class="recent__go" aria-hidden="true">→</span>
       </a>
     </section>
+  }
+
   }
 
   <div class="fuel-dock">

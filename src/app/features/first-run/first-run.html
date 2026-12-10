@@ -1,6 +1,7 @@
 <div class="stack setup page-narrow">
   <app-page-header [eyebrow]="i18n.t('app.subtitle')" [title]="i18n.t('setup.title')" />
 
+  <p class="sr-only" role="status">{{ i18n.t('setup.stepOf', { n: step() }) }}</p>
   <div class="setup__progress" aria-hidden="true">
     <span [class.setup__dot--on]="step() >= 1"></span>
     <span class="setup__rail"></span>
@@ -45,6 +46,9 @@
       [disabled]="!canContinue()"
       (pressed)="goStep2()"
     />
+    @if (!canContinue()) {
+      <p class="save-hint" role="status">{{ i18n.t('common.completeFields') }}</p>
+    }
     <button type="button" class="ghost-btn setup__sample" (click)="loadSample()">
       {{ i18n.t('setup.sample') }}
     </button>

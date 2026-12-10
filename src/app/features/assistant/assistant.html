@@ -26,6 +26,8 @@
         class="ask-input"
         type="text"
         role="combobox"
+        [attr.aria-controls]="menuOpen() ? 'assistant-menu' : null"
+        aria-autocomplete="list"
         enterkeyhint="send"
         autocomplete="off"
         autocapitalize="off"
@@ -38,12 +40,22 @@
         (keydown.enter)="onEnter()"
       />
       @if (query().trim()) {
-        <button type="button" class="ask-icon" [disabled]="busy()" (click)="clearQuery()">×</button>
+        <button
+          type="button"
+          class="ask-icon"
+          [attr.aria-label]="i18n.t('assistant.clear')"
+          [disabled]="busy()"
+          (click)="clearQuery()"
+        >
+          ×
+        </button>
       } @else {
         <button
           type="button"
           class="ask-icon"
+          [attr.aria-label]="i18n.t('assistant.browse')"
           [attr.aria-expanded]="menuOpen()"
+          [attr.aria-controls]="menuOpen() ? 'assistant-menu' : null"
           [disabled]="busy()"
           (click)="toggleMenu()"
         >
@@ -53,7 +65,7 @@
     </div>
 
     @if (menuOpen() && (menuGroups().length || showFreeAsk())) {
-      <div class="ask-menu">
+      <div class="ask-menu" id="assistant-menu">
         @if (browsing() && faqGroups().length > 1) {
           <div class="ask-pills">
             @for (group of faqGroups(); track group.id) {

@@ -60,8 +60,9 @@ export class Shell {
     const path = (this.url() ?? '').split(/[?#]/)[0];
     if (path === '/upcoming') return 'home';
     if (/^\/(fuel|around|fill-up|history\/fill-ups)(\/|$)/.test(path)) return 'fuel';
-    if (/^\/(maintenance|history\/maintenance)(\/|$)/.test(path)) return 'maintenance';
-    return null;
+    if (/^\/(maintenance|parts\/custom|history\/maintenance)(\/|$)/.test(path)) return 'maintenance';
+    if (/^\/(more|settings|assistant|help|legal|about|contact)(\/|$)/.test(path)) return 'more';
+    return 'home';
   });
   /** Notes wait until this build is running, so Later does not open the same sheet again. */
   readonly showNotes = computed(

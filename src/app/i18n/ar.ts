@@ -3,6 +3,12 @@ import type { MsgKey } from './en';
 export const ar: Record<MsgKey, string> = {
   'app.name': 'سجل القيادة',
   'app.subtitle': 'بنزين وصيانة وتذكيرات',
+  'common.completeFields': 'كمّل الحقول المطلوبة الأول.',
+  'assistant.browse': 'اتصفح الأسئلة',
+  'setup.stepOf': 'الخطوة {n} من ٢',
+  'fuel.empty': 'لسه مفيش تعبئات. سجّل أول تعبئة عشان تشوف المصروف والاستهلاك هنا.',
+  'maint.moreDetails': 'تاريخ الاستحقاق والتكلفة وملاحظات (اختياري)',
+  'upcoming.emptyHint': 'سجّل صيانة أو مستند أو تاريخ استحقاق وهيظهر هنا.',
   'nav.home': 'الرئيسية',
   'nav.maintenance': 'صيانة',
   'nav.primary': 'القائمة الرئيسية',

@@ -13,6 +13,7 @@ import type { FuelGrade } from '../../domain/models';
 import { I18n } from '../../i18n/i18n';
 import type { MsgKey } from '../../i18n/en';
 import { PageHeader } from '../../ui/page-header';
+import { groupKeys } from '../../ui/group-keys';
 import { PageLine } from '../../ui/page-line/page-line';
 import { FUEL_TABS, SectionTabs } from '../../ui/section-tabs/section-tabs';
 
@@ -88,6 +89,10 @@ export class FuelPage {
     }
     return billWhyMessageKey(why.direction, why.reason);
   });
+
+  onGroupKey(event: KeyboardEvent): void {
+    groupKeys(event);
+  }
 
   readonly hasFills = computed(() => this.filtered().length > 0);
 

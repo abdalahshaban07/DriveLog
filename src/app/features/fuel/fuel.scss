@@ -303,6 +303,16 @@ a.slip {
 
 
 
+.fuel-empty {
+  gap: var(--space-4);
+  text-align: center;
+}
+
+.fuel-empty__text {
+  margin: 0;
+  color: var(--muted);
+}
+
 .fuel-dock {
   position: fixed;
   z-index: 90;

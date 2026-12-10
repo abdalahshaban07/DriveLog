@@ -1,4 +1,4 @@
-<div class="stack fill-up page-narrow">
+<form class="stack fill-up page-narrow" (submit)="onSubmit($event)">
   <app-page-header
     [title]="
       logMode() === 'charge'
@@ -14,7 +14,7 @@
   />
 
   @if (draft?.restored()) {
-    <section class="card stack" role="status" style="padding: 16px">
+    <section class="card stack card--pad-sm" role="status">
       <p>{{ i18n.t('draft.restored') }}</p>
       <button type="button" class="ghost" (click)="discardDraft()">
         {{ i18n.t('draft.discard') }}
@@ -24,7 +24,12 @@
   @if (drafts.failed()) {
     <p role="alert">{{ i18n.t('draft.failed') }}</p>
   }
-  <div class="log-mode" role="radiogroup" [attr.aria-label]="i18n.t('fillUp.modeLabel')">
+  <div
+    class="log-mode"
+    role="radiogroup"
+    [attr.aria-label]="i18n.t('fillUp.modeLabel')"
+    (keydown)="onGroupKey($event)"
+  >
     <button
       type="button"
       role="radio"
@@ -260,6 +265,7 @@
             class="station-chips"
             role="radiogroup"
             [attr.aria-label]="i18n.t('fillUp.nearbyPick')"
+            (keydown)="onGroupKey($event)"
           >
             @for (poi of fuelNearby(); track poi.id) {
               <button
@@ -359,8 +365,12 @@
       [label]="logMode() === 'charge' ? i18n.t('charge.save') : i18n.t('fillUp.save')"
       [disabled]="!canSave()"
       [stretch]="true"
+      type="submit"
       (pressed)="save()"
     />
+    @if (!canSave() && !saving()) {
+      <p class="save-hint" role="status">{{ i18n.t('common.completeFields') }}</p>
+    }
   </div>
 
   @if (confirmDistanceHigh()) {
@@ -382,4 +392,4 @@
       (cancelled)="confirmDelete.set(false)"
     />
   }
-  </div>
+  </form>

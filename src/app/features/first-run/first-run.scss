@@ -5,7 +5,6 @@
   justify-content: center;
 }
 
-.setup__dot--on,
 .setup__progress > span:first-child,
 .setup__progress > span:last-child {
   inline-size: 10px;
@@ -14,7 +13,7 @@
   background: var(--hairline);
 }
 
-.setup__dot--on {
+.setup__progress > span.setup__dot--on {
   background: var(--fuel);
 }
 

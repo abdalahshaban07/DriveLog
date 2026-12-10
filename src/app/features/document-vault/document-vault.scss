@@ -15,9 +15,6 @@
   display: grid;
   gap: var(--space-4);
   overflow: hidden;
-  --vault-ok: #1f7a4d;
-  --vault-warn: #9a5b00;
-  --vault-stop: #b42318;
 }
 
 .vault-hero::before {

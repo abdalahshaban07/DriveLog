@@ -332,6 +332,7 @@
           role="radiogroup"
           aria-labelledby="soon-threshold-label"
           [attr.aria-describedby]="'soon-threshold-hint'"
+          (keydown)="onGroupKey($event)"
         >
           @for (opt of soonPresets; track opt.ratio) {
             <button

@@ -14,12 +14,20 @@
     }
   </app-page-header>
 
-  <div class="section-tabs" role="tablist" [attr.aria-label]="i18n.t('home.tabs')">
+  <div
+    class="section-tabs"
+    role="tablist"
+    [attr.aria-label]="i18n.t('home.tabs')"
+    (keydown)="onGroupKey($event)"
+  >
     @for (tab of tabOptions; track tab.id) {
       <button
         type="button"
         role="tab"
         class="section-tabs__link"
+        [id]="'home-tab-' + tab.id"
+        [attr.aria-controls]="'home-panel-' + tab.id"
+        [attr.tabindex]="view() === tab.id ? 0 : -1"
         [class.section-tabs__link--on]="view() === tab.id"
         [attr.aria-selected]="view() === tab.id"
         (click)="setView(tab.id)"
@@ -33,7 +41,8 @@
     <section
       class="home-panel home-panel--dashboard list-reveal"
       role="tabpanel"
-      [attr.aria-label]="i18n.t('home.tab.dashboard')"
+      id="home-panel-dashboard"
+      aria-labelledby="home-tab-dashboard"
     >
       @if (db.cars().length) {
         @if (sampleMode()) {
@@ -382,7 +391,8 @@
     <section
       class="home-panel reports-panel list-reveal"
       role="tabpanel"
-      [attr.aria-label]="i18n.t('home.tab.reports')"
+      id="home-panel-reports"
+      aria-labelledby="home-tab-reports"
     >
       <app-period-range
         [value]="reportRangePreset()"

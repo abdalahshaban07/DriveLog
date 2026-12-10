@@ -29,6 +29,7 @@ import type { MsgKey } from '../../i18n/en';
 import { countryFuelPrices, getCoords, nearbyPoi, type NearbyPoi } from '../../data/remote';
 import { type ReceiptPick } from '../../domain/receipt-ocr';
 import { ConfirmBar } from '../../ui/confirm-bar';
+import { groupKeys } from '../../ui/group-keys';
 import { DateField } from '../../ui/date-field';
 import { buildGradeOptions, FuelGradeSelector } from '../../ui/fuel-grade-selector';
 import { NumericField } from '../../ui/numeric-field';
@@ -638,6 +639,17 @@ export class FillUpPage {
     await this.db.deleteFillUp(id);
     this.confirmDelete.set(false);
     await this.router.navigateByUrl('/');
+  }
+
+  onSubmit(event: Event): void {
+    event.preventDefault();
+    if (this.canSave()) {
+      void this.save();
+    }
+  }
+
+  onGroupKey(event: KeyboardEvent): void {
+    groupKeys(event);
   }
 
   async save(): Promise<void> {

@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, input, model, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, model, output, signal } from '@angular/core';
+import { I18n } from '../i18n/i18n';
 
 /** Keep digits and a single decimal point. */
 export function sanitizeDecimal(raw: string): string {
@@ -21,6 +22,30 @@ export class NumericField {
   readonly error = input('');
   readonly touch = output<void>();
   readonly errorId = `err-${Math.random().toString(36).slice(2, 8)}`;
+  private readonly i18n = inject(I18n);
+  private readonly focused = signal(false);
+
+  /** Eastern digits at rest, Latin digits while typing (keypads and parsing stay ASCII). */
+  readonly display = computed(() => {
+    const raw = this.value();
+    if (this.focused() || this.i18n.language() !== 'ar') {
+      return raw;
+    }
+    return raw.replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]!);
+  });
+
+  onFocus(event: FocusEvent): void {
+    this.focused.set(true);
+    const el = event.target as HTMLInputElement;
+    requestAnimationFrame(() => el.setSelectionRange(el.value.length, el.value.length));
+  }
+
+  onBlur(event: FocusEvent): void {
+    this.focused.set(false);
+    const el = event.target as HTMLInputElement;
+    el.value = this.display();
+    this.touch.emit();
+  }
 
   onBeforeInput(event: InputEvent): void {
     if (event.data && /[^\d.]/.test(event.data)) {

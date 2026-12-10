@@ -410,6 +410,13 @@ export class MaintenancePage {
     if (this.draft) this.bindDraft();
   }
 
+  onSubmit(event: Event): void {
+    event.preventDefault();
+    if (this.canSave()) {
+      void this.save();
+    }
+  }
+
   async save(): Promise<void> {
     if (!this.canSave()) return;
     const odometer = roundOdometerKm(Number(this.odometer()));

@@ -4,7 +4,7 @@
     <button
       type="button"
       class="input select"
-      [attr.aria-labelledby]="labelId"
+      [attr.aria-label]="label() + ', ' + currentLabel()"
       aria-haspopup="listbox"
       [attr.aria-expanded]="opened()"
       [attr.aria-controls]="listId"

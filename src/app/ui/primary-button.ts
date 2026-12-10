@@ -14,5 +14,6 @@ export class PrimaryButton {
   readonly disabled = input(false);
   readonly stretch = input(false);
   readonly tone = input<'fuel' | 'mint' | 'quiet'>('fuel');
+  readonly type = input<'button' | 'submit'>('button');
   readonly pressed = output<void>();
 }

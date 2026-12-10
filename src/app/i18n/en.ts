@@ -1,6 +1,12 @@
 export const en = {
   'app.name': 'DriveLog',
   'app.subtitle': 'Fuel, maintenance & reminders',
+  'common.completeFields': 'Complete the required fields first.',
+  'assistant.browse': 'Browse questions',
+  'setup.stepOf': 'Step {n} of 2',
+  'fuel.empty': 'No fill-ups yet. Log your first fill-up to see spend and economy here.',
+  'maint.moreDetails': 'Due date, cost and notes (optional)',
+  'upcoming.emptyHint': 'Log a service, a document or a due date and it shows up here.',
   'nav.home': 'Home',
   'nav.maintenance': 'Maintenance',
   'nav.primary': 'Primary',

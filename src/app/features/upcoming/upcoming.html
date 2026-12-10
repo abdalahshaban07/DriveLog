@@ -26,6 +26,13 @@
       }
     </ul>
   } @else {
-    <p class="upcoming__empty">{{ i18n.t('upcoming.empty') }}</p>
+    <div class="upcoming__empty-block">
+      <p class="upcoming__empty">{{ i18n.t('upcoming.empty') }}</p>
+      <p class="upcoming__empty-hint">{{ i18n.t('upcoming.emptyHint') }}</p>
+      <div class="upcoming__empty-actions">
+        <a class="cta" routerLink="/maintenance">{{ i18n.t('nav.maintenance') }}</a>
+        <a class="ghost-btn" routerLink="/vault">{{ i18n.t('vault.title') }}</a>
+      </div>
+    </div>
   }
 </div>

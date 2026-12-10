@@ -24,10 +24,8 @@
         <div class="nav__inner">
           <a
             routerLink="/"
-            routerLinkActive="active"
-            [routerLinkActiveOptions]="{ exact: true }"
             [class.active]="section() === 'home'"
-            ariaCurrentWhenActive="page"
+            [attr.aria-current]="section() === 'home' ? 'page' : null"
           >
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path
@@ -60,7 +58,11 @@
             </svg>
             <span>{{ i18n.t('nav.maintenance') }}</span>
           </a>
-          <a routerLink="/more" routerLinkActive="active" ariaCurrentWhenActive="page">
+          <a
+            routerLink="/more"
+            [class.active]="section() === 'more'"
+            [attr.aria-current]="section() === 'more' ? 'page' : null"
+          >
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M5 8h14" />
               <path d="M5 16h14" />

@@ -51,6 +51,7 @@ import type { MsgKey } from '../../i18n/en';
 import { AutoBackup } from '../../pwa/auto-backup';
 import { InstallPwa } from '../../pwa/install-pwa';
 import { PageHeader } from '../../ui/page-header';
+import { groupKeys } from '../../ui/group-keys';
 import { PageLine } from '../../ui/page-line/page-line';
 import { PeriodRange } from '../../ui/period-range';
 import { InstallCard } from './cards/install-card/install-card';
@@ -136,6 +137,10 @@ export class HomePage {
   readonly glanceFlash = signal(false);
   readonly weather = signal<WeatherNow | null>(null);
   readonly weatherBusy = signal(false);
+
+  onGroupKey(event: KeyboardEvent): void {
+    groupKeys(event);
+  }
 
   readonly tabOptions: { id: HomeView; labelKey: MsgKey }[] = [
     { id: 'dashboard', labelKey: 'home.tab.dashboard' },

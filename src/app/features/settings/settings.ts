@@ -21,6 +21,7 @@ import { ConfirmBar } from '../../ui/confirm-bar';
 import { DateField } from '../../ui/date-field';
 import { NumericField } from '../../ui/numeric-field';
 import { PageHeader } from '../../ui/page-header';
+import { groupKeys } from '../../ui/group-keys';
 import { SelectField } from '../../ui/select-field';
 import { TextField } from '../../ui/text-field';
 
@@ -62,6 +63,10 @@ function snapSoonRatio(raw: number | undefined): number {
   styleUrl: './settings.scss',
 })
 export class SettingsPage {
+  onGroupKey(event: KeyboardEvent): void {
+    groupKeys(event);
+  }
+
   readonly i18n = inject(I18n);
   readonly install = inject(InstallPwa);
   readonly notify = inject(Notify);

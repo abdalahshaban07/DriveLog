@@ -63,6 +63,17 @@ a {
   margin-block-end: 0;
 }
 
+.card--pad-sm {
+  padding: var(--space-4);
+}
+
+.save-hint {
+  margin: var(--space-2) 0 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
 .card {
   padding: var(--card-pad);
   border-radius: var(--radius);

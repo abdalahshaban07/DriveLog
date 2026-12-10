@@ -1,9 +1,9 @@
-<div class="stack page-narrow maint">
+<form class="stack page-narrow maint" (submit)="onSubmit($event)">
   <app-page-header [title]="i18n.t('maint.title')">
     <app-page-line page="maintenance" />
   </app-page-header>
   @if (draft?.restored()) {
-    <section class="card stack" role="status" style="padding: 16px">
+    <section class="card stack card--pad-sm" role="status">
       <p>{{ i18n.t('draft.restored') }}</p>
       <button type="button" class="ghost" (click)="discardDraft()">
         {{ i18n.t('draft.discard') }}
@@ -99,22 +99,27 @@
       />
     </div>
 
-    <div class="maint-form__pair">
-      <app-text-field [label]="i18n.t('maint.step.brand')" [(value)]="partModel" />
-      <app-select-field
-        [label]="i18n.t('maint.step.condition')"
-        [options]="conditionOptions()"
-        [(value)]="condition"
-      />
-    </div>
-    <div class="maint-form__pair">
-      <app-numeric-field [label]="i18n.t('maint.dueKm')" [(value)]="dueKm" />
-      <app-date-field [label]="i18n.t('maint.dueDate')" [(value)]="dueDate" mode="due" />
-    </div>
-    @if (intervalHint()) {
-      <p class="maint-form__hint">{{ intervalHint() }}</p>
-    }
-    <app-text-field [label]="i18n.t('maint.step.notes')" [(value)]="note" [multiline]="true" />
+    <details class="disclosure" [open]="!!editId()">
+      <summary>{{ i18n.t('maint.moreDetails') }}</summary>
+      <div class="disclosure__body stack">
+        <div class="maint-form__pair">
+          <app-text-field [label]="i18n.t('maint.step.brand')" [(value)]="partModel" />
+          <app-select-field
+            [label]="i18n.t('maint.step.condition')"
+            [options]="conditionOptions()"
+            [(value)]="condition"
+          />
+        </div>
+        <div class="maint-form__pair">
+          <app-numeric-field [label]="i18n.t('maint.dueKm')" [(value)]="dueKm" />
+          <app-date-field [label]="i18n.t('maint.dueDate')" [(value)]="dueDate" mode="due" />
+        </div>
+        @if (intervalHint()) {
+          <p class="maint-form__hint">{{ intervalHint() }}</p>
+        }
+        <app-text-field [label]="i18n.t('maint.step.notes')" [(value)]="note" [multiline]="true" />
+      </div>
+    </details>
   </section>
 
   <div class="maint-form__save">
@@ -122,14 +127,17 @@
       [label]="editId() ? i18n.t('maint.saveCorrection') : i18n.t('maint.saveNewService')"
       [disabled]="!canSave() || saving()"
       [stretch]="true"
+      type="submit"
       (pressed)="save()"
     />
+    @if (!canSave() && !saving()) {
+      <p class="save-hint" role="status">{{ i18n.t('common.completeFields') }}</p>
+    }
   </div>
 
   @if (editId()) {
     <section
-      class="card stack revisions"
-      style="padding: 16px"
+      class="card stack revisions card--pad-sm"
       [attr.aria-label]="i18n.t('revision.title')"
     >
       <h2 class="section-title">{{ i18n.t('revision.title') }}</h2>
@@ -243,4 +251,4 @@
       (cancelled)="pendingDelete.set(null)"
     />
   }
-    </div>
+    </form>

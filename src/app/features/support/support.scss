@@ -164,7 +164,7 @@
 
 .faq__n {
   flex: 0 0 auto;
-  color: var(--fuel);
+  color: var(--fuel-ink, var(--fuel));
   font-variant-numeric: tabular-nums;
   font-size: 0.8rem;
   font-weight: 700;
@@ -224,6 +224,9 @@
 }
 
 .faq__go {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   justify-self: start;
   color: var(--paper-text);
   font-size: 0.9rem;
