@@ -1,6 +1,6 @@
 {
   "configVersion": 1,
-  "timestamp": 1796943782580,
+  "timestamp": 1796944188211,
   "index": "/index.html",
   "assetGroups": [
     {
@@ -217,8 +217,8 @@
     "/chunk-uwkkZ4Df.js": "ef0b52d4c6abfa524e458a1bfae4ce53a071930a",
     "/chunk-wv_FjVJZ.js": "113bda6ca23d6cf26ca2c29a1cce251694f5e644",
     "/chunk-zbSeuuaX.js": "df6a023b0158fdad6e5cf5bb466c0b685df22fb8",
-    "/data/eg-areas.json": "796741dfeea4a6af422b5523cec1e2ae28cc0343",
-    "/data/eg-stations.json": "20f193bbea2aa679e10a6c69a3f4092d2121f7c4",
+    "/data/eg-areas.json": "18f2df592022eee38ddb32c803e760b0b8d5edb1",
+    "/data/eg-stations.json": "fd1ca697ab8260cfc0f16cdb333407459e919740",
     "/drivelog-sw.js": "7a0040e0042446a252df56cd7e8bf2d6c73dc251",
     "/favicon.ico": "f4fea03297dd6dbf73486a3e2ca27f15f89204cd",
     "/icons/badge-96.png": "96f6cd4e7b7268993cdef80b42afaa7ad74504e1",
