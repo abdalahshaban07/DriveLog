@@ -189,8 +189,8 @@ def overture(stations, areas):
         SELECT names.primary, ST_Y(ST_Centroid(geometry)), ST_X(ST_Centroid(geometry))
         FROM read_parquet('s3://overturemaps-us-west-2/release/{OVERTURE}/theme=divisions/type=division/*', hive_partitioning=1)
         WHERE country = 'EG' AND subtype = 'county'
-          AND list_contains(list_transform(sources, s -> s.dataset), 'geoBoundaries')
-          AND NOT list_contains(list_transform(sources, s -> s.dataset), 'OpenStreetMap')
+          AND list_contains(list_transform(sources, lambda s: s.dataset), 'geoBoundaries')
+          AND NOT list_contains(list_transform(sources, lambda s: s.dataset), 'OpenStreetMap')
     """).fetchall()
     for name, lat, lon in counties:
         e = clean_en(name)

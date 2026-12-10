@@ -1,13 +1,17 @@
 name: Refresh station data
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/build-eg-data.py'
+      - '.github/workflows/station-data.yml'
   schedule:
     - cron: '0 3 1 * *'
   workflow_dispatch:
 
 permissions:
   contents: write
-  pull-requests: write
 
 jobs:
   bake:
@@ -19,7 +23,7 @@ jobs:
         with:
           python-version: '3.12'
 
-      - run: pip install duckdb
+      - run: pip install 'duckdb==2.0.1'
 
       - name: Latest Overture release
         run: |
@@ -28,10 +32,14 @@ jobs:
 
       - run: python scripts/build-eg-data.py
 
-      - uses: peter-evans/create-pull-request@v7
-        with:
-          branch: chore-station-data
-          commit-message: 'chore(data): refresh Egypt station snapshot'
-          title: 'chore(data): refresh Egypt station snapshot'
-          body: Monthly bake from Ministry of Petroleum, Emarat Misr, Overture Maps and Open Charge Map.
-          add-paths: public/data/*.json
+      - name: Commit the fresh snapshot
+        run: |
+          if [ -z "$(git status --porcelain -- public/data)" ]; then
+            echo "No change — nothing to commit."
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add public/data
+          git commit -m 'chore(data): refresh Egypt station snapshot'
+          git push || { git pull --rebase --autostash && git push; }
