@@ -34,10 +34,8 @@ export class NumericField {
     return raw.replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]!);
   });
 
-  onFocus(event: FocusEvent): void {
+  onFocus(): void {
     this.focused.set(true);
-    const el = event.target as HTMLInputElement;
-    requestAnimationFrame(() => el.setSelectionRange(el.value.length, el.value.length));
   }
 
   onBlur(event: FocusEvent): void {

@@ -271,12 +271,20 @@ export class MaintenancePage {
     void this.loadHolidays();
   }
 
+  private draftKey(): string {
+    const carId = this.db.car()?.id ?? '';
+    const editId = this.editId();
+    if (!editId) return `maintenance:${carId}:new`;
+    const updatedAt = this.db.maintenance().find((m) => m.id === editId)?.updatedAt;
+    return `maintenance:${carId}:${editId}:${updatedAt}`;
+  }
+
   private bindDraft(): void {
     this.draft?.stop();
     this.draft = runInInjectionContext(this.injector, () =>
       bindFormDraft(
         this.drafts,
-        `maintenance:${this.db.car()?.id ?? ''}:${this.editId() ? this.editId() + ':' + this.db.maintenance().find((m) => m.id === this.editId())?.updatedAt : 'new'}`,
+        this.draftKey(),
         {
           partId: this.partId,
           cost: this.cost,
@@ -378,6 +386,9 @@ export class MaintenancePage {
   startNewService(partId = ''): void {
     this.draft?.stop();
     this.resetForm();
+    // An explicit part (history quick action, part details) starts a clean form: drop any
+    // unsaved draft for the plain new-service form so its values cannot override the part.
+    if (partId) this.drafts.remove(this.draftKey());
     this.partId.set(partId);
     this.bindDraft();
     this.serviceForm()?.nativeElement.focus();

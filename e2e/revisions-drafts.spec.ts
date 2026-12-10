@@ -66,7 +66,7 @@ test('revision captures previous service, restore updates same id and preserves 
   await page.reload();
   await expect(page.locator('.revision-entry')).toHaveCount(2);
   await page.goto('/settings');
-  await page.getByRole('button', { name: 'Language', exact: true }).click();
+  await page.getByRole('button', { name: /^Language(,|$)/ }).click();
   await page.getByRole('option', { name: 'Arabic', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'ar');
   await page.goto('/maintenance?id=' + old.id);
@@ -148,7 +148,7 @@ test('Arabic draft status is visible and saved fuel drafts do not return after s
   await page.locator('app-numeric-field').first().locator('input').fill('321');
   await page.locator('app-numeric-field').nth(1).locator('input').fill('27');
   await page.goto('/settings');
-  await page.getByRole('button', { name: 'Language', exact: true }).click();
+  await page.getByRole('button', { name: /^Language(,|$)/ }).click();
   await page.getByRole('option', { name: 'Arabic', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'ar');
   await page.goto('/fill-up');

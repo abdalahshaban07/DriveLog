@@ -366,7 +366,6 @@
       [disabled]="!canSave()"
       [stretch]="true"
       type="submit"
-      (pressed)="save()"
     />
     @if (!canSave() && !saving()) {
       <p class="save-hint" role="status">{{ i18n.t('common.completeFields') }}</p>

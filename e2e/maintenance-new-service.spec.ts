@@ -52,7 +52,9 @@ test('new oil change preserves original record, clears old details, survives rel
   await expect(page).not.toHaveURL(/[?&]id=/);
   await expect(page.locator('app-numeric-field').nth(1).locator('input')).toHaveValue('');
   await expect(page.locator('app-text-field').first().locator('input')).toHaveValue('');
-  await expect(page.locator('app-numeric-field').nth(2).locator('input')).toHaveValue('');
+  // Due km/date are prefilled from the part's interval suggestion (05c7bb7), not carried
+  // over from the corrected record: sample car 45,540 km + 5,000 km oil interval.
+  await expect(page.locator('app-numeric-field').nth(2).locator('input')).toHaveValue('50540');
   await page.reload();
   await dismissWhatsNewIfOpen(page);
   await expect(page.getByRole('heading', { name: 'Log a new oil change' })).toBeVisible();
@@ -92,7 +94,7 @@ test('correction updates the original without duplicating an expense', async ({ 
 test('Arabic mobile edit and new-service views remain readable', async ({ page }) => {
   const old = await prepare(page);
   await page.goto('/settings');
-  await page.getByRole('button', { name: 'Language', exact: true }).click();
+  await page.getByRole('button', { name: /^Language(,|$)/ }).click();
   await page.getByRole('option', { name: 'Arabic', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'ar');
   await page.goto('/maintenance?id=' + old.id);
@@ -127,7 +129,8 @@ test('Arabic mobile edit and new-service views remain readable', async ({ page }
     const name = (await row.locator('.maint-row__body strong').boundingBox())!;
     const price = (await row.locator('.maint-row__cost').boundingBox())!;
     const actions = (await row.locator('.maint-row__icons').boundingBox())!;
-    expect(name.y + name.height).toBeLessThanOrEqual(price.y);
+    // The cost sits on the name line (3-column row), actions underneath.
+    expect(Math.abs(price.y - name.y)).toBeLessThan(name.height);
     expect(price.y + price.height).toBeLessThanOrEqual(actions.y);
   }
   await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
@@ -173,7 +176,8 @@ test('history stays separate at 320px and desktop widths', async ({ page }) => {
       const name = (await row.locator('.maint-row__body strong').boundingBox())!;
       const price = (await row.locator('.maint-row__cost').boundingBox())!;
       const actions = (await row.locator('.maint-row__icons').boundingBox())!;
-      expect(name.y + name.height).toBeLessThanOrEqual(price.y);
+      // The cost sits on the name line (3-column row), actions underneath.
+      expect(Math.abs(price.y - name.y)).toBeLessThan(name.height);
       expect(price.y + price.height).toBeLessThanOrEqual(actions.y);
       expect(await row.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
     }
@@ -226,7 +230,7 @@ test('upcoming starts a fresh service and updates home/dues without losing the l
   await expect(page.locator('.maint-due--late').filter({hasText:'Engine oil'})).toHaveCount(0);
   await expect(page.locator('.maint-due').filter({hasText:'Engine oil'})).toHaveCount(1);
   await page.goto('/settings');
-  await page.getByRole('button', { name:'Language', exact:true }).click();
+  await page.getByRole('button', { name: /^Language(,|$)/ }).click();
   await page.getByRole('option', { name:'Arabic', exact:true }).click();
   await expect(page.locator('html')).toHaveAttribute('lang','ar');
   await page.goto('/upcoming');

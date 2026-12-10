@@ -99,27 +99,22 @@
       />
     </div>
 
-    <details class="disclosure" [open]="!!editId()">
-      <summary>{{ i18n.t('maint.moreDetails') }}</summary>
-      <div class="disclosure__body stack">
-        <div class="maint-form__pair">
-          <app-text-field [label]="i18n.t('maint.step.brand')" [(value)]="partModel" />
-          <app-select-field
-            [label]="i18n.t('maint.step.condition')"
-            [options]="conditionOptions()"
-            [(value)]="condition"
-          />
-        </div>
-        <div class="maint-form__pair">
-          <app-numeric-field [label]="i18n.t('maint.dueKm')" [(value)]="dueKm" />
-          <app-date-field [label]="i18n.t('maint.dueDate')" [(value)]="dueDate" mode="due" />
-        </div>
-        @if (intervalHint()) {
-          <p class="maint-form__hint">{{ intervalHint() }}</p>
-        }
-        <app-text-field [label]="i18n.t('maint.step.notes')" [(value)]="note" [multiline]="true" />
-      </div>
-    </details>
+    <div class="maint-form__pair">
+      <app-text-field [label]="i18n.t('maint.step.brand')" [(value)]="partModel" />
+      <app-select-field
+        [label]="i18n.t('maint.step.condition')"
+        [options]="conditionOptions()"
+        [(value)]="condition"
+      />
+    </div>
+    <div class="maint-form__pair">
+      <app-numeric-field [label]="i18n.t('maint.dueKm')" [(value)]="dueKm" />
+      <app-date-field [label]="i18n.t('maint.dueDate')" [(value)]="dueDate" mode="due" />
+    </div>
+    @if (intervalHint()) {
+      <p class="maint-form__hint">{{ intervalHint() }}</p>
+    }
+    <app-text-field [label]="i18n.t('maint.step.notes')" [(value)]="note" [multiline]="true" />
   </section>
 
   <div class="maint-form__save">
@@ -128,7 +123,6 @@
       [disabled]="!canSave() || saving()"
       [stretch]="true"
       type="submit"
-      (pressed)="save()"
     />
     @if (!canSave() && !saving()) {
       <p class="save-hint" role="status">{{ i18n.t('common.completeFields') }}</p>
