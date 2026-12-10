@@ -363,6 +363,8 @@ export const en = {
   'backup.confirm': 'How should this backup be applied?',
   'backup.cancel': 'Cancel',
   'backup.done': 'Backup restored. A copy of your previous data was saved to your downloads first.',
+  'backup.skipped': '{rows} rows from {cars} other vehicle(s) were left out so they do not mix with this one.',
+  'backup.skippedDownload': 'Download {car} ({rows} rows) as its own file',
   'backup.failed': 'Import failed. Your data was not changed.',
   'backup.autoTitle': 'Backup reminder',
   'backup.autoHint':

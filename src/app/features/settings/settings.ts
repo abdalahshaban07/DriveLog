@@ -11,6 +11,7 @@ import {
   type EncryptedBackup,
 } from '../../domain/backup-crypto';
 import { THEMES, LOOKS, type BackupFile, type Look, type Theme } from '../../domain/models';
+import { backupForCar, type ImportPlan } from '../../domain/backup-car';
 import type { MsgKey } from '../../i18n/en';
 import { I18n } from '../../i18n/i18n';
 import { AutoBackup } from '../../pwa/auto-backup';
@@ -128,6 +129,9 @@ export class SettingsPage {
   readonly importFileName = signal('');
   readonly importError = signal('');
   readonly importOk = signal(false);
+  /** What the last import kept, and what belonged to another vehicle. */
+  readonly importReport = signal<ImportPlan | null>(null);
+  private readonly importSource = signal<BackupFile | null>(null);
   readonly pendingEncrypted = signal<EncryptedBackup | null>(null);
   readonly decryptPass = signal('');
   readonly decryptError = signal('');
@@ -271,8 +275,22 @@ export class SettingsPage {
     await this.db.updateCar({ currentOdometer: n });
   }
 
+  /** A backup held more than one vehicle: hand the other one its own file. */
+  downloadOtherCar(carId: string): void {
+    const source = this.importSource();
+    if (!source) {
+      return;
+    }
+    const other = backupForCar(source, carId);
+    const name = other.car?.nickname || carId;
+    this.saveJson(other, `drivelog-${name.replace(/\s+/g, '-')}`);
+  }
+
   exportBackup(prefix = 'drivelog-backup'): void {
-    const data = this.db.exportBackup();
+    this.saveJson(this.db.exportBackup(), prefix);
+  }
+
+  private saveJson(data: unknown, prefix: string): void {
     const blob = new Blob([JSON.stringify(data, null, 2)], {
       type: 'application/json',
     });
@@ -292,6 +310,7 @@ export class SettingsPage {
   async onFile(event: Event): Promise<void> {
     this.importError.set('');
     this.importOk.set(false);
+    this.importReport.set(null);
     this.pendingImport.set(null);
     this.pendingDestructive.set(null);
     this.pendingEncrypted.set(null);
@@ -314,7 +333,9 @@ export class SettingsPage {
       }
       const parsed = this.db.validateBackup(raw);
       this.pendingImport.set(parsed);
-    } catch {
+    } catch (err) {
+      // Swallowing this hid a real import failure behind one sentence.
+      console.error('backup import failed', err);
       this.importError.set(this.i18n.t('backup.failed'));
     }
   }
@@ -400,17 +421,18 @@ export class SettingsPage {
       if (this.db.fillUps().length || this.db.maintenance().length || this.db.car()) {
         this.exportBackup('drivelog-before-import');
       }
-      if (mode === 'replace') {
-        await this.db.importReplace(backup);
-      } else {
-        await this.db.importMerge(backup);
-      }
+      const report =
+        mode === 'replace' ? await this.db.importReplace(backup) : await this.db.importMerge(backup);
+      this.importSource.set(backup);
+      this.importReport.set(report.otherCars.length ? report : null);
       this.pendingImport.set(null);
       this.importOk.set(true);
       this.currency.set(this.db.settings().currency);
       this.syncCarFields();
       await this.i18n.setLanguage(this.db.settings().language);
-    } catch {
+    } catch (err) {
+      // Swallowing this hid a real import failure behind one sentence.
+      console.error('backup import failed', err);
       this.importError.set(this.i18n.t('backup.failed'));
     }
   }

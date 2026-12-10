@@ -52,6 +52,7 @@ import {
   ROUTINE_CHECK_PART_ID,
   systemPartById,
 } from '../domain/part-catalog';
+import { planImport, type ImportPlan } from '../domain/backup-car';
 import {
   DEFAULT_LOOK,
   type BackupFile,
@@ -1477,24 +1478,19 @@ export class Db {
     };
   }
 
-  /** Single-car app: import only the active (or first) vehicle from a backup. */
-  private carsFromBackup(backup: BackupFile): Car[] {
-    const all = backup.cars?.length ? backup.cars : backup.car ? [backup.car] : [];
-    const one = all.find((c) => c.id === backup.settings.activeCarId) ?? all[0];
-    return one ? [one] : [];
-  }
-
-  async importReplace(backup: BackupFile): Promise<void> {
-    const cars = this.carsFromBackup(backup);
-    const car =
-      cars.find((c) => c.id === backup.settings.activeCarId) ?? cars[0] ?? null;
-    const settings = car
-      ? { ...backup.settings, activeCarId: car.id }
-      : backup.settings;
+  /**
+   * Single-car app: import the active (or first) vehicle and only its rows.
+   * `planImport` also reports what belonged to another vehicle, so the settings
+   * screen can say how many rows were left out instead of dropping them quietly.
+   */
+  async importReplace(source: BackupFile): Promise<ImportPlan> {
+    const plan = planImport(source);
+    const backup = plan.backup;
+    const cars = backup.cars ?? [];
     await this.replaceAll({
       cars,
-      car,
-      settings,
+      car: plan.car,
+      settings: backup.settings,
       fillUps: backup.fillUps,
       maintenance: backup.maintenance,
       maintenanceRevisions: backup.maintenanceRevisions ?? [],
@@ -1510,9 +1506,12 @@ export class Db {
       chargeSessions: backup.chargeSessions ?? [],
       fuelPriceHistory: backup.fuelPriceHistory ?? [],
     });
+    return plan;
   }
 
-  async importMerge(backup: BackupFile): Promise<void> {
+  async importMerge(source: BackupFile): Promise<ImportPlan> {
+    const plan = planImport(source);
+    const backup = plan.backup;
     const fillMap = mergeByUpdatedAt(
       this._fillUpsAll(),
       backup.fillUps,
@@ -1587,7 +1586,7 @@ export class Db {
     }
     const carMap = mergeByUpdatedAt(
       this._cars(),
-      this.carsFromBackup(backup),
+      backup.cars ?? [],
       (x) => x.id,
       (x) => x.updatedAt,
     );
@@ -1635,6 +1634,7 @@ export class Db {
       chargeSessions: [...chargeMap.values()],
       fuelPriceHistory: [...priceMap.values()],
     });
+    return plan;
   }
 
   /** Wipe all stores and reset settings. */

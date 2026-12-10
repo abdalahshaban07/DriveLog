@@ -133,6 +133,16 @@
     @if (importOk()) {
       <p class="ok">{{ i18n.t('backup.done') }}</p>
     }
+    @if (importReport(); as report) {
+      <p class="ok">
+        {{ i18n.t('backup.skipped', { rows: report.skippedRows, cars: report.otherCars.length }) }}
+      </p>
+      @for (other of report.otherCars; track other.id) {
+        <button type="button" class="ghost-btn" (click)="downloadOtherCar(other.id)">
+          {{ i18n.t('backup.skippedDownload', { car: other.name, rows: other.rows }) }}
+        </button>
+      }
+    }
   </section>
 
   <section class="card list" [attr.aria-label]="i18n.t('backup.autoTitle')">
