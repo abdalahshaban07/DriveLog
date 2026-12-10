@@ -98,7 +98,20 @@ export class FuelPage {
 
   readonly recent = computed(() => this.filtered().slice(0, FUEL_GLIMPSE_COUNT));
 
-  readonly glimpse = computed(() => fuelGlimpse(this.filtered()));
+  // The habit is about fill-ups as a whole, not about one grade: the grade filter
+  // shapes the list below, never "your usual rhythm".
+  readonly glimpse = computed(() => fuelGlimpse(this.db.fillUps()));
+
+  readonly lastFillLine = computed(() => {
+    const fills = this.db.fillUps();
+    if (fills.length === 0) {
+      return '';
+    }
+    const last = [...fills].sort(
+      (a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt),
+    )[0]!;
+    return this.i18n.t('fuel.glimpse.lastFill', { date: last.date });
+  });
 
   onGrade(value: GradeFilter): void {
     this.grade.set(value);
@@ -255,10 +268,17 @@ function billWhyMessageKey(direction: 'up' | 'down', reason: FuelBillReason): Ms
 function glimpseText(glimpse: FuelGlimpse, i18n: I18n): string {
   switch (glimpse.kind) {
     case 'rhythm':
-      return i18n.t('fuel.glimpse.rhythm', {
-        recent: glimpse.recentDays,
-        usual: glimpse.usualDays,
-      });
+      return i18n.t(
+        glimpse.direction === 'sameDay'
+          ? 'fuel.glimpse.rhythmSameDay'
+          : glimpse.direction === 'longer'
+            ? 'fuel.glimpse.rhythmLonger'
+            : 'fuel.glimpse.rhythmShorter',
+        {
+          recent: glimpse.recentDays,
+          usual: glimpse.usualDays,
+        },
+      );
     case 'spend':
       return i18n.t('fuel.glimpse.spend', {
         date: i18n.formatDate(glimpse.date, { day: 'numeric', month: 'long' }),

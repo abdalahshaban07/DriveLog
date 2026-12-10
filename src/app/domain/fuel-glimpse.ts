@@ -3,13 +3,14 @@ import {
   computePerFillSegments,
   TANK_ECONOMY_FLAT_PCT,
 } from './economy';
-import { daysUntil } from './expense-period';
 import type { EconomySegment, FillUp } from './models';
 
 /** Window the fuel page lists. */
 export const FUEL_GLIMPSE_COUNT = 5;
 /** A 1-day wobble is not a new habit. */
 const RHYTHM_DAYS = 2;
+/** Only the latest gaps describe the current habit; older ones are history. */
+export const RHYTHM_WINDOW = 6;
 /** One fill has to take at least this share of the window. */
 const SPEND_SHARE = 0.35;
 /** Official price moves; station rounding under this stays quiet. */
@@ -18,7 +19,12 @@ const PRICE_STEP = 0.25;
 const USE_DELTA = 0.3;
 
 export type FuelGlimpse =
-  | { kind: 'rhythm'; recentDays: number; usualDays: number }
+  | {
+      kind: 'rhythm';
+      recentDays: number;
+      usualDays: number;
+      direction: 'longer' | 'shorter' | 'sameDay';
+    }
   | { kind: 'spend'; date: string; sharePct: number; count: number }
   | { kind: 'consumption'; direction: 'higher' | 'lower'; deltaL100: number; count: number }
   | { kind: 'price'; now: number; then: number }
@@ -62,24 +68,40 @@ function unitPrice(fill: FillUp): number | null {
   return null;
 }
 
+/** When the fill actually happened: two fills on one day are hours apart, not the same day. */
+function fillTime(fill: FillUp): number {
+  const created = Date.parse(fill.createdAt ?? '');
+  if (Number.isFinite(created)) {
+    return created;
+  }
+  const dated = Date.parse(`${fill.date}T12:00:00`);
+  return Number.isFinite(dated) ? dated : Number.NaN;
+}
+
 function rhythm(fills: readonly FillUp[]): FuelGlimpse | null {
-  const dates = [...new Set(fills.map((fill) => fill.date))].sort();
+  // A fill with no liters is not a fill: the economy ignores it, so the rhythm does too.
+  const times = fills
+    .filter((fill) => fill.liters > 0)
+    .map(fillTime)
+    .filter((time) => Number.isFinite(time))
+    .sort((a, b) => a - b);
   const gaps: number[] = [];
-  for (let i = 1; i < dates.length; i++) {
-    const gap = daysUntil(dates[i]!, dates[i - 1]!);
-    if (gap > 0) {
+  for (let i = 1; i < times.length; i++) {
+    const gap = (times[i]! - times[i - 1]!) / 86_400_000;
+    if (gap >= 0) {
       gaps.push(gap);
     }
   }
   if (gaps.length < 3) {
     return null;
   }
-  const recentDays = gaps[gaps.length - 1]!;
-  const usualDays = Math.round(median(gaps.slice(0, -1)));
+  const recentDays = Math.round(gaps[gaps.length - 1]!);
+  const usualDays = Math.round(median(gaps.slice(0, -1).slice(-RHYTHM_WINDOW)));
   if (usualDays < 1 || Math.abs(recentDays - usualDays) < RHYTHM_DAYS) {
     return null;
   }
-  return { kind: 'rhythm', recentDays, usualDays };
+  const direction = recentDays === 0 ? 'sameDay' : recentDays > usualDays ? 'longer' : 'shorter';
+  return { kind: 'rhythm', recentDays, usualDays, direction };
 }
 
 function spend(recent: readonly FillUp[]): FuelGlimpse | null {

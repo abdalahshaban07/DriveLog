@@ -62,6 +62,10 @@ export interface Car {
   /** Immutable setup reading. */
   initialOdometer: number;
   currentOdometer: number;
+  /** Where currentOdometer came from; a manual correction holds until a newer reading lands. */
+  odometerSource?: 'manual' | 'records';
+  /** ISO time of the last manual odometer correction. */
+  odometerSetAt?: string;
   plate?: string;
   licenseExpiry?: DateOnly;
   registrationExpiry?: DateOnly;
@@ -92,7 +96,7 @@ export interface FillUp {
   distanceKm?: number;
   liters: number;
   cost: number;
-  /** Legacy flag from old data and backups. Kept so imports round-trip; no calculation reads it. */
+  /** Legacy flag from old data and backups. Kept so imports round-trip; the range estimate reads it. */
   tankFull: boolean;
   fuelGrade?: FuelGrade;
   /** Snapshot ¢/L at log time */

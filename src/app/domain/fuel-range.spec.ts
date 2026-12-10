@@ -111,6 +111,46 @@ describe('estimateFuelRange', () => {
     expect(est.empty).toBe(false);
   });
 
+  it('projects the km since the last fill when no reading is newer, and says so', () => {
+    // The odometer stops at the last fill: 500 km over 20 days is 25 km/day, then 10 days pass.
+    const est = estimateFuelRange({ ...car, currentOdometer: 8500 }, baseFills(), NOW)!;
+    expect(est.estimated).toBe(true);
+    expect(est.kmPerDay).toBe(25);
+    expect(est.basedOnDays).toBe(20);
+    // 25 km/day × 10 days = 250 km at 9 L/100 km → 22.5 L burned → 27.5 L left.
+    expect(est.litersLeft).toBe(27.5);
+    expect(est.kmLeft).toBe(305);
+    expect(est.daysLeft).toBeCloseTo(12.2, 1);
+  });
+
+  it('does not flag an estimate when the odometer has moved past the last fill', () => {
+    expect(estimateFuelRange(car, baseFills(), NOW)!.estimated).toBe(false);
+  });
+
+  it('adds the liters of a later top-up instead of resetting the tank to full', () => {
+    const fills = [
+      ...baseFills(),
+      fill({ odometer: 8800, liters: 10, tankFull: false, date: day(2) }),
+    ];
+    const est = estimateFuelRange({ ...car, currentOdometer: 8800 }, fills, NOW)!;
+    // 45 L over 500 km then 10 L over 300 km → 55 L / 800 km = 6.875 L/100 km.
+    // The 300 km since the full fill burn 20.6 L; the 10 L top-up is added back.
+    expect(est.l100).toBe(6.9);
+    expect(est.litersLeft).toBe(39.4);
+    expect(est.tankRatio).toBeLessThan(0.8);
+  });
+
+  it('resets to a full tank when the last fill says it filled the tank', () => {
+    const fills = [
+      ...baseFills(),
+      fill({ odometer: 8800, liters: 10, tankFull: true, date: day(0) }),
+    ];
+    const est = estimateFuelRange({ ...car, currentOdometer: 8800 }, fills, NOW)!;
+    expect(est.estimated).toBe(false);
+    expect(est.litersLeft).toBe(50);
+    expect(est.tankRatio).toBe(1);
+  });
+
   it('falls back to the last full liters when tank capacity is unset', () => {
     const est = estimateFuelRange({ currentOdometer: 8800 }, baseFills(), NOW)!;
     expect(est.capacity).toBe(45);

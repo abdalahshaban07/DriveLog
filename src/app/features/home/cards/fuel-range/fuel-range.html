@@ -12,6 +12,9 @@
       <span class="fuel-range__km">
         ≈ <bdi>{{ kmLabel() }}</bdi>
         <span class="fuel-range__unit">{{ i18n.t('common.km') }}</span>
+        @if (est.estimated) {
+          <span class="fuel-range__est"> {{ i18n.t('fuelRange.estimated') }}</span>
+        }
       </span>
       <span class="fuel-range__sep" aria-hidden="true">·</span>
       <span class="fuel-range__days">{{ daysLabel() }}</span>
@@ -30,7 +33,9 @@
         <span class="fuel-range__tick fuel-range__tick--2" aria-hidden="true"></span>
         <span class="fuel-range__tick fuel-range__tick--3" aria-hidden="true"></span>
       </div>
-      <span class="fuel-range__pct"><bdi>{{ pctLabel() }}</bdi>%</span>
+      <span class="fuel-range__pct"
+        ><bdi>{{ pctLabel() }}</bdi>{{ i18n.t('common.percent') }}</span
+      >
     </div>
     @if (est.low) {
       <div class="fuel-range__nudge" role="status">

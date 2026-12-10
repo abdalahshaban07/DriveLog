@@ -133,6 +133,9 @@
     <section class="tip card" role="status" [attr.aria-label]="i18n.t('fuel.glimpseLabel')">
       <p class="tip__label">{{ i18n.t('fuel.glimpseLabel') }}</p>
       <p class="tip__text">{{ line }}</p>
+      @if (lastFillLine(); as when) {
+        <p class="tip__when">{{ when }}</p>
+      }
     </section>
   }
 

@@ -417,3 +417,23 @@
     transform: none;
   }
 }
+
+.tank-full {
+  display: grid;
+  gap: var(--space-1);
+  margin-block-start: var(--space-2);
+}
+
+.tank-full__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.tank-full__row input {
+  inline-size: 1.1rem;
+  block-size: 1.1rem;
+  accent-color: var(--fuel);
+}

@@ -195,6 +195,18 @@
         <p class="hint" role="status">{{ capacityWarn() }}</p>
       }
 
+      <div class="tank-full">
+        <label class="tank-full__row">
+          <input
+            type="checkbox"
+            [checked]="tankFull()"
+            (change)="onTankFull($event); draft?.markChanged('tankFull')"
+          />
+          <span>{{ i18n.t('fillUp.tankFull') }}</span>
+        </label>
+        <p class="hint">{{ i18n.t('fillUp.tankFullHint') }}</p>
+      </div>
+
       <div class="fuel-block">
         @if (pricesBusy()) {
           <p class="hint skeleton" role="status">{{ i18n.t('common.loading') }}</p>

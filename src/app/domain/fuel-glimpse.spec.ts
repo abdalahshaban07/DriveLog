@@ -30,7 +30,76 @@ describe('fuelGlimpse', () => {
       fill({ id: 'd', date: '2026-09-13', cost: 100 }),
       fill({ id: 'e', date: '2026-09-15', cost: 900 }),
     ];
-    expect(fuelGlimpse(fills)).toEqual({ kind: 'rhythm', recentDays: 2, usualDays: 4 });
+    expect(fuelGlimpse(fills)).toEqual({
+      kind: 'rhythm',
+      recentDays: 2,
+      usualDays: 4,
+      direction: 'shorter',
+    });
+  });
+
+  it('names a stretched gap as longer than the habit', () => {
+    const fills = [1, 5, 9, 13, 21].map((day, i) =>
+      fill({ id: `l-${i}`, date: `2026-09-${String(day).padStart(2, '0')}` }),
+    );
+    expect(fuelGlimpse(fills)).toEqual({
+      kind: 'rhythm',
+      recentDays: 8,
+      usualDays: 4,
+      direction: 'longer',
+    });
+  });
+
+  it('reads the habit from the last six gaps, not from all history', () => {
+    const gaps = [4, 4, 4, 4, 4, 4, 12, 12, 12, 4, 4, 4, 12];
+    const fills: FillUp[] = [];
+    let dayMs = Date.UTC(2026, 0, 1);
+    gaps.forEach((gap, i) => {
+      if (i > 0) {
+        dayMs += gap * 86_400_000;
+      }
+      fills.push(fill({ id: `w-${i}`, date: new Date(dayMs).toISOString().slice(0, 10) }));
+    });
+    // The last six earlier gaps are 12,12,12,4,4,4 → 8; every gap together would say 4.
+    expect(fuelGlimpse(fills)).toEqual({
+      kind: 'rhythm',
+      recentDays: 12,
+      usualDays: 8,
+      direction: 'longer',
+    });
+  });
+
+  it('keeps two fills on one day as their real gap', () => {
+    const fills = [
+      fill({ id: 's-1', date: '2026-09-01' }),
+      fill({ id: 's-2', date: '2026-09-05' }),
+      fill({ id: 's-3', date: '2026-09-09' }),
+      fill({ id: 's-4', date: '2026-09-13', createdAt: '2026-09-13T09:00:00.000Z' }),
+      fill({ id: 's-5', date: '2026-09-13', createdAt: '2026-09-13T13:00:00.000Z' }),
+    ];
+    expect(fuelGlimpse(fills)).toEqual({
+      kind: 'rhythm',
+      recentDays: 0,
+      usualDays: 4,
+      direction: 'sameDay',
+    });
+  });
+
+  it('leaves a fill with no liters out of the rhythm', () => {
+    const withJunk = [
+      fill({ id: 'z-1', date: '2026-09-01' }),
+      fill({ id: 'z-2', date: '2026-09-05' }),
+      fill({ id: 'z-3', date: '2026-09-09' }),
+      fill({ id: 'z-4', date: '2026-09-20', liters: 0 }),
+    ];
+    expect(fuelGlimpse(withJunk)?.kind).not.toBe('rhythm');
+    const real = [
+      fill({ id: 'r-1', date: '2026-09-01' }),
+      fill({ id: 'r-2', date: '2026-09-05' }),
+      fill({ id: 'r-3', date: '2026-09-09' }),
+      fill({ id: 'r-4', date: '2026-09-20' }),
+    ];
+    expect(fuelGlimpse(real)?.kind).toBe('rhythm');
   });
 
   it('ignores a one-day wobble and stays on the calm reading', () => {

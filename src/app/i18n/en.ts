@@ -123,6 +123,8 @@ export const en = {
   'fillUp.unitPrice': 'Price per liter',
   'fillUp.pricesUnavailable': 'Offline — enter price manually',
   'fillUp.total': 'Total',
+  'fillUp.tankFull': 'Filled the tank?',
+  'fillUp.tankFullHint': 'If not, the range is measured from the last full fill.',
   'fillUp.grade.gasoline92': '92',
   'fillUp.grade.gasoline95': '95',
   'fillUp.grade.diesel': 'Diesel',
@@ -405,6 +407,7 @@ export const en = {
   'common.liters': 'L',
   'common.lPer100': 'L/100 km',
   'common.kmPerL': 'km/L',
+  'common.percent': '%',
   'common.perLiter': '/L',
   'common.km': 'km',
   'common.l100': 'L/100 km',
@@ -874,8 +877,13 @@ export const en = {
   'fuel.recent': 'Recent',
   'fuel.seeHistory': 'All fill-ups',
   'fuel.glimpseLabel': 'Glimpse',
-  'fuel.glimpse.rhythm':
-    'The last two fills were {recent} days apart. You usually fill every {usual} days.',
+  'fuel.glimpse.rhythmLonger':
+    'The last two fills were {recent} days apart, longer than your usual {usual}.',
+  'fuel.glimpse.rhythmShorter':
+    'The last two fills were {recent} days apart, shorter than your usual {usual}.',
+  'fuel.glimpse.rhythmSameDay':
+    'The last two fills were on the same day. You usually fill every {usual} days.',
+  'fuel.glimpse.lastFill': 'Last fill: {date}',
   'fuel.glimpse.spend': 'The {date} fill alone is {pct}% of the last {count}.',
   'fuel.glimpse.useHigher': 'The last {count} used {delta} L/100 km more than usual.',
   'fuel.glimpse.useLower': 'The last {count} used {delta} L/100 km less than usual.',
@@ -1625,6 +1633,7 @@ export const en = {
   'fuelRange.today': 'today',
   'fuelRange.basis': '{kmPerDay} km/day · {l100}',
   'fuelRange.gauge': 'Estimated fuel left {pct}%',
+  'fuelRange.estimated': 'estimate',
   'fuelRange.lowTitle': 'Time to fill up',
   'fuelRange.lowBody': 'About {days} days of driving left.',
   'fuelRange.lowBodyOne': 'About a day of driving left.',

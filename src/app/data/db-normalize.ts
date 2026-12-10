@@ -131,6 +131,11 @@ export function normalizeCar(raw: unknown): Car {
     nickname: String(o.nickname),
     initialOdometer: Number(o.initialOdometer),
     currentOdometer: Number(o.currentOdometer),
+    odometerSource:
+      o.odometerSource === 'manual' || o.odometerSource === 'records'
+        ? o.odometerSource
+        : undefined,
+    odometerSetAt: o.odometerSetAt ? String(o.odometerSetAt) : undefined,
     ...carDocFields(o),
     activeTireSet: o.activeTireSet === 'B' ? 'B' : o.activeTireSet === 'A' ? 'A' : undefined,
     tireSetSwappedAt: o.tireSetSwappedAt ? String(o.tireSetSwappedAt) : undefined,

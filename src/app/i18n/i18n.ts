@@ -147,9 +147,7 @@ export class I18n {
   formatNumber(value: number, options?: Intl.NumberFormatOptions): string {
     const ar = this.lang() === 'ar';
     const locale = ar ? 'ar-EG-u-nu-arab' : 'en-GB';
-    const formatted = new Intl.NumberFormat(locale, options).format(value);
-    // ponytail: ar-EG uses ٬; UI wants Western thousands comma
-    return ar ? formatted.replaceAll('\u066C', ',') : formatted;
+    return new Intl.NumberFormat(locale, options).format(value);
   }
 
   formatMoney(
@@ -160,12 +158,11 @@ export class I18n {
     const ar = this.lang() === 'ar';
     const locale = ar ? 'ar-EG-u-nu-arab' : 'en-GB';
     try {
-      const formatted = new Intl.NumberFormat(locale, {
+      return new Intl.NumberFormat(locale, {
         style: 'currency',
         currency,
         maximumFractionDigits,
       }).format(value);
-      return ar ? formatted.replaceAll('\u066C', ',') : formatted;
     } catch {
       return `${this.formatNumber(value)} ${currency}`;
     }

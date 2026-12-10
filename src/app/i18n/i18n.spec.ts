@@ -26,7 +26,7 @@ describe('I18n.formatNumber', () => {
     expect(i18n.formatNumber(1234.5, { maximumFractionDigits: 1 })).toBe('1,234.5');
   });
 
-  it('formats Arabic with Eastern Arabic digits and Western thousands comma', async () => {
+  it('formats Arabic with Eastern Arabic digits and Arabic separators', async () => {
     TestBed.configureTestingModule({
       providers: [{ provide: Db, useValue: dbStub }, I18n],
     });
@@ -35,18 +35,19 @@ describe('I18n.formatNumber', () => {
     const whole = i18n.formatNumber(1234, { maximumFractionDigits: 0 });
     expect(whole).toMatch(/[\u0660-\u0669]/);
     expect(whole).not.toMatch(/[0-9]/);
-    expect(whole).toContain(',');
-    expect(whole).not.toMatch(/[،٬]/);
+    expect(whole).toContain('\u066C');
+    expect(whole).not.toMatch(/[,،]/);
 
     const decimal = i18n.formatNumber(1234.5, { maximumFractionDigits: 1 });
     expect(decimal).toMatch(/[\u0660-\u0669]/);
-    expect(decimal).toContain(',');
-    expect(decimal).not.toMatch(/[،٬]/);
+    expect(decimal).toContain('\u066C');
+    expect(decimal).toContain('\u066B');
+    expect(decimal).not.toMatch(/[,.]/);
   });
 });
 
 describe('I18n.formatMoney', () => {
-  it('formats Arabic money with Eastern digits and Western thousands comma', async () => {
+  it('formats Arabic money with Eastern digits and Arabic separators', async () => {
     TestBed.configureTestingModule({
       providers: [{ provide: Db, useValue: dbStub }, I18n],
     });
@@ -55,8 +56,10 @@ describe('I18n.formatMoney', () => {
     const formatted = i18n.formatMoney(1234.5, 'EGP', 2);
     expect(formatted).toMatch(/[\u0660-\u0669]/);
     expect(formatted).not.toMatch(/[0-9]/);
-    expect(formatted).toContain(',');
-    expect(formatted).not.toMatch(/[،٬]/);
+    expect(formatted).toContain('\u066C');
+    expect(formatted).toContain('\u066B');
+    // The currency label carries its own dots; the digits must not.
+    expect(formatted.replace('ج.م.', '')).not.toMatch(/[,.]/);
   });
 });
 

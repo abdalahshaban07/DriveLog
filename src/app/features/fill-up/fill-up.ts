@@ -94,6 +94,8 @@ export class FillUpPage {
 
   readonly distanceKm = signal('');
   readonly liters = signal('');
+  /** Did this fill leave the tank full? The range estimate anchors on the last full fill. */
+  readonly tankFull = signal(true);
   readonly fuelGrade = signal<FuelGrade | null>(null);
   readonly date = signal(todayDateOnly());
   readonly placeLabel = signal('');
@@ -524,6 +526,7 @@ export class FillUpPage {
     this.distanceKm.set(String(Math.max(0, existing.odometer - base)));
     this.legacyDistanceEdit.set(false);
     this.liters.set(String(existing.liters));
+    this.tankFull.set(existing.tankFull !== false);
     this.fuelGrade.set(existing.fuelGrade ?? 'custom');
     if (existing.unitPrice != null && existing.unitPrice > 0) {
       this.manualUnitPrice.set(String(existing.unitPrice));
@@ -727,7 +730,7 @@ export class FillUpPage {
         cost,
         unitPrice: unit,
         fuelGrade: grade,
-        tankFull: existing?.tankFull ?? false,
+        tankFull: this.tankFull(),
         distanceKm: persistDistance ? distance : undefined,
         date,
         placeLabel: station,
@@ -812,8 +815,13 @@ export class FillUpPage {
     this.nextDueBanner.set(false);
   }
 
+  onTankFull(event: Event): void {
+    this.tankFull.set((event.target as HTMLInputElement | null)?.checked !== false);
+  }
+
   private resetFormAfterFirstSave(): void {
     this.distanceKm.set('');
+    this.tankFull.set(true);
     this.liters.set('');
     this.date.set(todayDateOnly());
     this.placeLabel.set('');

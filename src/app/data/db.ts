@@ -27,9 +27,7 @@ import {
   type PriceChange,
 } from '../domain/fuel-price-watch';
 import {
-  knownOdometer,
-} from '../domain/economy';
-import {
+  resolveOdometer,
   roundOdometerKm,
 } from '../domain/odometer';
 import {
@@ -635,18 +633,23 @@ export class Db {
     if (!car) {
       return;
     }
-    const next = roundOdometerKm(
-      knownOdometer(car.initialOdometer, this.fillUps(), [
-        ...this.maintenance(),
-        ...this.chargeSessions(),
-      ]),
+    const records = [...this.fillUps(), ...this.maintenance(), ...this.chargeSessions()].map(
+      (row) => ({ odometer: row.odometer, updatedAt: row.updatedAt }),
     );
-    if (next !== car.currentOdometer) {
-      const updated: Car = { ...car, currentOdometer: next, updatedAt: nowIso() };
-      this._car.set(updated);
-      this._cars.set(this._cars().map((c) => (c.id === updated.id ? updated : c)));
-      void this.put('car', updated);
+    const resolved = resolveOdometer(car, records);
+    if (resolved.km === car.currentOdometer && resolved.source === car.odometerSource) {
+      return;
     }
+    const updated: Car = {
+      ...car,
+      currentOdometer: resolved.km,
+      odometerSource: resolved.source,
+      odometerSetAt: resolved.setAt,
+      updatedAt: nowIso(),
+    };
+    this._car.set(updated);
+    this._cars.set(this._cars().map((c) => (c.id === updated.id ? updated : c)));
+    void this.put('car', updated);
   }
 
   async createCar(
@@ -769,6 +772,8 @@ export class Db {
         patch.currentOdometer != null
           ? roundOdometerKm(Number(patch.currentOdometer))
           : roundOdometerKm(car.currentOdometer),
+      odometerSource: patch.currentOdometer != null ? 'manual' : car.odometerSource,
+      odometerSetAt: patch.currentOdometer != null ? nowIso() : car.odometerSetAt,
       maintenanceBudgetMonthly: optFinite(merged.maintenanceBudgetMonthly),
       reserveTargetMonthly: optFinite(merged.reserveTargetMonthly),
       maintenanceReserveBalance: optFinite(merged.maintenanceReserveBalance),
