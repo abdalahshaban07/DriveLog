@@ -12,7 +12,11 @@ on:
       - 'scripts/fetch-fuel-eg.mjs'
       - '.github/workflows/fuel-eg.yml'
   schedule:
-    - cron: '*/15 * * * *'
+    # Cairo is UTC+2. Prices move a few times a year, always around midnight,
+    # so the midnight window gets four passes and the rest of the day three.
+    - cron: '5,20,45 22 * * *'   # 00:05, 00:20, 00:45 Cairo
+    - cron: '15 23 * * *'        # 01:15 Cairo
+    - cron: '0 4,10,16 * * *'    # 06:00, 12:00, 18:00 Cairo
   workflow_dispatch:
 
 permissions:
