@@ -433,6 +433,83 @@ function numOrNull(v: unknown): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
+/**
+ * Egypt's official board, mirrored into this repo by the scheduled
+ * `.github/workflows/fuel-eg.yml` job (it reads Masrawy's fixed fuel page).
+ * jsDelivr is asked first; raw.githubusercontent is the freshness tie-breaker
+ * because jsDelivr caches a branch ref for hours.
+ */
+const EG_FUEL_MIRRORS = [
+  'https://cdn.jsdelivr.net/gh/abdalahshaban07/DriveLog@main/fuel-eg.json',
+  'https://raw.githubusercontent.com/abdalahshaban07/DriveLog/main/fuel-eg.json',
+] as const;
+/** Older mirrors are ignored so a broken cron cannot pin a stale price forever. */
+const EG_FUEL_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+
+type EgyptBoard = { board: CountryFuelPrices; fetchedAt: number };
+
+function readEgyptFuelFile(raw: unknown, now: number): EgyptBoard | null {
+  if (!raw || typeof raw !== 'object') {
+    return null;
+  }
+  const r = raw as Record<string, unknown>;
+  if (String(r['countryCode'] ?? '').toUpperCase() !== 'EG') {
+    return null;
+  }
+  const fetchedAt = Date.parse(String(r['fetchedAt'] ?? ''));
+  if (!Number.isFinite(fetchedAt) || now - fetchedAt > EG_FUEL_MAX_AGE_MS) {
+    return null;
+  }
+  const gasoline92 = numOrNull(r['gasoline92']);
+  const gasoline95 = numOrNull(r['gasoline95']);
+  // Egypt pumps one diesel-grade; the UI calls it Solar, matching parseCountryFuelPrices.
+  const solar = numOrNull(r['solar']) ?? numOrNull(r['diesel']);
+  if (
+    gasoline92 == null ||
+    gasoline95 == null ||
+    solar == null ||
+    gasoline92 <= 0 ||
+    gasoline95 <= 0 ||
+    solar <= 0
+  ) {
+    return null;
+  }
+  return {
+    fetchedAt,
+    board: {
+      countryCode: 'EG',
+      countryName: 'Egypt',
+      currency: String(r['currency'] ?? 'EGP'),
+      solar,
+      diesel: null,
+      gasoline92,
+      gasoline95,
+      gasoline: gasoline92,
+    },
+  };
+}
+
+/** Parsed Egypt mirror, or null when it is missing, malformed or too old. */
+export function parseEgyptFuelFile(
+  raw: unknown,
+  now = Date.now(),
+): CountryFuelPrices | null {
+  return readEgyptFuelFile(raw, now)?.board ?? null;
+}
+
+async function egyptFuelPrices(now = Date.now()): Promise<CountryFuelPrices | null> {
+  const mirrors = await Promise.all(
+    EG_FUEL_MIRRORS.map(async (url) => readEgyptFuelFile(await fetchJson(url), now)),
+  );
+  let best: EgyptBoard | null = null;
+  for (const mirror of mirrors) {
+    if (mirror && (!best || mirror.fetchedAt > best.fetchedAt)) {
+      best = mirror;
+    }
+  }
+  return best?.board ?? null;
+}
+
 export async function countryFuelPrices(
   countryCode: string,
 ): Promise<CountryFuelPrices | null> {
@@ -452,8 +529,12 @@ export async function countryFuelPrices(
     /* ignore */
   }
 
-  const raw = await fetchJson('https://openvan.camp/api/fuel/prices');
-  const one = parseCountryFuelPrices(raw, cc);
+  const one =
+    (cc === 'EG' ? await egyptFuelPrices() : null) ??
+    parseCountryFuelPrices(
+      await fetchJson('https://openvan.camp/api/fuel/prices'),
+      cc,
+    );
   if (!one) {
     return null;
   }

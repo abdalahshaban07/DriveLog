@@ -1,0 +1,43 @@
+name: Egypt fuel board
+
+# Mirrors Egypt's official pump prices into fuel-eg.json so the app can read
+# them from a CORS-friendly static file. The scraper is strict: when the source
+# page changes shape it fails and commits nothing, and the app falls back to
+# OpenVan once the file is more than 7 days old.
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fuel-eg
+  cancel-in-progress: true
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Read the official board
+        run: node scripts/fetch-fuel-eg.mjs
+
+      - name: Commit when the board changed
+        run: |
+          if [ -z "$(git status --porcelain -- fuel-eg.json)" ]; then
+            echo "No change — nothing to commit."
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add fuel-eg.json
+          git commit -m "chore(data): refresh Egypt fuel board"
+          git push || { git pull --rebase --autostash && git push; }
