@@ -1,1 +1,0 @@
-import{b as o}from"./worker-chunk-CEL6RA6U.js";import"./worker-chunk-EKRUETHP.js";addEventListener("message",n=>{let{id:s,job:t}=n.data;o(t).then(e=>{postMessage({id:s,bytes:e},[e.buffer])},e=>{postMessage({id:s,error:e instanceof Error?e.message:String(e)})})});
