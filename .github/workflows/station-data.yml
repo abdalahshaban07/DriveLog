@@ -7,7 +7,8 @@ on:
       - 'scripts/build-eg-data.py'
       - '.github/workflows/station-data.yml'
   schedule:
-    - cron: '0 3 1 * *'
+    - cron: '0 3 1 * *'    # monthly station bake
+    - cron: '20 22 * * *'  # daily Egypt fuel board (00:20 Cairo)
   workflow_dispatch:
 
 permissions:
@@ -16,6 +17,8 @@ permissions:
 
 jobs:
   bake:
+    # The daily slot belongs to the fuel job below; the station bake stays monthly.
+    if: ${{ github.event_name != 'schedule' || github.event.schedule == '0 3 1 * *' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -56,3 +59,34 @@ jobs:
             -H "Accept: application/vnd.github+json" \
             "https://api.github.com/repos/${{ github.repository }}/actions/workflows/pages.yml/dispatches" \
             -d '{"ref":"main"}'
+
+  fuel:
+    # GitHub has never dispatched fuel-eg.yml's own schedule, while this file's
+    # schedule does fire, so the daily fuel pass rides here too. Same cron as
+    # fuel-eg.yml, so the two never drift apart.
+    if: ${{ github.event_name != 'schedule' || github.event.schedule == '20 22 * * *' }}
+    runs-on: ubuntu-latest
+    concurrency:
+      group: fuel-eg
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Read the official board
+        run: node scripts/fetch-fuel-eg.mjs
+
+      - name: Commit when the board changed
+        run: |
+          if [ -z "$(git status --porcelain -- fuel-eg.json)" ]; then
+            echo "No change - nothing to commit."
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add fuel-eg.json
+          git commit -m "chore(data): refresh Egypt fuel board"
+          git push || { git pull --rebase --autostash && git push; }
