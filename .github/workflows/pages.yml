@@ -30,7 +30,18 @@ jobs:
         run: |
           node scripts/generate-whats-new.mjs --self-check
           node scripts/generate-whats-new.mjs
-      - run: npm run build -- --base-href /DriveLog/
+      - name: Build
+        # Must go through a script that passes --base-href to `ng build` itself. `npm run build --
+        # --base-href /DriveLog/` appends the flag to the whole script string, so it lands on the SW
+        # script instead, the app ships with <base href="/"> and every asset 404s at the domain
+        # root: the site opens as an empty beige page.
+        run: npm run build:pages
+      - name: Assert the build targets the Pages subpath
+        run: |
+          grep -q '<base href="/DriveLog/">' dist/drivelog/browser/index.html || {
+            echo "::error::index.html base href is not /DriveLog/ - every asset would 404 at the domain root"
+            exit 1
+          }
       - name: Keep PaddleOCR off the install prefetch
         run: |
           node scripts/ngsw-lazy-ocr.mjs --self-check

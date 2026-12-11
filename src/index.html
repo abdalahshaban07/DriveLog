@@ -21,5 +21,46 @@
         navigator.serviceWorker.register('drivelog-sw.js').catch(() => {});
       }
     </script>
+    <!-- A deploy can leave a browser holding an index.html whose scripts no longer exist (or that
+         point at the wrong base). The bundle then never runs, so nothing inside the app can react
+         and the page stays an empty shell. Reload once, then leave it alone. -->
+    <script>
+      (function () {
+        var KEY = 'drivelog.boot-reload';
+        function booted() {
+          var root = document.querySelector('app-root');
+          return !!(root && root.children.length);
+        }
+        function reloadOnce() {
+          if (booted()) return;
+          try {
+            if (sessionStorage.getItem(KEY)) return;
+            sessionStorage.setItem(KEY, String(Date.now()));
+          } catch (e) {
+            return;
+          }
+          location.reload();
+        }
+        window.addEventListener(
+          'error',
+          function (event) {
+            var target = event.target;
+            if (target && target.tagName === 'SCRIPT') reloadOnce();
+          },
+          true,
+        );
+        setTimeout(function () {
+          if (document.readyState === 'complete') reloadOnce();
+        }, 10000);
+        // Once the app is up, clear the flag so a later bad deploy can reload again.
+        var watch = setInterval(function () {
+          if (!booted()) return;
+          try {
+            sessionStorage.removeItem(KEY);
+          } catch (e) {}
+          clearInterval(watch);
+        }, 1000);
+      })();
+    </script>
   </body>
 </html>

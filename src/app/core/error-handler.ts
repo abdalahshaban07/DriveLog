@@ -8,23 +8,36 @@ export function isStaleChunkError(error: unknown): boolean {
   return /dynamically imported module|Loading chunk|Importing a module script failed/i.test(message);
 }
 
+/**
+ * Reload once (never in a loop) so the page picks up the new version.
+ * Returns true when it asked for a reload, so boot failures can stay quiet.
+ */
+export function reloadOnceOnStaleChunk(
+  error: unknown,
+  reload: () => void = () => location.reload(),
+): boolean {
+  if (!isStaleChunkError(error)) {
+    return false;
+  }
+  try {
+    const last = Number(sessionStorage.getItem(RELOAD_KEY) ?? 0);
+    if (Date.now() - last <= 60_000) {
+      return false;
+    }
+    sessionStorage.setItem(RELOAD_KEY, String(Date.now()));
+  } catch {
+    // storage blocked: leave the page as it is
+    return false;
+  }
+  reload();
+  return true;
+}
+
 @Injectable()
 class DriveLogErrorHandler implements ErrorHandler {
   handleError(error: unknown): void {
     console.error('[DriveLog]', error);
-    if (!isStaleChunkError(error)) {
-      return;
-    }
-    // Reload once (never in a loop) so the page picks up the new version.
-    try {
-      const last = Number(sessionStorage.getItem(RELOAD_KEY) ?? 0);
-      if (Date.now() - last > 60_000) {
-        sessionStorage.setItem(RELOAD_KEY, String(Date.now()));
-        location.reload();
-      }
-    } catch {
-      // storage blocked: leave the page as it is
-    }
+    reloadOnceOnStaleChunk(error);
   }
 }
 
