@@ -11,8 +11,12 @@
  * tracker is worse than a stale one, and the app falls back to OpenVan when
  * this file is absent or older than 7 days.
  *
+ * The app ignores this mirror once `fetchedAt` is 7 days old, so a run that
+ * finds the same board still rewrites the file now and then: the timestamp is
+ * the cron's heartbeat, not a change signal.
+ *
  * Usage:
- *   node scripts/fetch-fuel-eg.mjs            # fetch, write only on change
+ *   node scripts/fetch-fuel-eg.mjs            # fetch, write on change or heartbeat
  *   node scripts/fetch-fuel-eg.mjs --dry-run  # print the parsed board, write nothing
  */
 import { readFile, writeFile } from 'node:fs/promises';
@@ -25,6 +29,8 @@ const USER_AGENT =
   'DriveLogFuelBot/1.0 (+https://github.com/abdalahshaban07/DriveLog)';
 const OUT_PATH = join(dirname(fileURLToPath(import.meta.url)), '..', 'fuel-eg.json');
 const TIMEOUT_MS = 25_000;
+/** Rewrite an unchanged board this often so the app keeps trusting the mirror. */
+const HEARTBEAT_MS = 20 * 60 * 60 * 1000;
 
 /** Grade → the CSS class the page tags each price block with. */
 const GRADES = [
@@ -141,7 +147,11 @@ async function main() {
   }
 
   const existing = await readExisting();
-  if (existing && sameBoard(existing, next)) {
+  const unchanged = existing != null && sameBoard(existing, next);
+  const age = existing
+    ? Date.now() - Date.parse(String(existing.fetchedAt))
+    : Infinity;
+  if (unchanged && age < HEARTBEAT_MS) {
     console.log(
       `unchanged: 95=${next.gasoline95} 92=${next.gasoline92} 80=${next.gasoline80} diesel=${next.diesel} (${next.effectiveDate})`,
     );
@@ -150,7 +160,7 @@ async function main() {
 
   await writeFile(OUT_PATH, `${JSON.stringify(next, null, 2)}\n`, 'utf8');
   console.log(
-    `updated: 95=${next.gasoline95} 92=${next.gasoline92} 80=${next.gasoline80} diesel=${next.diesel} (${next.effectiveDate})`,
+    `${unchanged ? 'heartbeat' : 'updated'}: 95=${next.gasoline95} 92=${next.gasoline92} 80=${next.gasoline80} diesel=${next.diesel} (${next.effectiveDate})`,
   );
 }
 
