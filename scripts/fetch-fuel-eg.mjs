@@ -15,6 +15,10 @@
  * finds the same board still rewrites the file now and then: the timestamp is
  * the cron's heartbeat, not a change signal.
  *
+ * The page sits behind bot protection that sometimes answers GitHub's runner
+ * IPs with 403 while a normal connection still gets the board, so the fetch
+ * retries once and then asks a reader proxy for the same page as raw HTML.
+ *
  * Usage:
  *   node scripts/fetch-fuel-eg.mjs            # fetch, write on change or heartbeat
  *   node scripts/fetch-fuel-eg.mjs --dry-run  # print the parsed board, write nothing
@@ -25,10 +29,13 @@ import { dirname, join } from 'node:path';
 
 const SOURCE_URL =
   process.env.FUEL_SOURCE_URL || 'https://www.masrawy.com/fuel-prices';
+/** Reader that hands back the page itself as raw HTML when the runner is blocked. */
+const READER_URL = process.env.FUEL_READER_URL || 'https://r.jina.ai/';
 const USER_AGENT =
   'DriveLogFuelBot/1.0 (+https://github.com/abdalahshaban07/DriveLog)';
 const OUT_PATH = join(dirname(fileURLToPath(import.meta.url)), '..', 'fuel-eg.json');
 const TIMEOUT_MS = 25_000;
+const RETRY_DELAY_MS = 4_000;
 /** Rewrite an unchanged board this often so the app keeps trusting the mirror. */
 const HEARTBEAT_MS = 20 * 60 * 60 * 1000;
 
@@ -41,9 +48,10 @@ const GRADES = [
 ];
 
 function fail(message) {
-  console.error(`fetch-fuel-eg: ${message}`);
-  process.exit(1);
+  throw new Error(message);
 }
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function escapeRe(s) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -92,6 +100,58 @@ function parseBoard(html) {
   return { ...board, effectiveDate };
 }
 
+/** Every way we will try to read the board, in order. */
+const ROUTES = [
+  {
+    label: 'masrawy',
+    url: () => SOURCE_URL,
+    headers: () => ({ 'user-agent': USER_AGENT, accept: 'text/html' }),
+  },
+  {
+    label: 'masrawy retry',
+    url: () => SOURCE_URL,
+    headers: () => ({ 'user-agent': USER_AGENT, accept: 'text/html' }),
+    delayMs: RETRY_DELAY_MS,
+  },
+  {
+    label: 'reader proxy',
+    url: () => `${READER_URL}${SOURCE_URL}`,
+    headers: () => ({
+      'user-agent': USER_AGENT,
+      accept: 'text/html',
+      'x-return-format': 'html',
+    }),
+  },
+];
+
+async function readBoard() {
+  const problems = [];
+  for (const route of ROUTES) {
+    if (route.delayMs) {
+      await sleep(route.delayMs);
+    }
+    const url = route.url();
+    try {
+      const res = await fetch(url, {
+        headers: route.headers(),
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      });
+      if (!res.ok) {
+        problems.push(`${route.label} responded ${res.status}`);
+        console.error(`fetch-fuel-eg: ${route.label} responded ${res.status}`);
+        continue;
+      }
+      const board = parseBoard(await res.text());
+      console.log(`fetch-fuel-eg: board read via ${route.label}`);
+      return board;
+    } catch (err) {
+      problems.push(`${route.label}: ${err.message}`);
+      console.error(`fetch-fuel-eg: ${route.label}: ${err.message}`);
+    }
+  }
+  fail(`no route returned a usable board (${problems.join('; ')})`);
+}
+
 function sameBoard(a, b) {
   return (
     a.effectiveDate === b.effectiveDate &&
@@ -113,21 +173,7 @@ async function readExisting() {
 async function main() {
   const dryRun = process.argv.includes('--dry-run');
 
-  let html;
-  try {
-    const res = await fetch(SOURCE_URL, {
-      headers: { 'user-agent': USER_AGENT, accept: 'text/html' },
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    });
-    if (!res.ok) {
-      fail(`source responded ${res.status}`);
-    }
-    html = await res.text();
-  } catch (err) {
-    fail(`could not read ${SOURCE_URL}: ${err.message}`);
-  }
-
-  const board = parseBoard(html);
+  const board = await readBoard();
   const next = {
     countryCode: 'EG',
     currency: 'EGP',
@@ -164,4 +210,9 @@ async function main() {
   );
 }
 
-await main();
+try {
+  await main();
+} catch (err) {
+  console.error(`fetch-fuel-eg: ${err.message}`);
+  process.exit(1);
+}
