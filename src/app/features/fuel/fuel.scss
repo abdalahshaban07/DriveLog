@@ -84,6 +84,14 @@
   color: var(--paper-text);
 }
 
+/* Says what the month comparison is measured against (day 1..today vs the same days last month). */
+.ledger__line--basis {
+  margin-top: var(--space-1);
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--paper-muted);
+}
+
 
 
 .ledger__stats {

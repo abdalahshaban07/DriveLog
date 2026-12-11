@@ -1330,7 +1330,8 @@ export class Db {
       this._expensePeriodsAll(),
       carId,
       newStartDate,
-      closeDate ?? newStartDate,
+      // Undefined keeps the domain default: the old period closes the day before.
+      closeDate ?? undefined,
     );
     const added = next.filter(
       (p) => !this._expensePeriodsAll().some((existing) => existing.id === p.id),

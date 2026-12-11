@@ -46,6 +46,9 @@
     @if (billLine(); as line) {
       <p class="ledger__line">{{ line }}</p>
     }
+    @if (windowBasis(); as basis) {
+      <p class="ledger__line ledger__line--basis">{{ basis }}</p>
+    }
     <div class="ledger__stats">
       <div>
         <span class="ledger__label">{{ i18n.t('fillUp.liters') }}</span>

@@ -22,8 +22,41 @@ describe('expense-period', () => {
     const open = newOpenPeriod('c1', '2026-01-01');
     expect(activePeriod([open], 'c1')?.id).toBe(open.id);
     const rolled = startNewPeriod([open], 'c1', '2026-02-01');
-    expect(rolled.find((p) => p.id === open.id)?.endDate).toBe('2026-02-01');
+    // endDate is a day inside the period, so the old one stops the day before.
+    expect(rolled.find((p) => p.id === open.id)?.endDate).toBe('2026-01-31');
     expect(activePeriod(rolled, 'c1')?.startDate).toBe('2026-02-01');
+  });
+
+  it('never puts the rollover day in both periods', () => {
+    const open = newOpenPeriod('c1', '2026-01-01');
+    const rolled = startNewPeriod([open], 'c1', '2026-02-01');
+    const closed = rolled.find((p) => p.id === open.id)!;
+    const current = activePeriod(rolled, 'c1')!;
+    const boundary: FillUp[] = [
+      {
+        id: 'f1',
+        carId: 'c1',
+        odometer: 1,
+        liters: 40,
+        cost: 100,
+        tankFull: true,
+        date: '2026-02-01',
+        createdAt: 'a',
+        updatedAt: 'a',
+      },
+    ];
+    expect(inActivePeriod('2026-02-01', closed)).toBe(false);
+    expect(inActivePeriod('2026-02-01', current)).toBe(true);
+    const counted =
+      periodTotals(closed, boundary, [], [], []).fuel +
+      periodTotals(current, boundary, [], [], []).fuel;
+    expect(counted).toBe(100);
+  });
+
+  it('clamps a close date that would overlap the new period', () => {
+    const open = newOpenPeriod('c1', '2026-01-01');
+    const rolled = startNewPeriod([open], 'c1', '2026-02-01', '2026-02-01');
+    expect(rolled.find((p) => p.id === open.id)?.endDate).toBe('2026-01-31');
   });
 
   it('allows custom close date separate from new start', () => {

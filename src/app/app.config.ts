@@ -22,8 +22,9 @@ export const appConfig: ApplicationConfig = {
       // inject() only works before the first await.
       const db = inject(Db);
       const i18n = inject(I18n);
-      await db.init();
-      await i18n.preload();
+      // Both are needed before the first render, so fetch the dictionaries while the
+      // database opens instead of paying for one round trip and then the other.
+      await Promise.all([db.init(), i18n.preload()]);
     }),
     // Local-only records: ask the browser not to evict them. Fire and forget.
     provideAppInitializer(() => {

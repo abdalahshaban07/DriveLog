@@ -146,22 +146,48 @@ export type FuelMonthCompare = {
   previous: number;
   deltaAbs: number;
   deltaPct: number | null;
+  /** Last day of each compared window: day 1..today, and the matching days last month. */
+  currentEnd: string;
+  previousEnd: string;
 };
 
-/** Fuel-only calendar month vs previous; null when both months are zero. */
+/** Fuel spend between two DateOnly bounds, both inclusive. */
+export function fuelSpendBetween(
+  fillUps: readonly FillUp[],
+  start: string,
+  end: string,
+): number {
+  return fillUps
+    .filter((f) => f.date >= start && f.date <= end)
+    .reduce((sum, f) => sum + f.cost, 0);
+}
+
+/**
+ * Fuel-only spend this month vs last month, over the same day window.
+ * A part-month is never weighed against a whole month: both sides stop on the
+ * same day number (clamped to the shorter month), so 31 days are not compared
+ * with 28. Null when both windows are empty.
+ */
 export function fuelMonthCompare(
   fillUps: readonly FillUp[],
   now: Date = new Date(),
 ): FuelMonthCompare | null {
-  const current = monthFuelSpend(fillUps, now);
-  const prevDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-  const previous = monthFuelSpend(fillUps, prevDate);
+  const window = sameDayWindows(now);
+  const current = fuelSpendBetween(fillUps, window.currentStart, window.currentEnd);
+  const previous = fuelSpendBetween(fillUps, window.previousStart, window.previousEnd);
   if (current <= 0 && previous <= 0) {
     return null;
   }
   const deltaAbs = current - previous;
   const deltaPct = previous > 0 ? (deltaAbs / previous) * 100 : null;
-  return { current, previous, deltaAbs, deltaPct };
+  return {
+    current,
+    previous,
+    deltaAbs,
+    deltaPct,
+    currentEnd: window.currentEnd,
+    previousEnd: window.previousEnd,
+  };
 }
 
 export type FuelBillReason = 'price' | 'distance' | 'consumption' | 'liters';
@@ -179,18 +205,14 @@ type MonthFuelParts = {
   distanceComplete: boolean;
 };
 
-function monthKey(d: Date): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-}
-
-function monthFuelParts(fills: readonly FillUp[], prefix: string): MonthFuelParts {
+function monthFuelParts(fills: readonly FillUp[], start: string, end: string): MonthFuelParts {
   let cost = 0;
   let liters = 0;
   let km = 0;
   let distanceComplete = true;
   let any = false;
   for (const f of fills) {
-    if (!f.date.startsWith(prefix)) {
+    if (f.date < start || f.date > end) {
       continue;
     }
     any = true;
@@ -220,11 +242,10 @@ export function fuelBillWhy(
   now: Date = new Date(),
   flatPct: number = TANK_ECONOMY_FLAT_PCT,
 ): FuelBillWhy | null {
-  const current = monthFuelParts(fillUps, monthKey(now));
-  const previous = monthFuelParts(
-    fillUps,
-    monthKey(new Date(now.getFullYear(), now.getMonth() - 1, 1)),
-  );
+  // Same day window on both sides, so the reason is not an artefact of month length.
+  const window = sameDayWindows(now);
+  const current = monthFuelParts(fillUps, window.currentStart, window.currentEnd);
+  const previous = monthFuelParts(fillUps, window.previousStart, window.previousEnd);
   if (current.cost <= 0 || previous.cost <= 0 || current.liters <= 0 || previous.liters <= 0) {
     return null;
   }

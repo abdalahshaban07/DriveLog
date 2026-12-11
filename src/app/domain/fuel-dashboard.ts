@@ -56,6 +56,8 @@ export interface FuelBoard {
   previousSpend: number;
   /** Positive = spent more than last month. Null when both months are empty. */
   deltaPct: number | null;
+  /** Windows the delta compares: day 1..today, and the same days last month. */
+  window: { currentEnd: string; previousEnd: string } | null;
   monthLiters: number;
   monthKm: number;
   monthCount: number;
@@ -156,6 +158,9 @@ export function fuelBoard(
     monthSpend: metrics.monthSpend,
     previousSpend: compare?.previous ?? 0,
     deltaPct: compare?.deltaPct ?? null,
+    window: compare
+      ? { currentEnd: compare.currentEnd, previousEnd: compare.previousEnd }
+      : null,
     monthLiters,
     monthKm,
     monthCount,

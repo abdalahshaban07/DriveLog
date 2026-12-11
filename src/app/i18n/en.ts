@@ -848,6 +848,7 @@ export const en = {
   'fuel.lastL100': 'Last L/100 km',
   'fuel.overallKmPerL': 'Overall km/L',
   'fuel.lastKmPerL': 'Last km/L',
+  'fuel.windowBasis': 'Compared: 1–{day} {month} vs 1–{prevDay} {prevMonth}',
   'fuel.vsLastMonth': 'vs last month',
   'fuel.billLine.flat': 'Same as last month.',
   'fuel.billLine.up': '{pct}% more than last month.',

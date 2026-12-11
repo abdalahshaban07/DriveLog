@@ -49,12 +49,45 @@ describe('calculation audit (hand-computed fixtures)', () => {
       f({ id: '4', odometer: 4, liters: 1, cost: 70, date: '2026-04-01' }),
     ];
     expect(monthFuelSpend(rows, new Date(2026, 2, 15))).toBeCloseTo(300.3, 10);
+    // The comparison runs over the same day window: Mar 1..15 vs Feb 1..15,
+    // so the Mar 31 and Feb 28 fills fall outside both sides.
     const cmp = fuelMonthCompare(rows, new Date(2026, 2, 15));
-    expect(cmp?.previous).toBe(50);
-    expect(cmp?.deltaPct).toBeCloseTo(500.6, 6);
-    // January: previous month is December of the prior year
-    const jan = [f({ id: 'd', odometer: 1, liters: 1, cost: 80, date: '2025-12-20' })];
+    expect(cmp?.current).toBeCloseTo(100.1, 10);
+    expect(cmp?.previous).toBe(0);
+    expect(cmp?.deltaPct).toBeNull();
+    expect(cmp?.currentEnd).toBe('2026-03-15');
+    expect(cmp?.previousEnd).toBe('2026-02-15');
+    // January: the previous window is in December of the prior year
+    const jan = [f({ id: 'd', odometer: 1, liters: 1, cost: 80, date: '2025-12-03' })];
     expect(fuelMonthCompare(jan, new Date(2026, 0, 5))?.previous).toBe(80);
+    expect(fuelMonthCompare(jan, new Date(2026, 0, 5))?.previousEnd).toBe('2025-12-05');
+  });
+
+  it('compares the same day window instead of 31 days against 28', () => {
+    const daily = (prefix: string, days: number) =>
+      Array.from({ length: days }, (_, i) =>
+        f({
+          id: `${prefix}-${i + 1}`,
+          odometer: i + 1,
+          liters: 1,
+          cost: 100,
+          date: `${prefix}-${String(i + 1).padStart(2, '0')}`,
+        }),
+      );
+    // 100 a day in March (31 days) and in February (28 days).
+    const rows = [...daily('2026-03', 31), ...daily('2026-02', 28)];
+
+    // Mid-month both windows hold 15 days, so the delta is zero: no phantom rise.
+    const mid = fuelMonthCompare(rows, new Date(2026, 2, 15));
+    expect(mid?.current).toBe(1500);
+    expect(mid?.previous).toBe(1500);
+    expect(mid?.deltaPct).toBeCloseTo(0, 10);
+
+    // Month end: the previous window stops at its own last day, and says so.
+    const end = fuelMonthCompare(rows, new Date(2026, 2, 31));
+    expect(end?.current).toBe(3100);
+    expect(end?.previous).toBe(2800);
+    expect(end?.previousEnd).toBe('2026-02-28');
   });
 
   it('rolling window is inclusive of today and exactly 30 days back', () => {

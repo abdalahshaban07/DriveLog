@@ -147,6 +147,21 @@ export class FuelPage {
     return pct > 0 ? 'up' : 'down';
   }
 
+  /** Small line naming the window the month comparison is measured over. */
+  windowBasis(): string | null {
+    const window = this.board().window;
+    if (!window || this.spendTone() === 'none') {
+      return null;
+    }
+    const month = (iso: string) => this.i18n.formatDate(iso, { month: 'long' });
+    return this.i18n.t('fuel.windowBasis', {
+      day: Number(window.currentEnd.slice(8, 10)),
+      month: month(window.currentEnd),
+      prevDay: Number(window.previousEnd.slice(8, 10)),
+      prevMonth: month(window.previousEnd),
+    });
+  }
+
   billLine(): string | null {
     const tone = this.spendTone();
     if (tone === 'none') {

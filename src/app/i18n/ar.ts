@@ -831,6 +831,7 @@ export const ar: Record<MsgKey, string> = {
   'fuel.lastL100': 'آخر لتر/١٠٠ كم',
   'fuel.overallKmPerL': 'المتوسط كم/ل',
   'fuel.lastKmPerL': 'آخر كم/ل',
+  'fuel.windowBasis': 'المقارنة: ١–{day} {month} مقابل ١–{prevDay} {prevMonth}',
   'fuel.vsLastMonth': 'عن الشهر اللي فات',
   'fuel.billLine.flat': 'زي مصروف الشهر اللي فات.',
   'fuel.billLine.up': 'أعلى {pct}٪ عن الشهر اللي فات.',

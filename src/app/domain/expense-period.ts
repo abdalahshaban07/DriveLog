@@ -23,15 +23,27 @@ export function newOpenPeriod(carId: string, startDate: DateOnly = todayDateOnly
   };
 }
 
-/** Close the open period for carId and open a new one from `newStartDate`. */
+/** Day before a DateOnly, calendar-safe across month and year ends. */
+export function previousDay(date: DateOnly): DateOnly {
+  const [y, m, d] = date.split('-').map(Number) as [number, number, number];
+  return new Date(Date.UTC(y, m - 1, d - 1)).toISOString().slice(0, 10);
+}
+
+/**
+ * Close the open period for carId and open a new one from `newStartDate`.
+ * `endDate` counts as a day inside the period, so the old period stops the day
+ * before the new one starts: the boundary day belongs to exactly one period.
+ */
 export function startNewPeriod(
   periods: readonly ExpensePeriod[],
   carId: string,
   newStartDate: DateOnly,
-  closeDate: DateOnly = newStartDate,
+  closeDate?: DateOnly,
 ): ExpensePeriod[] {
+  // A close date on or after the new start would put that day in both periods.
+  const end = closeDate && compareDateOnly(closeDate, newStartDate) < 0 ? closeDate : previousDay(newStartDate);
   const next = periods.map((p) =>
-    p.carId === carId && !p.endDate ? { ...p, endDate: closeDate } : p,
+    p.carId === carId && !p.endDate ? { ...p, endDate: end } : p,
   );
   return [...next, newOpenPeriod(carId, newStartDate)];
 }
