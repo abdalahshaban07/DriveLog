@@ -52,6 +52,8 @@ describe('estimateFuelRange', () => {
   it('is null without two fills', () => {
     expect(estimateFuelRange(car, [], NOW)).toBeNull();
     expect(estimateFuelRange(car, [fill({})], NOW)).toBeNull();
+    // A stored trip distance gives one fill a segment; it is still not a baseline.
+    expect(estimateFuelRange(car, [fill({ distanceKm: 480 })], NOW)).toBeNull();
   });
 
   it('is null with less than two weeks of history', () => {

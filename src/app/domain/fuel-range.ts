@@ -56,6 +56,11 @@ export function estimateFuelRange(
   fills: readonly FillUp[],
   now: Date = new Date(),
 ): FuelRangeEstimate | null {
+  // Two fills are the baseline this card promises. One fill is not a full-to-full
+  // history, even when it carries a stored trip distance that yields a segment.
+  if (fills.length < 2) {
+    return null;
+  }
   const segments = computeEconomySegments(fills);
   if (segments.length === 0) {
     return null;
