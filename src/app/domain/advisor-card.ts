@@ -159,7 +159,7 @@ export function advisorFaqVisible(item: AdvisorFaq, facts: AdvisorFacts, logs: C
     case 'assistant.faq.allSpend':
       return (logs.allTotal ?? 0) > 0;
     case 'assistant.faq.economy':
-      return logs.fuelUse != null || logs.lastL100 != null;
+      return logs.fuelUse != null || logs.recentL100 != null;
     case 'assistant.faq.oilDue':
       return preferred('oil', facts.healthItems) != null;
     case 'assistant.faq.tires':
@@ -426,14 +426,14 @@ function fuelCard(logs: CoachLogs, t: Translate, format: CardFormat): AnswerCard
       note: why(use, t),
     };
   }
-  if (logs.lastL100 == null) return null;
+  if (logs.recentL100 == null) return null;
   const lines =
-    logs.prevL100 != null
-      ? [{ label: t('fuel.last'), value: `${format.liters(logs.prevL100)} ${t('common.lPer100')}` }]
+    logs.usualL100 != null
+      ? [{ label: t('home.usual'), value: `${format.liters(logs.usualL100)} ${t('common.lPer100')}` }]
       : [];
   return {
     kicker: t('fuel.economy'),
-    figure: format.liters(logs.lastL100),
+    figure: format.liters(logs.recentL100),
     unit: t('common.lPer100'),
     lines,
   };

@@ -20,7 +20,6 @@ describe('mergeEnergyHistory', () => {
     odometer: 100,
     liters: 40,
     cost: 500,
-    tankFull: true,
     date: '2026-09-20',
     createdAt: 'a',
     updatedAt: 'a',

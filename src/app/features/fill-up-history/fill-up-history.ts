@@ -10,8 +10,10 @@ import {
   type HistoryRangePreset,
 } from '../../domain/export-history';
 import {
+  computeEconomySegments,
   efficiencyBelowBaseline,
-  tankEconomyVsAvg,
+  overallLitersPer100Km,
+  runningEconomy,
 } from '../../domain/economy';
 import { kWhPer100Km } from '../../domain/charge-economy';
 import {
@@ -59,8 +61,14 @@ export class FillUpHistoryPage {
   readonly shareError = signal('');
   readonly pendingDelete = signal<{ kind: EnergyKind; id: string } | null>(null);
 
-  /** Usual (distance-weighted) economy for per-fill efficiency tone. */
-  readonly usualL100 = computed(() => tankEconomyVsAvg(this.db.fillUps())?.baselineL100 ?? null);
+  /** Average of every fill: the tone of each row is read against it. */
+  readonly usualL100 = computed(() => overallLitersPer100Km(this.db.fillUps()));
+  private readonly averageL100 = computed(
+    () =>
+      new Map(
+        runningEconomy(computeEconomySegments(this.db.fillUps())).map((p) => [p.endId, p.l100]),
+      ),
+  );
 
   ecoTone(fill: FillUp): 'good' | 'bad' | null {
     const rate = this.l100(fill);
@@ -284,12 +292,9 @@ export class FillUpHistoryPage {
     return this.i18n.formatDate(date, { month: 'short' });
   }
 
+  /** Recent average as it stood after this fill. */
   l100(fill: FillUp): number | null {
-    const km = this.kmDriven(fill);
-    if (km == null || km <= 0 || fill.liters <= 0) {
-      return null;
-    }
-    return (fill.liters / km) * 100;
+    return this.averageL100().get(fill.id) ?? null;
   }
 
   formatL100(value: number): string {

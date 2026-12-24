@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { buildSampleDataset, SAMPLE_CAR_ID } from './sample-data';
-import { latestEconomy } from './economy';
 
 describe('buildSampleDataset', () => {
   it('prefixes all ids with sample-', () => {

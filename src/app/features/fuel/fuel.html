@@ -89,10 +89,10 @@
   <section class="board card" [attr.aria-label]="i18n.t('fuel.economy')">
     <div class="board__row" [class.board__row--solo]="!spark()">
       <div class="board__copy">
-        <h2 class="kicker">{{ i18n.t('fuel.economy') }}</h2>
+        <h2 class="kicker">{{ economyKicker() }}</h2>
         <p
           class="board__line"
-          [class.metric--ghost]="b.lastL100 == null && b.overallL100 == null"
+          [class.metric--ghost]="b.recentL100 == null && b.overallL100 == null"
           [class.board__line--better]="economyTone() === 'better'"
           [class.board__line--worse]="economyTone() === 'worse'"
         >
@@ -167,6 +167,7 @@
               }
               @if (rowL100(row.id); as l100) {
                 <span class="recent__eco" [class.recent__eco--high]="thirsty(l100)">
+                  {{ i18n.t('fuel.average') }}
                   <bdi dir="ltr">{{ formatL100(l100) }}</bdi>
                   {{ i18n.t('fuel.lPer100') }}
                 </span>

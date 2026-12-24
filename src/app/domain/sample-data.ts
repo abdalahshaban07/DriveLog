@@ -53,20 +53,20 @@ export function buildSampleDataset(now = new Date()): {
   };
 
   const fills: Omit<FillUp, 'id' | 'createdAt' | 'updatedAt'>[] = [
-    { odometer: 42240, liters: 38, cost: 532, tankFull: true, fuelGrade: 'gasoline92', unitPrice: 14, date: ago(165), placeLabel: 'Shell Downtown', distanceKm: 240 },
-    { odometer: 42510, liters: 36, cost: 504, tankFull: true, fuelGrade: 'gasoline92', unitPrice: 14, date: ago(152), placeLabel: 'Total Midtown', distanceKm: 270 },
-    { odometer: 42780, liters: 40, cost: 600, tankFull: true, fuelGrade: 'gasoline95', unitPrice: 15, date: ago(139), placeLabel: 'BP Ring Road', distanceKm: 270 },
-    { odometer: 43040, liters: 35, cost: 490, tankFull: true, fuelGrade: 'gasoline92', unitPrice: 14, date: ago(126), placeLabel: 'Shell Downtown', distanceKm: 260 },
-    { odometer: 43300, liters: 37, cost: 555, tankFull: true, fuelGrade: 'gasoline95', unitPrice: 15, date: ago(113), placeLabel: 'Mobil East', distanceKm: 260 },
-    { odometer: 43560, liters: 34, cost: 476, tankFull: true, fuelGrade: 'gasoline92', unitPrice: 14, date: ago(100), placeLabel: 'Total Midtown', distanceKm: 260 },
-    { odometer: 43820, liters: 39, cost: 585, tankFull: true, fuelGrade: 'gasoline95', unitPrice: 15, date: ago(88), placeLabel: 'Shell Downtown', distanceKm: 260 },
-    { odometer: 44080, liters: 36, cost: 504, tankFull: true, fuelGrade: 'gasoline92', unitPrice: 14, date: ago(75), placeLabel: 'BP Ring Road', distanceKm: 260 },
-    { odometer: 44340, liters: 38, cost: 570, tankFull: true, fuelGrade: 'gasoline95', unitPrice: 15, date: ago(62), placeLabel: 'Mobil East', distanceKm: 260 },
-    { odometer: 44590, liters: 33, cost: 462, tankFull: true, fuelGrade: 'gasoline92', unitPrice: 14, date: ago(49), placeLabel: 'Shell Downtown', distanceKm: 250 },
-    { odometer: 44840, liters: 35, cost: 525, tankFull: true, fuelGrade: 'gasoline95', unitPrice: 15, date: ago(37), placeLabel: 'Total Midtown', distanceKm: 250 },
-    { odometer: 45060, liters: 32, cost: 448, tankFull: true, fuelGrade: 'gasoline92', unitPrice: 14, date: ago(26), placeLabel: 'BP Ring Road', distanceKm: 220 },
-    { odometer: 45300, liters: 34, cost: 510, tankFull: true, fuelGrade: 'gasoline95', unitPrice: 15, date: ago(14), placeLabel: 'Shell Downtown', distanceKm: 240 },
-    { odometer: 45540, liters: 33, cost: 462, tankFull: true, fuelGrade: 'gasoline92', unitPrice: 14, date: ago(3), placeLabel: 'Mobil East', distanceKm: 240 },
+    { odometer: 42240, liters: 38, cost: 532, fuelGrade: 'gasoline92', unitPrice: 14, date: ago(165), placeLabel: 'Shell Downtown', distanceKm: 240 },
+    { odometer: 42510, liters: 36, cost: 504, fuelGrade: 'gasoline92', unitPrice: 14, date: ago(152), placeLabel: 'Total Midtown', distanceKm: 270 },
+    { odometer: 42780, liters: 40, cost: 600, fuelGrade: 'gasoline95', unitPrice: 15, date: ago(139), placeLabel: 'BP Ring Road', distanceKm: 270 },
+    { odometer: 43040, liters: 35, cost: 490, fuelGrade: 'gasoline92', unitPrice: 14, date: ago(126), placeLabel: 'Shell Downtown', distanceKm: 260 },
+    { odometer: 43300, liters: 37, cost: 555, fuelGrade: 'gasoline95', unitPrice: 15, date: ago(113), placeLabel: 'Mobil East', distanceKm: 260 },
+    { odometer: 43560, liters: 34, cost: 476, fuelGrade: 'gasoline92', unitPrice: 14, date: ago(100), placeLabel: 'Total Midtown', distanceKm: 260 },
+    { odometer: 43820, liters: 39, cost: 585, fuelGrade: 'gasoline95', unitPrice: 15, date: ago(88), placeLabel: 'Shell Downtown', distanceKm: 260 },
+    { odometer: 44080, liters: 36, cost: 504, fuelGrade: 'gasoline92', unitPrice: 14, date: ago(75), placeLabel: 'BP Ring Road', distanceKm: 260 },
+    { odometer: 44340, liters: 38, cost: 570, fuelGrade: 'gasoline95', unitPrice: 15, date: ago(62), placeLabel: 'Mobil East', distanceKm: 260 },
+    { odometer: 44590, liters: 33, cost: 462, fuelGrade: 'gasoline92', unitPrice: 14, date: ago(49), placeLabel: 'Shell Downtown', distanceKm: 250 },
+    { odometer: 44840, liters: 35, cost: 525, fuelGrade: 'gasoline95', unitPrice: 15, date: ago(37), placeLabel: 'Total Midtown', distanceKm: 250 },
+    { odometer: 45060, liters: 32, cost: 448, fuelGrade: 'gasoline92', unitPrice: 14, date: ago(26), placeLabel: 'BP Ring Road', distanceKm: 220 },
+    { odometer: 45300, liters: 34, cost: 510, fuelGrade: 'gasoline95', unitPrice: 15, date: ago(14), placeLabel: 'Shell Downtown', distanceKm: 240 },
+    { odometer: 45540, liters: 33, cost: 462, fuelGrade: 'gasoline92', unitPrice: 14, date: ago(3), placeLabel: 'Mobil East', distanceKm: 240 },
   ];
 
   const fillUps: FillUp[] = fills.map((f, i) => ({

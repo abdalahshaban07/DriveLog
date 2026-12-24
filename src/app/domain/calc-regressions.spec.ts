@@ -50,13 +50,13 @@ describe('calculation regressions', () => {
     ];
     const now = new Date('2026-12-10T12:00:00');
     const all = fuelDashboardMetrics(rows, 'all', now);
-    expect(all.lastL100).toBeCloseTo(10, 6);
+    expect(all.recentL100).toBeCloseTo(10, 6);
     expect(all.costPerKm).toBeCloseTo(1.2, 6);
 
     const only95 = fuelDashboardMetrics(rows, 'gasoline95', now);
     // Before the fix this read 5 L/100 and 0.6 EGP/km: the gap between the two
     // 95 fills includes the 400 km burned on 92.
-    expect(only95.lastL100).toBeCloseTo(10, 6);
+    expect(only95.recentL100).toBeCloseTo(10, 6);
     expect(only95.costPerKm).toBeCloseTo(1.2, 6);
     expect(only95.overallKmPerL).toBeCloseTo(10, 6);
   });

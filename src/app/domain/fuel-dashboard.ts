@@ -2,9 +2,10 @@ import {
   computeEconomySegments,
   computePerFillSegments,
   fuelMonthCompare,
-  latestEconomy,
+  economyVsUsual,
   monthFuelSpend,
-  overallLitersPer100Km,
+  recentEconomy,
+  runningEconomy,
 } from './economy';
 import type { EconomySegment, FillUp, FuelGrade } from './models';
 
@@ -12,9 +13,12 @@ export interface FuelDashboardMetrics {
   costPerKm: number | null;
   monthSpend: number;
   overallL100: number | null;
-  lastL100: number | null;
+  /** Average of the last few fills. */
+  recentL100: number | null;
+  /** Fills behind `recentL100`. */
+  recentFills: number;
   overallKmPerL: number | null;
-  lastKmPerL: number | null;
+  recentKmPerL: number | null;
 }
 
 function filterByGrade(fills: readonly FillUp[], grade: FuelGrade | 'all'): FillUp[] {
@@ -38,16 +42,17 @@ export function fuelDashboardMetrics(
 ): FuelDashboardMetrics {
   const filtered = filterByGrade(fills, grade);
   const segments = segmentsForGrade(fills, grade);
-  const eco = segments.length > 0 ? segments[segments.length - 1]! : null;
+  const eco = recentEconomy(segments);
   const overall = weightedL100(segments);
-  const last = eco?.litersPer100Km ?? null;
+  const recent = eco?.l100 ?? null;
   return {
     costPerKm: eco?.costPerKm ?? null,
     monthSpend: monthFuelSpend(filtered, now),
-    overallL100: overall ?? last,
-    lastL100: last,
-    overallKmPerL: kmPerL(overall ?? last),
-    lastKmPerL: kmPerL(last),
+    overallL100: overall ?? recent,
+    recentL100: recent,
+    recentFills: eco?.fills ?? 0,
+    overallKmPerL: kmPerL(overall ?? recent),
+    recentKmPerL: kmPerL(recent),
   };
 }
 
@@ -62,20 +67,26 @@ export interface FuelBoard {
   monthKm: number;
   monthCount: number;
   costPerKm: number | null;
-  lastL100: number | null;
-  /** Distance-weighted average. Null until two segments exist — not a copy of last. */
+  /** Average of the last few fills. */
+  recentL100: number | null;
+  /** Fills behind `recentL100`. */
+  recentFills: number;
+  /** Distance-weighted average of every fill. Null until two segments exist. */
   overallL100: number | null;
-  lastKmPerL: number | null;
+  recentKmPerL: number | null;
   overallKmPerL: number | null;
-  /** (last − overall) / overall × 100. Positive = thirstier than usual. */
+  /** Recent average against usual, in %. Positive = thirstier. Null when it is too early to say. */
   economyDeltaPct: number | null;
-  /** ponytail: last 8 segments — raise the slice for a longer sparkline. */
+  /** Recent average after each of the last 8 fills. ponytail: raise the slice for a longer sparkline. */
   series: number[];
+  /** Recent average as it stood after each fill. */
   l100ByFillId: ReadonlyMap<string, number>;
 }
 
 export const SPARK_W = 320;
 export const SPARK_H = 76;
+/** The box always spans at least this share of the value, so a 0.2 L wobble stays a wobble. */
+const SPARK_MIN_SPAN = 0.2;
 
 export interface SparklineGeometry {
   line: string;
@@ -135,8 +146,8 @@ export function fuelBoard(
   const metrics = fuelDashboardMetrics(fills, grade, now);
   const compare = fuelMonthCompare(filtered, now);
   const segments = segmentsForGrade(fills, grade);
+  const running = runningEconomy(segments);
   const overall = weightedL100(segments);
-  const last = metrics.lastL100;
   const y = now.getFullYear();
   const m = String(now.getMonth() + 1).padStart(2, '0');
   const prefix = `${y}-${m}`;
@@ -165,14 +176,14 @@ export function fuelBoard(
     monthKm,
     monthCount,
     costPerKm: metrics.costPerKm,
-    lastL100: last,
+    recentL100: metrics.recentL100,
+    recentFills: metrics.recentFills,
     overallL100: overall,
-    lastKmPerL: metrics.lastKmPerL,
+    recentKmPerL: metrics.recentKmPerL,
     overallKmPerL: kmPerL(overall),
-    economyDeltaPct:
-      last != null && overall != null && overall > 0 ? ((last - overall) / overall) * 100 : null,
-    series: segments.slice(-8).map((s) => s.litersPer100Km),
-    l100ByFillId: new Map(segments.map((s) => [s.endId, s.litersPer100Km])),
+    economyDeltaPct: economyVsUsual(segments)?.deltaPct ?? null,
+    series: running.slice(-8).map((s) => s.l100),
+    l100ByFillId: new Map(running.map((s) => [s.endId, s.l100])),
   };
 }
 
@@ -198,7 +209,9 @@ export function sparklineGeometry(
     if (reference < min) min = reference;
     if (reference > max) max = reference;
   }
-  const span = max - min;
+  const mid = (min + max) / 2;
+  const span = Math.max(max - min, Math.abs(mid) * SPARK_MIN_SPAN);
+  min = mid - span / 2;
   const plotH = height - padY * 2;
   const yFor = (v: number): number =>
     span === 0 ? padY + plotH / 2 : padY + (1 - (v - min) / span) * plotH;

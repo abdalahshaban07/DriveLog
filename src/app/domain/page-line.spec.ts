@@ -4,7 +4,7 @@ import type { Breakdown, DueItem, FillUp, Maintenance } from './models';
 import { pageLineFact, pageLineSentence, type PageLineBag } from './page-line';
 
 function fill(
-  partial: Partial<FillUp> & Pick<FillUp, 'id' | 'odometer' | 'liters' | 'cost' | 'tankFull'>,
+  partial: Partial<FillUp> & Pick<FillUp, 'id' | 'odometer' | 'liters' | 'cost'>,
 ): FillUp {
   return {
     date: '2026-01-01',
@@ -50,17 +50,19 @@ function bag(partial: Partial<PageLineBag> = {}): PageLineBag {
   };
 }
 
-const worseFills = [
-  fill({ id: 'a', odometer: 10000, liters: 40, cost: 50, tankFull: true, date: '2026-01-01' }),
-  fill({ id: 'b', odometer: 10500, liters: 40, cost: 50, tankFull: true, date: '2026-01-15' }),
-  fill({ id: 'c', odometer: 11000, liters: 50, cost: 60, tankFull: true, date: '2026-01-29' }),
-];
-
-const flatFills = [
-  worseFills[0]!,
-  worseFills[1]!,
-  fill({ id: 'ok', odometer: 11000, liters: 40, cost: 50, tankFull: true, date: '2026-01-29' }),
-];
+/** Every two weeks up to 2026-01-29: five fills at 8 L/100 km, then five that burn `liters`. */
+const steppedFills = (liters: number) =>
+  Array.from({ length: 10 }, (_, i) =>
+    fill({
+      id: `f${i}`,
+      odometer: 10000 + i * 500,
+      liters: i < 5 ? 40 : liters,
+      cost: 50,
+      date: new Date(Date.UTC(2026, 0, 29 - (9 - i) * 14)).toISOString().slice(0, 10),
+    }),
+  );
+const worseFills = steppedFills(50);
+const flatFills = steppedFills(40);
 
 describe('pageLineFact', () => {
   it('hides home when the log has nothing to say', () => {
@@ -239,7 +241,6 @@ describe('pageLineFact', () => {
               odometer: 1,
               liters: 10,
               cost: 100,
-              tankFull: true,
               date: '2026-07-02',
             }),
             fill({
@@ -247,7 +248,6 @@ describe('pageLineFact', () => {
               odometer: 2,
               liters: 10,
               cost: 50,
-              tankFull: true,
               date: '2026-08-02',
             }),
           ],
@@ -261,16 +261,16 @@ describe('pageLineFact', () => {
     const data = {
       today: '2026-10-10',
       fills: [
-        fill({ id: 'j', odometer: 1000, distanceKm: 100, liters: 10, cost: 100, tankFull: true, date: '2026-07-02' }),
-        fill({ id: 'a', odometer: 1100, liters: 10, cost: 50, tankFull: true, date: '2026-08-02' }),
-        fill({ id: 'o', odometer: 1200, liters: 10, cost: 40, tankFull: true, date: '2026-10-02' }),
+        fill({ id: 'j', odometer: 1000, distanceKm: 100, liters: 10, cost: 100, date: '2026-07-02' }),
+        fill({ id: 'a', odometer: 1100, liters: 10, cost: 50, date: '2026-08-02' }),
+        fill({ id: 'o', odometer: 1200, liters: 10, cost: 40, date: '2026-10-02' }),
       ],
       maintenance: [maint({ id: 'm', type: 'brakes', date: '2026-08-15', cost: 400 })],
     };
     expect(pageLineFact('charts', bag(data))).toEqual({ id: 'charts', month: '2026-08' });
     expect(
       pageLineFact('charts', bag({ ...data, chartsFrom: '2026-10-01', chartsTo: '2026-10-10' })),
-    ).toEqual({ id: 'chartsUse', dir: 'flat', period: '' });
+    ).toBeNull();
     expect(
       pageLineFact('charts', bag({ ...data, chartsFrom: '2026-01-01', chartsTo: '2026-10-10' })),
     ).toEqual({ id: 'charts', month: '2026-08' });
@@ -388,7 +388,6 @@ describe('pageLineFact', () => {
         odometer: 1,
         liters: 10,
         cost: 100,
-        tankFull: true,
         date: '2026-07-15',
         fuelGrade: 'gasoline92',
       }),
@@ -397,7 +396,6 @@ describe('pageLineFact', () => {
         odometer: 2,
         liters: 10,
         cost: 300,
-        tankFull: true,
         date: '2026-09-15',
         fuelGrade: 'gasoline92',
       }),
@@ -423,7 +421,6 @@ describe('pageLineFact', () => {
               odometer: 1,
               liters: 20,
               cost: 400,
-              tankFull: true,
               date: '2026-09-01',
               fuelGrade: 'gasoline95',
             }),
@@ -432,7 +429,6 @@ describe('pageLineFact', () => {
               odometer: 2,
               liters: 40,
               cost: 560,
-              tankFull: true,
               date: '2026-09-02',
               fuelGrade: 'gasoline92',
             }),
@@ -538,22 +534,15 @@ describe('pageLineFact', () => {
           chartsTo: '2026-10-10',
           lens: { period: 'الشهر ده' },
           fills: [
-            fill({
-              id: 'old',
-              odometer: 1,
-              liters: 10,
-              cost: 20,
-              tankFull: true,
-              date: '2026-08-02',
-            }),
-            fill({
-              id: 'now',
-              odometer: 2,
-              liters: 50,
-              cost: 80,
-              tankFull: true,
-              date: '2026-10-02',
-            }),
+            ...[0, 1, 2, 3, 4, 5].map((i) =>
+              fill({
+                id: `c${i}`,
+                odometer: 1000 + i * 500,
+                liters: i < 3 ? 40 : 50,
+                cost: 50,
+                date: i < 3 ? `2026-08-0${i + 1}` : `2026-10-0${i}`,
+              }),
+            ),
           ],
         }),
       ),

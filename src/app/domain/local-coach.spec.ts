@@ -21,7 +21,6 @@ function mockDb(): Db {
       odometer: 1000,
       liters: 40,
       cost: 50,
-      tankFull: true,
       createdAt: '2026-01-01T00:00:00.000Z',
       date: '2026-01-01',
     },
@@ -30,7 +29,6 @@ function mockDb(): Db {
       odometer: 1100,
       liters: 40,
       cost: 50,
-      tankFull: true,
       createdAt: '2026-02-01T00:00:00.000Z',
       date: '2026-02-01',
     },
@@ -64,7 +62,7 @@ const logs: CoachLogs = {
   periodTotal: 1500.4,
   maintenanceCount: 4,
   breakdownCount: 2,
-  lastL100: 8.5,
+  recentL100: 8.5,
 };
 
 const t = (key: MsgKey) => key;
@@ -146,7 +144,7 @@ describe('coachPrompt', () => {
       monthlyBudget: null,
       eligible90: 0,
       fuelRisePct: null,
-      lastL100: 7.9,
+      recentL100: 7.9,
       periodTotal: 1812,
       fuel: 1812,
       maintenance: 0,
@@ -182,7 +180,7 @@ describe('coachPrompt', () => {
       monthlyBudget: null,
       eligible90: 900,
       fuelRisePct: null,
-      lastL100: 7.9,
+      recentL100: 7.9,
       periodTotal: 1420,
       fuel: 1420,
       maintenance: 0,
@@ -359,8 +357,12 @@ describe('askLocal', () => {
     expect(faultReply.params).toMatchObject({ title: 'صوت فرامل', date: '2026-03-02' });
 
     const economy = askLocal('بنزين', facts(), built, t);
-    expect(economy.bodyKey).toBe('advisor.answer.fuelDelta');
-    expect(economy.params).toEqual({ l100: 10, prev: 8, delta: 2 });
+    // Two fills are too few to call anything usual: the average stands alone.
+    expect(economy.bodyKey).toBe('advisor.answer.fuelEconomy');
+    expect(economy.params).toEqual({ l100: 9 });
+    const drift = askLocal('بنزين', facts(), { ...built, recentL100: 10, usualL100: 8 }, t);
+    expect(drift.bodyKey).toBe('advisor.answer.fuelDelta');
+    expect(drift.params).toEqual({ l100: 10, prev: 8, delta: 2 });
 
     const all = askLocal('كل المصروف', facts(), built, t);
     expect(all.bodyKey).toBe('advisor.answer.spendAll');
@@ -384,7 +386,6 @@ function fill(id: string, date: string, distanceKm: number, liters: number, cost
     liters,
     cost,
     odometer: odo,
-    tankFull: false,
     createdAt: `${date}T00:00:00.000Z`,
     updatedAt: `${date}T00:00:00.000Z`,
   } as FillUp;
@@ -460,7 +461,7 @@ describe('record answers: lists, part cost, ranges, compare', () => {
       periodTotal: 0,
       maintenanceCount: n,
       breakdownCount: 0,
-      lastL100: null,
+      recentL100: null,
       services: Array.from({ length: n }, (_, i) => ({
         kind: 'tires',
         name: '',
@@ -482,7 +483,7 @@ describe('record answers: lists, part cost, ranges, compare', () => {
       periodTotal: 0,
       maintenanceCount: 2,
       breakdownCount: 0,
-      lastL100: null,
+      recentL100: null,
       services: [
         { kind: 'brakes', name: '', date: '2026-03-01', odometer: 1800, amount: 200 },
         { kind: 'tires', name: '', date: '2026-01-01', odometer: 500, amount: null },
@@ -536,7 +537,7 @@ describe('record answers: lists, part cost, ranges, compare', () => {
       periodTotal: 1500,
       maintenanceCount: 0,
       breakdownCount: 0,
-      lastL100: null,
+      recentL100: null,
       monthPrevious: 1000,
     };
     const up = askLocal('قارن مصروف الشهر ده باللي فات', facts(), base, t);
