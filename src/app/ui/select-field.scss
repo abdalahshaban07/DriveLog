@@ -110,7 +110,7 @@ dialog .scrim {
 }
 
 .menu li[aria-selected='true'] {
-  color: var(--fuel);
+  color: var(--fuel-ink, var(--fuel));
 }
 
 .menu__item--active {
@@ -119,7 +119,7 @@ dialog .scrim {
 }
 
 .menu__item--active[aria-selected='true'] {
-  color: var(--fuel);
+  color: var(--fuel-ink, var(--fuel));
 }
 
 /* ponytail: settings list-row chrome; fill-up/maintenance stay stacked fields */

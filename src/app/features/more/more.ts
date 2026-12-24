@@ -20,7 +20,7 @@ export type MoreIcon =
 
 export type MoreTone = 'fuel' | 'mint' | 'stop' | 'ink';
 
-export type MoreLayout = 'feature' | 'list' | 'duo';
+export type MoreLayout = 'tiles' | 'list';
 
 type MoreLink = {
   route: string;
@@ -72,21 +72,8 @@ export function moreIconPaths(icon: MoreIcon): readonly string[] {
 
 export const MORE_SECTIONS: readonly MoreSection[] = [
   {
-    headingKey: 'more.group.app',
-    layout: 'feature',
-    items: [
-      {
-        route: '/settings',
-        labelKey: 'more.settings',
-        hintKey: 'more.settings.hint',
-        icon: 'settings',
-        tone: 'fuel',
-      },
-    ],
-  },
-  {
     headingKey: 'more.group.logs',
-    layout: 'list',
+    layout: 'tiles',
     items: [
       {
         route: '/breakdowns',
@@ -120,7 +107,7 @@ export const MORE_SECTIONS: readonly MoreSection[] = [
   },
   {
     headingKey: 'more.group.tools',
-    layout: 'list',
+    layout: 'tiles',
     items: [
       {
         route: '/health',
@@ -153,9 +140,16 @@ export const MORE_SECTIONS: readonly MoreSection[] = [
     ],
   },
   {
-    headingKey: 'more.group.support',
-    layout: 'duo',
+    headingKey: 'more.group.app',
+    layout: 'list',
     items: [
+      {
+        route: '/settings',
+        labelKey: 'more.settings',
+        hintKey: 'more.settings.hint',
+        icon: 'settings',
+        tone: 'fuel',
+      },
       {
         route: '/help',
         labelKey: 'more.help',
@@ -197,11 +191,5 @@ export class MorePage {
 
   iconPaths(icon: MoreIcon): readonly string[] {
     return moreIconPaths(icon);
-  }
-
-  sectionIndex(index: number): string {
-    const n = this.i18n.formatNumber(index + 1);
-    const zero = this.i18n.language() === 'ar' ? '٠' : '0';
-    return n.length >= 2 ? n : `${zero}${n}`;
   }
 }

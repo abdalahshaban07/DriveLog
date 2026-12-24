@@ -7,7 +7,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { toSignal, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter, fromEvent, map, merge, skip } from 'rxjs';
 import { Db } from '../data/db';
@@ -20,12 +20,14 @@ import { AutoBackup } from '../pwa/auto-backup';
 import { InstallPwa } from '../pwa/install-pwa';
 import { WhatsNew } from '../pwa/whats-new';
 import { UpdateModal } from '../ui/update-modal';
+import { AddSheet } from './add-sheet';
+import { navSection } from './nav-section';
 import { composeTitle, currentPageKey, titleKeyForUrl } from './page-title';
 
 @Component({
   selector: 'app-shell',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, UpdateModal],
+  imports: [RouterOutlet, RouterLink, UpdateModal, AddSheet],
   templateUrl: './shell.html',
   styleUrl: './shell.scss',
 })
@@ -55,17 +57,12 @@ export class Shell {
 
   readonly showNav = computed(() => {
     const url = this.url();
-    return url !== null && !url.startsWith('/setup');
+    return url !== null && !url.startsWith('/setup') && !url.startsWith('/welcome');
   });
+  /** The welcome page fills the window; every other page keeps the phone column. */
+  readonly wide = computed(() => !!this.url()?.startsWith('/welcome'));
   /** Bottom-nav section for pages reached through in-section tabs. */
-  readonly section = computed(() => {
-    const path = (this.url() ?? '').split(/[?#]/)[0];
-    if (path === '/upcoming') return 'home';
-    if (/^\/(fuel|around|fill-up|history\/fill-ups)(\/|$)/.test(path)) return 'fuel';
-    if (/^\/(maintenance|parts\/custom|history\/maintenance)(\/|$)/.test(path)) return 'maintenance';
-    if (/^\/(more|settings|assistant|help|legal|about|contact)(\/|$)/.test(path)) return 'more';
-    return 'home';
-  });
+  readonly section = computed(() => navSection(this.url() ?? '/'));
   /** Notes wait until this build is running, so Later does not open the same sheet again. */
   readonly showNotes = computed(
     () => this.showNav() && (this.whatsNew.visible() || this.whatsNew.manualOpen()),

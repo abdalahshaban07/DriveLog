@@ -2,7 +2,7 @@
   <app-page-header
     [title]="i18n.t('history.maintTitle')"
     [showBack]="true"
-    (back)="router.navigateByUrl('/more')"
+    (back)="router.navigateByUrl('/maintenance')"
   >
     <app-page-line
       page="maintLog"
@@ -46,7 +46,7 @@
     }
   } @else {
     @let totals = periodTotals();
-    <section class="history-sheet" [attr.aria-label]="i18n.t('history.range')">
+    <section class="history-sheet on-paper" [attr.aria-label]="i18n.t('history.range')">
       <div class="history-sheet__facts">
         <div>
           <span class="history-sheet__label">{{ i18n.t('history.amount') }}</span>

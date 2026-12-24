@@ -17,7 +17,7 @@
   padding: var(--space-4);
   border: 1px solid var(--hairline);
   border-radius: var(--radius);
-  background: var(--paper);
+  background: var(--fill-paper);
 }
 
 .history-sheet__facts {
@@ -51,7 +51,7 @@
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--fuel);
+  color: var(--fuel-ink, var(--fuel));
   font: inherit;
   font-weight: 700;
   cursor: pointer;

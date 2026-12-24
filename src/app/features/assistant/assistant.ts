@@ -16,6 +16,7 @@ import { Db } from '../../data/db';
 import {
   ADVISOR_FAQ,
   advisorFaqVisible,
+  faqQueryMatch,
   faqSuggests,
   markFaqQuery,
   type AdvisorFaq,
@@ -88,6 +89,14 @@ export class AssistantPage {
 
   readonly online = computed(() => isAssistantOnline(this.db));
 
+  /** The user's consent. What they asked while it was off stays on the device. */
+  async turnOn(): Promise<void> {
+    this.turns.set([]);
+    await this.db.updateSettings({ assistantOptIn: true });
+    // The button is gone now, so hand focus to the next thing to use.
+    this.queryInput()?.nativeElement.focus();
+  }
+
   constructor() {
     this.destroyRef.onDestroy(() => {
       this.controller?.abort();
@@ -138,11 +147,23 @@ export class AssistantPage {
       .filter((group) => group.items.length > 0);
   });
 
-  readonly firstHitKey = computed(() => this.menuGroups()[0]?.items[0]?.key ?? null);
+  /**
+   * The ready question that Enter completes to. Only when the typed letters are part of it:
+   * a full question that merely shares its topic must be asked as written.
+   */
+  readonly completion = computed((): AdvisorFaq | null => {
+    if (this.browsing()) return null;
+    const q = this.query();
+    return (
+      this.menuGroups()
+        .flatMap((group) => group.items)
+        .find((item) => faqQueryMatch(this.i18n.t(item.key), q)) ?? null
+    );
+  });
 
   readonly showFreeAsk = computed(() => {
     const q = this.query().trim();
-    return q.length > 0 && this.exactFaq() == null && this.menuGroups().length === 0;
+    return q.length > 0 && this.exactFaq() == null;
   });
 
   /** Play generative-AI policy: users must be able to flag AI output. */
@@ -197,9 +218,9 @@ export class AssistantPage {
       void this.sendFaq(exact);
       return;
     }
-    const first = this.menuOpen() ? this.menuGroups()[0]?.items[0] : undefined;
-    if (first) {
-      void this.sendFaq(first);
+    const completion = this.menuOpen() ? this.completion() : null;
+    if (completion) {
+      void this.sendFaq(completion);
       return;
     }
     void this.sendTyped();
@@ -301,8 +322,6 @@ export class AssistantPage {
         this.statusKey.set('assistant.network');
       } else if (reply.rateLimited) {
         this.statusKey.set('assistant.rateLimited');
-      } else if (!this.online()) {
-        this.statusKey.set('assistant.localOnly');
       } else if (reply.source === 'remote') {
         this.answeredBy.set(
           FREE_LLM_GATEWAYS.find((g) => g.id === reply.provider)?.label ?? '',

@@ -11,9 +11,73 @@
     <link rel="icon" href="favicon.ico" sizes="48x48" />
     <link rel="apple-touch-icon" href="icons/icon-192x192.png" />
     <link rel="manifest" href="manifest.webmanifest" />
+    <style>
+      /* Painted before any script loads. App.hideSplash() removes it; the last
+         animation hides it anyway, so a broken boot never leaves it in the way. */
+      #splash {
+        --ink: #1c1a17;
+        position: fixed;
+        inset: 0;
+        z-index: 300;
+        display: grid;
+        place-items: center;
+        background: var(--ink);
+        transition: opacity 0.25s ease-out;
+        animation: splash-end 0.3s 12s forwards;
+      }
+      #splash.done {
+        opacity: 0;
+        pointer-events: none;
+      }
+      #splash svg {
+        inline-size: 9rem;
+        block-size: 9rem;
+        fill: none;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      #splash .fuel {
+        fill: #e8a317;
+        transform-box: fill-box;
+        transform-origin: bottom;
+        animation: splash-fill 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+      }
+      @keyframes splash-fill {
+        from {
+          transform: scaleY(0.06);
+        }
+      }
+      @keyframes splash-end {
+        to {
+          opacity: 0;
+          visibility: hidden;
+        }
+      }
+      @media (prefers-color-scheme: dark) {
+        #splash {
+          --ink: #0e1014;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #splash .fuel {
+          animation: none;
+        }
+      }
+    </style>
+    <noscript><style>#splash { display: none; }</style></noscript>
   </head>
   <body>
     <app-root></app-root>
+    <div id="splash" aria-hidden="true">
+      <svg viewBox="0 0 64 64">
+        <clipPath id="tank"><rect x="16" y="11" width="24" height="38" rx="5" /></clipPath>
+        <g clip-path="url(#tank)"><rect class="fuel" x="16" y="11" width="24" height="38" /></g>
+        <rect x="16" y="11" width="24" height="38" rx="5" stroke="#e8a317" stroke-width="3" />
+        <rect x="21.5" y="17" width="13" height="10" rx="2" style="fill: var(--ink)" />
+        <path d="M12 54h32" stroke="#e8a317" stroke-width="4" />
+        <path d="M40 30h4a4 4 0 0 1 4 4v9a3.5 3.5 0 0 0 7 0V24l-7-7" stroke="#e8a317" stroke-width="3" />
+      </svg>
+    </div>
     <noscript>Please enable JavaScript to continue using this application.</noscript>
     <!-- Store audit tools (PWABuilder) only detect registrations in HTML; same URL as provideServiceWorker, so it is idempotent. -->
     <script>

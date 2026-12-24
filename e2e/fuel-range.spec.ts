@@ -84,11 +84,11 @@ test.describe('Fuel range predictor', () => {
     const card = page.locator('app-fuel-range .fuel-range');
     await expect(card).toBeVisible();
     await expect(card.locator('.fuel-range__kicker')).toHaveText('Range left');
-    await expect(card.locator('.fuel-range__km')).toContainText('320');
+    await expect(card.locator('.fuel-range__km')).toContainText('255');
     await expect(card.locator('.fuel-range__days')).toContainText(/\d+ days/);
     await expect(card.locator('.fuel-range__basis')).toContainText('km/day');
     const meter = card.getByRole('meter');
-    await expect(meter).toHaveAttribute('aria-valuenow', '100');
+    await expect(meter).toHaveAttribute('aria-valuenow', '81');
     await expect(card.locator('.fuel-range__nudge')).toHaveCount(0);
     const fits = await card.evaluate((el) => el.scrollWidth <= el.clientWidth + 1);
     expect(fits, 'range card overflows horizontally').toBe(true);

@@ -3,6 +3,7 @@ import { daysUntilExpiry } from './vehicle-docs';
 import { compareDateOnly, nextDueItem } from './dues';
 import { daysUntil } from './expense-period';
 import type { HistoryRangePreset } from './export-history';
+import { activeMaintenanceDueRecords } from './maintenance-lifecycle';
 import {
   computeEconomySegments,
   computePerFillSegments,
@@ -85,6 +86,8 @@ export interface PageLineBag {
   upcoming: readonly {
     label: string;
     status: DueStatus;
+    /** License, insurance and the like: due, but not a car part. */
+    paper?: boolean;
     remainingKm?: number;
     dueDate?: DateOnly;
   }[];
@@ -336,27 +339,6 @@ export function pageLineSentence(
   }
 }
 
-/** Reject a rewrite that adds a number the local sentence did not have. */
-export function rewriteKeepsFacts(source: string, next: string): boolean {
-  const line = firstSentence(next);
-  if (!line || line.length > 180) return false;
-  const allowed = new Set(numericTokens(source));
-  if (!numericTokens(line).every((n) => allowed.has(n))) return false;
-  const sourceWords = contentWords(source);
-  const nextWords = contentWords(line);
-  if (!sourceWords.length) return nextWords.length === 0;
-  const allowedWords = new Set(sourceWords);
-  if (nextWords.some((word) => !allowedWords.has(word))) return false;
-  // A trim may drop words but must not invent them, and must keep most of the sentence.
-  return nextWords.length >= Math.ceil(sourceWords.length * 0.6);
-}
-
-export function firstSentence(text: string): string {
-  const line = text.replace(/\s+/g, ' ').trim();
-  const match = /^.{1,180}?[.!?؟](?=\s|$)/.exec(line);
-  return (match?.[0] ?? line).trim();
-}
-
 function homeFact(bag: PageLineBag): PageLineFact | null {
   const vs = tankEconomyVsAvg(bag.fills);
   const due = urgentDue(bag);
@@ -448,7 +430,9 @@ function maintFact(bag: PageLineBag): PageLineFact | null {
     const [a, b] = urgentHit;
     return { id: 'maintPair', a: bag.labelMaint(a), b: bag.labelMaint(b) };
   }
-  const rows = bag.maintenance.filter((m) => m.dueDate || m.dueKm != null);
+  const rows = activeMaintenanceDueRecords(bag.maintenance).filter(
+    (m) => m.dueDate || m.dueKm != null,
+  );
   let best: { a: Maintenance; b: Maintenance; score: number } | null = null;
   for (let i = 0; i < rows.length; i++) {
     for (let j = i + 1; j < rows.length; j++) {
@@ -546,7 +530,8 @@ function healthFact(bag: PageLineBag): PageLineFact | null {
 
 function upcomingHealth(bag: PageLineBag): PageLineFact | null {
   const urgent = bag.upcoming.filter(
-    (row) => (row.status === 'overdue' || row.status === 'dueSoon') && row.label.trim(),
+    (row) =>
+      !row.paper && (row.status === 'overdue' || row.status === 'dueSoon') && row.label.trim(),
   );
   const overdue = urgent.filter((row) => row.status === 'overdue');
   const name = (overdue[0] ?? urgent[0])?.label.trim();
@@ -568,7 +553,7 @@ function calmHealth(bag: PageLineBag): PageLineFact | null {
         dueDate: row.dueDate,
       })),
     ...bag.upcoming
-      .filter((row) => row.status === 'future' && row.label.trim())
+      .filter((row) => !row.paper && row.status === 'future' && row.label.trim())
       .map((row) => ({
         label: row.label.trim(),
         remainingKm: row.remainingKm,
@@ -618,7 +603,7 @@ function urgentDue(bag: PageLineBag): string | null {
 }
 
 function urgentPair(bag: PageLineBag): [Maintenance, Maintenance] | null {
-  const rows = bag.maintenance.filter(
+  const rows = activeMaintenanceDueRecords(bag.maintenance).filter(
     (row) => (row.dueDate || row.dueKm != null) && isUrgent(row, bag),
   );
   for (let i = 0; i < rows.length; i++) {
@@ -950,15 +935,4 @@ function round1(value: number): number {
 
 function roundMoney(value: number): number {
   return Math.round(value * 100) / 100;
-}
-
-function contentWords(text: string): string[] {
-  return (text.match(/\p{L}{3,}/gu) ?? []).map((word) => word.toLowerCase());
-}
-
-function numericTokens(text: string): string[] {
-  const folded = text
-    .replace(/[٠-٩]/g, (ch) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(ch)))
-    .replace(/[۰-۹]/g, (ch) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(ch)));
-  return folded.match(/\d+/g) ?? [];
 }

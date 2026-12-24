@@ -1,59 +1,50 @@
-# Drivelog
+# DriveLog
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.1.3.
+Phone-first PWA for one job: know what your car costs and what it needs next.
+Fuel, maintenance, papers, and budget, stored on the device. English and Arabic (RTL).
 
-## Development server
+**[Open DriveLog](https://abdalahshaban07.github.io/DriveLog/)** · [Releases](https://github.com/abdalahshaban07/DriveLog/releases)
 
-To start a local development server, run:
-
-```bash
-ng serve
-```
-
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
-
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+## Run
 
 ```bash
-ng generate component component-name
+npm ci
+npm start            # http://localhost:4200
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+The welcome page offers a sample car, so every screen has data to look at.
+
+## Check
 
 ```bash
-ng generate --help
+npm test             # unit tests (Vitest)
+npm run e2e          # Playwright, one worker on purpose
+npm run build        # production build
 ```
 
-## Building
+## Release
 
-To build the project run:
+1. Set the version in `package.json` and `APP_VERSION` (`src/app/core/config.ts`).
+2. Write the notes in `public/whats-new.json`, English and Arabic. The app shows them in What's new and on the welcome page.
+3. Merge to `main`. That publishes the site.
+4. Create the GitHub release with the same version, for example `v0.9`.
 
-```bash
-ng build
-```
+## Layout
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+| Folder | Holds |
+|--------|-------|
+| `src/app/domain` | Pure rules: economy, dues, health, budget, advisor. No Angular |
+| `src/app/data` | IndexedDB store, public data, online assistant |
+| `src/app/features` | One folder per screen; Home cards in `features/home/cards` |
+| `src/app/ui` | Shared controls, charts, design tokens |
+| `src/app/layout` | Shell, bottom nav, page titles |
+| `src/app/pwa` | Install, reminders, backup, updates |
+| `src/app/i18n` | `en.ts` and `ar.ts`, same keys in both |
 
-## Running unit tests
+Rules worth knowing:
 
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
+- The online AI is off until the user turns it on (`assistantOptIn`), and then runs only when they ask. Page headlines are computed on the device.
+- Amber text uses `--fuel-ink`, which stays readable on light paper. `--fuel` is for fills.
 
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+Product scope is in [PRODUCT.md](PRODUCT.md), the visual rules in
+[design-system/MASTER.md](design-system/MASTER.md).

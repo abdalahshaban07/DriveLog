@@ -5,28 +5,32 @@
 
 .quick-log__head {
   display: flex;
-  justify-content: space-between;
-  align-items: baseline;
+  flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-2);
   margin-block-end: var(--space-3);
 }
 
 .quick-log__title {
   margin: 0;
+  margin-inline-end: auto;
   font-size: 1.05rem;
   font-weight: 700;
   letter-spacing: -0.02em;
 }
 
 .quick-log__full {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
   color: var(--muted);
   font-weight: 700;
   font-size: 0.85rem;
   text-decoration: none;
 }
 
-.quick-log__voice {
-  margin-block-end: var(--space-3);
+.quick-log__voice.voice-expanded {
+  flex-basis: 100%;
 }
 
 .quick-log__row {

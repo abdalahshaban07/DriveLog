@@ -5,7 +5,7 @@ import {
   inject,
   isDevMode,
 } from '@angular/core';
-import { provideRouter, withViewTransitions } from '@angular/router';
+import { provideRouter, withInMemoryScrolling, withViewTransitions } from '@angular/router';
 import { routes } from './app.routes';
 import { provideDriveLogErrorHandler } from './core/error-handler';
 import { Db } from './data/db';
@@ -17,7 +17,11 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideDriveLogErrorHandler(),
-    provideRouter(routes, withViewTransitions()),
+    provideRouter(
+      routes,
+      withViewTransitions(),
+      withInMemoryScrolling({ anchorScrolling: 'enabled' }),
+    ),
     provideAppInitializer(async () => {
       // inject() only works before the first await.
       const db = inject(Db);

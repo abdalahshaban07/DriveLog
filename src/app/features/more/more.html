@@ -11,20 +11,11 @@
   @for (section of sections(); track section.headingKey; let i = $index) {
     <section class="group" [attr.aria-labelledby]="'more-' + i">
       <h2 class="group__label" [id]="'more-' + i">
-        <span class="group__index">{{ sectionIndex(i) }}</span>
         {{ i18n.t(section.headingKey) }}
       </h2>
-      <div
-        class="panel"
-        [class.panel--feature]="section.layout === 'feature'"
-        [class.panel--duo]="section.layout === 'duo'"
-      >
+      <div class="panel" [class.panel--tiles]="section.layout === 'tiles'">
         @for (item of section.items; track item.labelKey) {
-          <a
-            class="line"
-            [class.line--feature]="section.layout === 'feature'"
-            [routerLink]="item.route"
-          >
+          <a class="line" [routerLink]="item.route">
             <span class="mark" [attr.data-tone]="item.tone">
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 @for (d of iconPaths(item.icon); track $index) {
@@ -34,11 +25,15 @@
             </span>
             <span class="line__text">
               <strong>{{ i18n.t(item.labelKey) }}</strong>
-              <span class="line__hint">{{ i18n.t(item.hintKey) }}</span>
+              @if (section.layout === 'list') {
+                <span class="line__hint">{{ i18n.t(item.hintKey) }}</span>
+              }
             </span>
-            <svg class="line__go" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M9 6l6 6-6 6" />
-            </svg>
+            @if (section.layout === 'list') {
+              <svg class="line__go" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M9 6l6 6-6 6" />
+              </svg>
+            }
           </a>
         }
       </div>

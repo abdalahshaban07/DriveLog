@@ -18,6 +18,14 @@
   padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
 }
 
+.frame.frame--wide {
+  max-inline-size: none;
+}
+
+.main.main--wide {
+  padding: 0;
+}
+
 .save-toast {
   position: fixed;
   z-index: 150;
@@ -117,7 +125,8 @@
 
 .nav__inner {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  /* "Maintenance" is the longest label, so its column gets the spare room. */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 3.25rem minmax(0, 1.4fr) minmax(0, 1fr);
   align-items: stretch;
   gap: 0;
   inline-size: 100%;
@@ -174,6 +183,38 @@
   line-height: 1.2;
 }
 
+/* Ink, not amber: amber marks the page you are on. */
+.nav__add {
+  place-self: center;
+  display: grid;
+  place-items: center;
+  inline-size: 48px;
+  block-size: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--text);
+  color: var(--bg);
+  box-shadow: var(--shadow-soft);
+  cursor: pointer;
+  transition: transform var(--motion-fast) var(--ease-out);
+}
+
+.nav .nav__add svg {
+  width: 24px;
+  height: 24px;
+  stroke-width: 2.2;
+}
+
+.nav__add:active {
+  transform: scale(0.94);
+}
+
+.nav__add:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
 .nav svg {
   flex-shrink: 0;
   width: 20px;
@@ -224,6 +265,14 @@
   background: var(--cta);
 }
 
+@media (max-width: 360px) {
+  .nav a {
+    letter-spacing: 0;
+    font-size: 0.65rem;
+    padding: 0;
+  }
+}
+
 @media (min-width: 768px) {
   .main {
     padding-inline: var(--space-5);
@@ -241,7 +290,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .nav a:active {
+  .nav a:active,
+  .nav__add:active {
     transform: none;
   }
 }

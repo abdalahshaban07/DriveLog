@@ -103,9 +103,9 @@ export interface ChatMessage {
   content: string;
 }
 
-/** Online assistant when settings.assistantEnabled !== false (default on). */
+/** Off until the user turns it on: nothing goes to the AI services before that. */
 export function isAssistantOnline(db: Db): boolean {
-  return db.settings().assistantEnabled !== false;
+  return db.settings().assistantOptIn === true;
 }
 
 function trimHistory(history: readonly ChatMessage[]): OpenAiChatMessage[] {
@@ -323,14 +323,19 @@ export async function fetchFreeCoachText(
   lang: 'en' | 'ar',
   system: string,
   user: string,
+  signal?: AbortSignal,
 ): Promise<string | null> {
   const text = user.trim();
   if (!system.trim() || !text) return null;
   if (!canRemoteAssistantCall() || !browserMayReachGateway()) return null;
-  const chain = await fetchFreeChain(lang, [
-    { role: 'system', content: system },
-    { role: 'user', content: text },
-  ]);
+  const chain = await fetchFreeChain(
+    lang,
+    [
+      { role: 'system', content: system },
+      { role: 'user', content: text },
+    ],
+    signal,
+  );
   return chain.text;
 }
 

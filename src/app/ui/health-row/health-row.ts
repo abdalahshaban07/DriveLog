@@ -143,11 +143,11 @@ import { I18n } from '../../i18n/i18n';
     }
     .health-row__chip[data-status='good'] {
       background: color-mix(in srgb, var(--ok) 16%, var(--surface));
-      color: var(--ok);
+      color: var(--ok-ink);
     }
     .health-row__chip[data-status='soon'] {
       background: color-mix(in srgb, var(--warn) 18%, var(--surface));
-      color: var(--warn);
+      color: var(--warn-ink);
     }
     .health-row__chip[data-status='due'],
     .health-row__chip[data-status='overdue'],

@@ -20,7 +20,7 @@ function hourCount(): number {
 
 function mockDb(online = true, car: boolean = true): Db {
   return {
-    settings: () => ({ assistantEnabled: online, currency: 'EGP' }),
+    settings: () => ({ assistantOptIn: online, currency: 'EGP' }),
     car: () =>
       car
         ? {
@@ -587,6 +587,14 @@ describe('fetchFreeCoachText', () => {
   it('drops a non-Arabic reply', async () => {
     vi.stubGlobal('fetch', async () => okChat('Check the cabin filter and the battery today.'));
     await expect(fetchFreeCoachText('ar', 'coach', 'مستعجل\n- فلتر')).resolves.toBeNull();
+  });
+
+  it('sends nothing once the page that asked is gone', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(okChat('فلتر التكييف مستحق.'));
+    vi.stubGlobal('fetch', fetchMock);
+    const gone = AbortSignal.abort();
+    await expect(fetchFreeCoachText('ar', 'coach', 'مستعجل\n- فلتر', gone)).resolves.toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
 

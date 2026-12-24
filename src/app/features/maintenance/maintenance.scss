@@ -46,7 +46,7 @@
 }
 
 .maint-due--soon .maint-due__state {
-  color: var(--fuel);
+  color: var(--fuel-ink, var(--fuel));
 }
 
 .maint-holiday {
@@ -94,7 +94,10 @@
 
 .maint-form__link,
 .maint-see-all {
-  color: var(--fuel);
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--fuel-ink, var(--fuel));
   font-weight: 700;
   font-size: 0.9rem;
   text-decoration: none;
@@ -281,7 +284,7 @@
 }
 
 .maint-form__new {
-  color: var(--fuel);
+  color: var(--fuel-ink, var(--fuel));
   border: 1px solid var(--hairline);
   background: var(--surface);
   justify-self: start;
@@ -298,7 +301,7 @@
   border: 1px solid var(--hairline);
   border-radius: var(--radius);
   background: var(--surface);
-  color: var(--fuel);
+  color: var(--fuel-ink, var(--fuel));
   font: inherit;
   font-size: 0.8rem;
   font-weight: 700;
@@ -332,5 +335,5 @@
 }
 .revision-entry button {
   min-height: 44px;
-  color: var(--fuel);
+  color: var(--fuel-ink, var(--fuel));
 }

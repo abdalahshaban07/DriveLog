@@ -13,9 +13,9 @@ type FeatureGroup = {
 
 /**
  * SSOT for /settings/features — keep in sync with shipped surfaces
- * (routes, history PDF export, zero-key Smart Advisor). Health/budget are
- * local math — not cloud LLM / not BYOK. Assistant uses free public
- * gateways with Settings toggle + local fallback — no API key.
+ * (routes, history PDF export, assistant). Health/budget are local math.
+ * The assistant answers on device; free public AI gateways are opt-in and
+ * need no API key.
  */
 export const FEATURE_CATALOG: readonly FeatureGroup[] = [
   {

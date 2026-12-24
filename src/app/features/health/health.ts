@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   computed,
   inject,
   signal,
@@ -42,7 +43,10 @@ export class HealthPage {
   readonly insight = signal('');
   readonly insightBusy = signal(false);
   readonly insightSource = signal<'local' | 'ai'>('local');
+  readonly insightFailed = signal(false);
   private insightToken = 0;
+  private insightCall: AbortController | null = null;
+  private readonly stopOnLeave = inject(DestroyRef).onDestroy(() => this.insightCall?.abort());
 
   readonly online = computed(() => isAssistantOnline(this.db));
 
@@ -177,7 +181,7 @@ export class HealthPage {
   });
 
   constructor() {
-    void this.loadInsight(false);
+    this.restoreInsight();
   }
 
   toggleFocus(key: HealthSectionKey): void {
@@ -209,8 +213,21 @@ export class HealthPage {
     return this.i18n.t('health.insight.noRemain');
   }
 
-  async loadInsight(force = true): Promise<void> {
+  /** Opening the page shows today's saved answer or the local summary. It never calls out. */
+  private restoreInsight(): void {
+    const settings = this.db.settings();
+    if (!this.online() || settings.healthInsightDay !== insightCacheDay()) return;
+    const cached = usableCoachText(settings.healthInsightText ?? '', this.i18n.language());
+    if (!cached) return;
+    this.insight.set(cached);
+    this.insightSource.set('ai');
+  }
+
+  /** The button: the only thing here that sends part status to the online coach. */
+  async loadInsight(): Promise<void> {
     const token = ++this.insightToken;
+    this.insightCall?.abort();
+    this.insightFailed.set(false);
     if (!this.online()) {
       this.insight.set('');
       this.insightSource.set('local');
@@ -218,45 +235,43 @@ export class HealthPage {
       return;
     }
 
-    const today = todayDateOnly();
-    const cacheDay = `${today}:v2`;
-    const settings = this.db.settings();
     const lang = this.i18n.language();
-    const cached =
-      !force && settings.healthInsightDay === cacheDay
-        ? usableCoachText(settings.healthInsightText ?? '', lang)
-        : null;
-    if (cached) {
-      this.insight.set(cached);
-      this.insightSource.set('ai');
+    const pack = this.insightPack();
+    if (pack.kind === 'empty') {
+      this.insight.set('');
+      this.insightSource.set('local');
       return;
     }
 
-    const pack = this.insightPack();
-    // Keep the local summary on screen while the coach answers. A miss is not stored.
-    this.insight.set('');
-    this.insightSource.set('local');
-    if (pack.kind === 'empty') return;
-
+    // Whatever is on screen stays until a new answer arrives. A miss is not stored.
+    const call = new AbortController();
+    this.insightCall = call;
     this.insightBusy.set(true);
     try {
       const user = `${this.i18n.t('health.insight.prompt')}\n\n${pack.facts}`;
-      const raw = await fetchFreeCoachText(lang, this.i18n.t('health.insight.system'), user);
+      const raw = await fetchFreeCoachText(lang, this.i18n.t('health.insight.system'), user, call.signal);
       if (token !== this.insightToken) return;
       const remote = raw ? usableCoachText(raw, lang) : null;
-      if (!remote) return;
+      if (!remote) {
+        this.insightFailed.set(true);
+        return;
+      }
       this.insight.set(remote);
       this.insightSource.set('ai');
       await this.db.updateSettings({
         healthInsightText: remote,
-        healthInsightDay: cacheDay,
+        healthInsightDay: insightCacheDay(),
       });
     } catch {
-      // The local summary is already on screen. A miss is not stored.
+      if (token === this.insightToken) this.insightFailed.set(true);
     } finally {
       if (token === this.insightToken) this.insightBusy.set(false);
     }
   }
+}
+
+function insightCacheDay(): string {
+  return `${todayDateOnly()}:v2`;
 }
 
 function healthStatusKey(status: HealthItem['status']): MsgKey {

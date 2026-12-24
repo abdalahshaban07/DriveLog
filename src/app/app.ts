@@ -1,16 +1,13 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  DestroyRef,
-  inject,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { NavigationEnd, Router } from '@angular/router';
+import { filter, take } from 'rxjs';
 import { APP_VERSION } from './core/config';
-import { I18n } from './i18n/i18n';
 import { Shell } from './layout/shell';
 
 export const SPLASH_SESSION_KEY = 'drivelog-splash';
-const SPLASH_MS = 1200;
+/** Long enough to see the tank fill, counted from when the page opened. */
+const SPLASH_MS = 900;
+const SPLASH_FADE_MS = 250;
 
 export function shouldShowSplash(
   storage: Pick<Storage, 'getItem'> | null,
@@ -42,24 +39,29 @@ export function markSplashSeen(storage: Pick<Storage, 'setItem'> | null): void {
   styleUrl: './app.scss',
 })
 export class App {
-  readonly i18n = inject(I18n);
   readonly version = APP_VERSION;
-  readonly splashVisible = signal(false);
 
   constructor() {
-    const destroyRef = inject(DestroyRef);
     const reduced =
       typeof matchMedia !== 'undefined' &&
       matchMedia('(prefers-reduced-motion: reduce)').matches;
     const storage = typeof sessionStorage === 'undefined' ? null : sessionStorage;
-    if (!shouldShowSplash(storage, reduced)) {
-      return;
-    }
-    this.splashVisible.set(true);
-    const timer = setTimeout(() => {
-      this.splashVisible.set(false);
-      markSplashSeen(storage);
-    }, SPLASH_MS);
-    destroyRef.onDestroy(() => clearTimeout(timer));
+    const hold = shouldShowSplash(storage, reduced) ? SPLASH_MS : 0;
+    // The splash is in index.html, so it covers the page until the first screen is there.
+    inject(Router)
+      .events.pipe(
+        filter((e) => e instanceof NavigationEnd),
+        take(1),
+      )
+      .subscribe(() => {
+        markSplashSeen(storage);
+        setTimeout(hideSplash, Math.max(0, hold - performance.now()));
+      });
   }
+}
+
+function hideSplash(): void {
+  const splash = document.getElementById('splash');
+  splash?.classList.add('done');
+  setTimeout(() => splash?.remove(), SPLASH_FADE_MS);
 }

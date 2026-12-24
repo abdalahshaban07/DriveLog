@@ -1,0 +1,32 @@
+<dialog #dialog class="add-sheet" aria-labelledby="add-sheet-title" (click)="onBackdrop($event)">
+  <div class="add-sheet__panel">
+    <header class="add-sheet__head">
+      <h2 class="add-sheet__title" id="add-sheet-title">{{ i18n.t('add.title') }}</h2>
+      <button
+        type="button"
+        class="add-sheet__close"
+        [attr.aria-label]="i18n.t('common.cancel')"
+        (click)="close()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17" /></svg>
+      </button>
+    </header>
+    <div class="add-sheet__grid">
+      @for (item of items; track item.path) {
+        <button
+          type="button"
+          class="add-tile"
+          [class.add-tile--lead]="item.lead"
+          (click)="go(item)"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            @for (d of item.icon; track d) {
+              <path [attr.d]="d" />
+            }
+          </svg>
+          {{ i18n.t(item.labelKey) }}
+        </button>
+      }
+    </div>
+  </div>
+</dialog>

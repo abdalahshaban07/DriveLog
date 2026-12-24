@@ -8,7 +8,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Db } from '../../data/db';
 import { todayDateOnly } from '../../domain/dues';
 import {
@@ -59,7 +59,8 @@ export class DocumentVaultPage {
   readonly editId = signal<string | null>(null);
   readonly pendingDelete = signal<string | null>(null);
   readonly saving = signal(false);
-  readonly composerOpen = signal(false);
+  /** `?add=1` comes from the Add sheet: go straight to the form. */
+  readonly composerOpen = signal(inject(ActivatedRoute).snapshot.queryParamMap.has('add'));
   readonly kind = signal<VehicleDocKind>('license');
   readonly label = signal('');
   readonly expiryDate = signal(todayDateOnly());

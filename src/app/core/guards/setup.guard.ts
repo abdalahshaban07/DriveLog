@@ -2,7 +2,7 @@ import { CanActivateFn, Router } from '@angular/router';
 import { inject } from '@angular/core';
 import { Db } from '../../data/db';
 
-/** Redirects to /setup when no car exists. Phase 1: works once Db is ready. */
+/** Redirects to /welcome when no car exists. Phase 1: works once Db is ready. */
 export const setupGuard: CanActivateFn = () => {
   const db = inject(Db);
   const router = inject(Router);
@@ -10,7 +10,7 @@ export const setupGuard: CanActivateFn = () => {
     return true;
   }
   if (!db.car()) {
-    return router.createUrlTree(['/setup']);
+    return router.createUrlTree(['/welcome']);
   }
   return true;
 };

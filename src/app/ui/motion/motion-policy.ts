@@ -3,7 +3,6 @@ import { Injectable } from '@angular/core';
 export type AnimeSurface =
   | 'barChart'
   | 'lineChart'
-  | 'donutChart'
   | 'ledger'
   | 'receipt'
   | 'stackBar'

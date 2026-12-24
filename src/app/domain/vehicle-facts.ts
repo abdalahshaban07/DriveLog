@@ -144,7 +144,10 @@ export function homeHealthSummary(db: Db) {
   }
   return {
     attention: attentionCount(facts.healthItems),
-    top: facts.healthItems.filter((i) => i.status !== 'good').slice(0, 3),
+    // 'unknown' means nothing is logged for the part, not that it needs attention.
+    top: facts.healthItems
+      .filter((i) => i.status !== 'good' && i.status !== 'unknown')
+      .slice(0, 3),
     facts,
   };
 }

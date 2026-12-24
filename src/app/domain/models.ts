@@ -357,10 +357,9 @@ export interface Settings {
   /** ISO timestamp of first maintenance with dueDate or dueKm. */
   firstDueAt?: string;
   customMaintenanceTypes?: string[];
-  /**
-   * Use online (keyless) AI assistant. Default on when undefined.
-   * Off forces local coach only.
-   */
+  /** The user turned the online AI assistant on. Anything else means on-device answers only. */
+  assistantOptIn?: boolean;
+  /** @deprecated Was on by default, so a stored `true` is not consent. Discarded on load. */
   assistantEnabled?: boolean;
   /** @deprecated Unused — zero-key gateways; discarded on import. */
   assistantApiKey?: string;

@@ -26,7 +26,11 @@
       <div class="health__hero-copy">
         <p class="health__lead">
           @if (attentionCount() > 0) {
-            {{ i18n.t('health.attentionCount', { count: attentionCount() }) }}
+            {{
+              i18n.t(attentionCount() === 1 ? 'health.attentionOne' : 'health.attentionCount', {
+                count: attentionCount(),
+              })
+            }}
           } @else {
             {{ i18n.t('health.summary.ok') }}
           }
@@ -87,6 +91,7 @@
             ? i18n.t('health.insight.sourceRemote')
             : i18n.t('health.insight.onDevice')
         }}
+        <span role="status">{{ insightFailed() ? i18n.t('health.insight.failed') : '' }}</span>
       </p>
       @if (online()) {
         <button
@@ -94,7 +99,7 @@
           class="health__insight-refresh"
           [disabled]="insightBusy()"
           [attr.aria-busy]="insightBusy()"
-          (click)="loadInsight(true)"
+          (click)="loadInsight()"
         >
           {{ i18n.t('health.insight.refresh') }}
         </button>

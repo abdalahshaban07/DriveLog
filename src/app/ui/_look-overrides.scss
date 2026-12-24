@@ -31,10 +31,6 @@ html[data-theme='contrast'] :focus-visible, html[data-theme='contrast'] .input:f
   outline-width: 3px;
 }
 
-html[data-look='neo'] .section-tabs__link--on {
-  color: var(--cta-text);
-}
-
 html[data-look='neo'] .pill,
 html[data-look='neo'] .chip {
   border-radius: var(--radius);

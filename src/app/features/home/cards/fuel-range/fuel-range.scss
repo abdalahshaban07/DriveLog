@@ -89,7 +89,7 @@
 }
 
 .fuel-range--low .fuel-range__days {
-  color: var(--warn);
+  color: var(--warn-ink);
 }
 
 .fuel-range__gauge-row {
@@ -176,7 +176,7 @@
 }
 
 .fuel-range__nudge-copy strong {
-  color: var(--warn);
+  color: var(--warn-ink);
   font-size: 0.95rem;
 }
 

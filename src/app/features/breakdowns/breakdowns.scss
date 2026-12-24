@@ -18,13 +18,6 @@
   align-items: center;
 }
 
-.dock {
-  position: fixed;
-  z-index: 90;
-  inset-inline: max(var(--space-4), calc((100% - var(--shell)) / 2 + var(--space-4)));
-  bottom: var(--dock-offset, calc(var(--nav-height) + var(--space-2)));
-}
-
 .section-title {
   margin: 0;
   font-size: 1rem;
@@ -64,7 +57,7 @@
   min-height: var(--tap);
   border: 0;
   background: transparent;
-  color: var(--cta);
+  color: var(--fuel-ink, var(--cta));
   font-weight: 600;
   cursor: pointer;
 }

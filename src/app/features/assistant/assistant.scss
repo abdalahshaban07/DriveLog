@@ -23,13 +23,13 @@
 }
 
 .assistant__status a {
-  color: var(--cta);
+  color: var(--fuel-ink, var(--cta));
   margin-inline-start: var(--space-2);
 }
 
 .ask,
 .answer {
-  background: var(--paper);
+  background: var(--fill-paper);
   border-radius: 18px;
   box-shadow: var(--shadow-soft);
 }
@@ -74,6 +74,31 @@
   cursor: pointer;
 }
 
+.ask-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+}
+
+.ask-icon svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ask-icon__up {
+  transform: rotate(180deg);
+}
+
+.ask-icon--send {
+  background: var(--fuel);
+  color: var(--cta-text);
+}
+
 .ask-pills {
   display: flex;
   gap: var(--space-2);
@@ -94,7 +119,7 @@
 }
 
 .ask-pill.on {
-  background: color-mix(in srgb, var(--fuel) 22%, var(--paper));
+  background: color-mix(in srgb, var(--fuel) 22%, var(--fill-paper));
   color: var(--text);
   box-shadow: inset 0 0 0 1.5px var(--fuel);
 }
@@ -155,22 +180,22 @@
   border-radius: 999px;
   background: var(--well);
   font-size: 0.9rem;
-  color: var(--cta);
+  color: var(--fuel-ink, var(--cta));
   font-weight: 600;
 }
 
 .ask-hit.on {
-  background: color-mix(in srgb, var(--fuel) 16%, var(--paper));
+  background: color-mix(in srgb, var(--fuel) 16%, var(--fill-paper));
   font-weight: 700;
 }
 
 .ask-mark {
-  color: var(--fuel);
+  color: var(--fuel-ink, var(--fuel));
   font-weight: 700;
 }
 
 .ask-send {
-  color: var(--muted);
+  color: var(--fuel-ink, var(--text));
   font-weight: 700;
 }
 

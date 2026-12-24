@@ -133,7 +133,7 @@
   block-size: 2.25rem;
   border-radius: calc(var(--radius) - 6px);
   background: var(--fill-well);
-  color: var(--cta);
+  color: var(--fuel-ink, var(--cta));
 }
 
 .note__mark svg {

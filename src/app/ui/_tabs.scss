@@ -46,7 +46,7 @@
 }
 
 .section-tabs__link--on {
-  color: var(--text);
+  color: var(--tab-btn-on-text, var(--text));
   font-weight: 700;
   background: var(--tab-btn-on-bg, transparent);
   box-shadow: var(--tab-btn-on-shadow, var(--tab-btn-shadow, none));

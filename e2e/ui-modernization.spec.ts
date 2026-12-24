@@ -77,6 +77,26 @@ test.describe('UI modernization smoke', () => {
     await expect(page.getByRole('link', { name: /help|مساعدة/i }).first()).toBeVisible();
   });
 
+  test('Add button reaches every log form in two taps', async ({ page }) => {
+    await openApp(page);
+    await page.goto('/more');
+    await dismissWhatsNewIfOpen(page);
+    const add = page.locator('.nav__add');
+    const sheet = page.locator('dialog.add-sheet');
+    const paths = ['/fill-up', '/maintenance', '/other-expenses', '/breakdowns', '/vault'];
+    for (const [i, path] of paths.entries()) {
+      await add.click();
+      await sheet.locator('.add-tile').nth(i).click();
+      await expect(page).toHaveURL((url) => url.pathname === path);
+      await expect(sheet).toBeHidden();
+    }
+    await expect(page.locator('app-document-vault app-date-field')).toBeVisible();
+    await add.click();
+    await page.keyboard.press('Escape');
+    await expect(sheet).toBeHidden();
+    await expect(add).toBeFocused();
+  });
+
   test('first-run sample car action is available on setup', async ({ page }) => {
     await page.goto('/setup');
     await dismissWhatsNewIfOpen(page);
