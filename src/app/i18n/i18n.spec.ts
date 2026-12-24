@@ -106,8 +106,8 @@ describe('I18n.formatUnit', () => {
     });
     const i18n = TestBed.inject(I18n);
     await i18n.setLanguage('en');
-    expect(i18n.t('assistant.local.economy', { l100: 9.2 })).toBe(
-      'Your latest full-tank segment is 9.2 L/100 km.',
+    expect(i18n.t('advisor.answer.fuelEconomy', { l100: 9.2 })).toBe(
+      'Your recent fill-ups average 9.2 L/100 km.',
     );
   });
 

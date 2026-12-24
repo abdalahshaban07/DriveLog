@@ -23,7 +23,6 @@ const fill = {
   odometer: 50000,
   liters: 40,
   cost: 500,
-  tankFull: true,
   fuelGrade: 'gasoline92',
   createdAt: '2026-12-01T00:00:00.000Z',
   updatedAt: '2026-12-01T00:00:00.000Z',

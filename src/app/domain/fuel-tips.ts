@@ -4,7 +4,6 @@ import type { Db } from '../data/db';
 import type { MsgKey } from '../i18n/en';
 
 export const FUEL_TIP_KEYS = [
-  'fuel.tip.fullTank',
   'fuel.tip.tirePressure',
   'fuel.tip.noIdle',
   'fuel.tip.compareGrades',
@@ -42,7 +41,7 @@ function contextualFuelTipKey(db: Db): MsgKey {
     return 'fuel.tip.betterThanUsual';
   }
   const fuel = fuelDashboardMetrics(db.fillUps());
-  if (fuel.lastL100 != null && fuel.lastL100 > 10) {
+  if (fuel.recentL100 != null && fuel.recentL100 > 10) {
     return 'fuel.tip.highConsumption';
   }
   if (db.fillUps().length < 2) {

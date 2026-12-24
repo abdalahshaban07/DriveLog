@@ -1,7 +1,7 @@
 import {
   computeEconomySegments,
   computePerFillSegments,
-  TANK_ECONOMY_FLAT_PCT,
+  economyVsUsual,
 } from './economy';
 import type { EconomySegment, FillUp } from './models';
 
@@ -125,32 +125,21 @@ function spend(recent: readonly FillUp[]): FuelGlimpse | null {
   };
 }
 
-function consumption(
-  fills: readonly FillUp[],
-  recent: readonly FillUp[],
-): FuelGlimpse | null {
-  const ids = new Set(recent.map((fill) => fill.id));
-  const segments = segmentsFor(fills);
-  const prior = segments.filter((segment) => !ids.has(segment.endId));
-  if (prior.length < 2) {
+function consumption(fills: readonly FillUp[]): FuelGlimpse | null {
+  const vs = economyVsUsual(segmentsFor(fills));
+  if (!vs || vs.direction === 'flat') {
     return null;
   }
-  const recentSegments = segments.filter((segment) => ids.has(segment.endId));
-  const usual = weightedL100(prior);
-  const now = weightedL100(recentSegments);
-  if (usual == null || now == null || usual <= 0) {
-    return null;
-  }
-  const delta = now - usual;
+  const delta = vs.currentL100 - vs.baselineL100;
   const shown = Math.round(Math.abs(delta) * 10) / 10;
-  if (shown < USE_DELTA || (Math.abs(delta) / usual) * 100 < TANK_ECONOMY_FLAT_PCT) {
+  if (shown < USE_DELTA) {
     return null;
   }
   return {
     kind: 'consumption',
     direction: delta > 0 ? 'higher' : 'lower',
     deltaL100: shown,
-    count: recent.length,
+    count: vs.count,
   };
 }
 
@@ -201,5 +190,5 @@ export function fuelGlimpse(fills: readonly FillUp[]): FuelGlimpse | null {
     return null;
   }
   const recent = [...fills].sort(byRecent).slice(0, FUEL_GLIMPSE_COUNT);
-  return rhythm(fills) ?? spend(recent) ?? consumption(fills, recent) ?? price(recent) ?? steady(fills, recent);
+  return rhythm(fills) ?? spend(recent) ?? consumption(fills) ?? price(recent) ?? steady(fills, recent);
 }

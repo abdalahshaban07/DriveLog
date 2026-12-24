@@ -17,7 +17,7 @@ const oil = (id: string, cost?: number): Maintenance => ({
   cost,
 });
 const fills: FillUp[] = [
-  { ...base, id: 'f1', odometer: 10000, liters: 20, cost: 400, tankFull: true },
+  { ...base, id: 'f1', odometer: 10000, liters: 20, cost: 400 },
 ];
 const breaks: Breakdown[] = [
   { ...base, id: 'b1', symptom: 'test', category: 'other', repairCost: 50, odometer: 10000 },

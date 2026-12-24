@@ -17,7 +17,6 @@ describe('FillUpPage', () => {
       odometer: number;
       liters: number;
       cost: number;
-      tankFull: boolean;
       date: string;
       createdAt: string;
       updatedAt: string;
@@ -41,7 +40,6 @@ describe('FillUpPage', () => {
         odometer: 10100,
         liters: 40,
         cost: 500,
-        tankFull: false,
         date: '2026-09-11',
         createdAt: '2026-09-11T00:00:00.000Z',
         updatedAt: '2026-09-11T00:00:00.000Z',
@@ -154,7 +152,6 @@ describe('FillUpPage', () => {
                 odometer: 9000,
                 liters: 42,
                 cost: 60,
-                tankFull: true,
                 date: '2026-01-15',
                 createdAt: '2026-01-15T00:00:00.000Z',
                 updatedAt: '2026-01-15T00:00:00.000Z',
@@ -229,7 +226,6 @@ describe('FillUpPage', () => {
         odometer: 10050,
         liters: 30,
         cost: 400,
-        tankFull: false,
         date: '2026-09-01',
         createdAt: '2026-09-01T00:00:00.000Z',
         updatedAt: '2026-09-01T00:00:00.000Z',
@@ -279,7 +275,6 @@ describe('FillUpPage', () => {
         odometer: 10050,
         liters: 30,
         cost: 400,
-        tankFull: false,
         date: '2026-09-01',
         createdAt: '2026-09-01T00:00:00.000Z',
         updatedAt: '2026-09-01T00:00:00.000Z',
@@ -344,6 +339,32 @@ describe('FillUpPage', () => {
     fixture.detectChanges();
     expect(page.chargeOdo()).toBe('10500');
     expect(page.distanceKm()).toBe('');
+  });
+
+  it('shows the average a small top-up leaves, not the top-up alone', () => {
+    fillUps.set(
+      [1, 2, 3, 4, 5].map((n) => ({
+        id: `f-${n}`,
+        odometer: 10000 + n * 250,
+        distanceKm: 250,
+        liters: 35,
+        cost: 700,
+        date: `2026-09-0${n}`,
+        createdAt: `2026-09-0${n}T00:00:00.000Z`,
+        updatedAt: `2026-09-0${n}T00:00:00.000Z`,
+      })),
+    );
+    const fixture = TestBed.createComponent(FillUpPage);
+    const page = fixture.componentInstance;
+    fixture.detectChanges();
+    expect(page.liveEconomy()).toBeNull();
+    page.distanceKm.set('250');
+    page.liters.set('10');
+    // (4 × 35 + 10) L over 1250 km. The top-up alone would read 4.
+    expect(page.liveEconomy()).toBeCloseTo(12, 6);
+    // Editing a fill swaps its own numbers in, up to where it sits in the log.
+    page.editId.set('f-2');
+    expect(page.liveEconomy()).toBeCloseTo(9, 6);
   });
 
   it('fills liters, distance, and grade from a confirmed voice utterance', () => {

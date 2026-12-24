@@ -58,7 +58,7 @@ export type CoachLogs = {
   periodTotal: number;
   maintenanceCount: number;
   breakdownCount: number;
-  lastL100: number | null;
+  recentL100: number | null;
   /** Active car nickname — personalizes human answers. */
   carName?: string;
   /** Period split. Absent → the total-only sentence. */
@@ -71,7 +71,7 @@ export type CoachLogs = {
   allBreakdown?: number;
   allOther?: number;
   allTotal?: number;
-  prevL100?: number | null;
+  usualL100?: number | null;
   lastBreakdown?: { title: string; date: string } | null;
   /** Newest first. */
   services?: readonly CoachServiceHit[];
@@ -414,9 +414,9 @@ export function askLocal(
         spend: Math.round(logs.periodTotal),
         currency: logs.currency,
         l100:
-          logs.lastL100 == null
+          logs.recentL100 == null
             ? t('assistant.card.notRecorded')
-            : `${round1(logs.lastL100)} ${t('common.l100')}`,
+            : `${round1(logs.recentL100)} ${t('common.l100')}`,
         due: due
           ? `${partLabel(due, t)} ${t(statusKey(due.status))}`
           : t('advisor.answer.summaryNoDue'),
@@ -436,16 +436,16 @@ export function askLocal(
           pct: Math.round(facts.fuelRisePct),
         });
       }
-      if (logs.lastL100 != null && logs.prevL100 != null) {
+      if (logs.recentL100 != null && logs.usualL100 != null) {
         return answer('advisor.answer.fuelTitle', 'advisor.answer.fuelDelta', {
-          l100: round1(logs.lastL100),
-          prev: round1(logs.prevL100),
-          delta: round1(logs.lastL100 - logs.prevL100),
+          l100: round1(logs.recentL100),
+          prev: round1(logs.usualL100),
+          delta: round1(logs.recentL100 - logs.usualL100),
         });
       }
-      if (logs.lastL100 != null) {
+      if (logs.recentL100 != null) {
         return answer('advisor.answer.fuelTitle', 'advisor.answer.fuelEconomy', {
-          l100: logs.lastL100,
+          l100: logs.recentL100,
         });
       }
       return answer('advisor.answer.fuelTitle', 'advisor.answer.fuelUnknown');

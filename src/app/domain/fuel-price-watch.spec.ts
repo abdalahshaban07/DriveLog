@@ -47,7 +47,6 @@ function fill(over: Partial<FillUp> = {}): FillUp {
     odometer: 1000,
     liters: 40,
     cost: 480,
-    tankFull: true,
     fuelGrade: 'gasoline92',
     date: '2026-10-01',
     createdAt: '2026-10-01T00:00:00.000Z',

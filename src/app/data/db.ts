@@ -877,7 +877,6 @@ export class Db {
       cost: input.cost,
       fuelGrade: input.fuelGrade,
       unitPrice: input.unitPrice,
-      tankFull: input.tankFull,
       note: input.note?.trim() || undefined,
       placeLabel: input.placeLabel?.trim() || undefined,
       date: input.date,

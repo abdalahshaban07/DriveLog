@@ -12,7 +12,7 @@ import {
 } from '../../domain/fill-up-cost';
 import { countryFromCurrency } from '../../domain/country';
 import { todayDateOnly } from '../../domain/dues';
-import { latestEconomy } from '../../domain/economy';
+import { computeEconomySegments, recentEconomy } from '../../domain/economy';
 import {
   TANK_FALLBACK,
   baseOdometerForDistance,
@@ -95,7 +95,6 @@ export class FillUpPage {
   readonly distanceKm = signal('');
   readonly liters = signal('');
   /** Did this fill leave the tank full? The range estimate anchors on the last full fill. */
-  readonly tankFull = signal(true);
   readonly fuelGrade = signal<FuelGrade | null>(null);
   readonly date = signal(todayDateOnly());
   readonly placeLabel = signal('');
@@ -146,13 +145,15 @@ export class FillUpPage {
     if (!last) {
       return null;
     }
-    const eco = latestEconomy(fills.filter((f) => !f.carId || f.carId === car.id));
+    const eco = recentEconomy(
+      computeEconomySegments(fills.filter((f) => !f.carId || f.carId === car.id)),
+    );
     const currency = last.currency ?? this.db.settings().currency;
     return {
       date: this.i18n.formatDate(last.date, { day: 'numeric', month: 'short' }),
       liters: this.i18n.formatUnit(last.liters, 'common.liters', 1),
       cost: this.i18n.formatMoney(last.cost, currency),
-      economy: eco ? this.i18n.formatUnit(eco.litersPer100Km, 'common.lPer100', 1) : null,
+      economy: eco ? this.i18n.formatUnit(eco.l100, 'common.lPer100', 1) : null,
       place: last.placeLabel?.trim() || null,
     };
   });
@@ -203,13 +204,28 @@ export class FillUpPage {
   readonly litersNum = computed(() => Number(this.liters()) || 0);
   readonly distanceNum = computed(() => Number(this.distanceKm()) || 0);
 
+  /** The recent average as it will stand once this fill is saved. */
   readonly liveEconomy = computed(() => {
     const d = this.distanceNum();
     const l = this.litersNum();
     if (d <= 0 || l <= 0) {
       return null;
     }
-    return (l / d) * 100;
+    const carId = this.db.car()?.id;
+    const segments = computeEconomySegments(
+      this.db.fillUps().filter((f) => !f.carId || f.carId === carId),
+    );
+    const id = this.editId() ?? '';
+    const at = segments.findIndex((s) => s.endId === id);
+    const typed = {
+      startId: '',
+      endId: id,
+      distanceKm: d,
+      litersPer100Km: (l / d) * 100,
+      costPerKm: 0,
+      totalCost: 0,
+    };
+    return recentEconomy([...(at < 0 ? segments : segments.slice(0, at)), typed])!.l100;
   });
 
   readonly computedCost = computed(() => {
@@ -526,7 +542,6 @@ export class FillUpPage {
     this.distanceKm.set(String(Math.max(0, existing.odometer - base)));
     this.legacyDistanceEdit.set(false);
     this.liters.set(String(existing.liters));
-    this.tankFull.set(existing.tankFull !== false);
     this.fuelGrade.set(existing.fuelGrade ?? 'custom');
     if (existing.unitPrice != null && existing.unitPrice > 0) {
       this.manualUnitPrice.set(String(existing.unitPrice));
@@ -730,7 +745,6 @@ export class FillUpPage {
         cost,
         unitPrice: unit,
         fuelGrade: grade,
-        tankFull: this.tankFull(),
         distanceKm: persistDistance ? distance : undefined,
         date,
         placeLabel: station,
@@ -815,13 +829,8 @@ export class FillUpPage {
     this.nextDueBanner.set(false);
   }
 
-  onTankFull(event: Event): void {
-    this.tankFull.set((event.target as HTMLInputElement | null)?.checked !== false);
-  }
-
   private resetFormAfterFirstSave(): void {
     this.distanceKm.set('');
-    this.tankFull.set(true);
     this.liters.set('');
     this.date.set(todayDateOnly());
     this.placeLabel.set('');

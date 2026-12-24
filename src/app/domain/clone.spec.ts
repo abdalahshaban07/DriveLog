@@ -39,7 +39,6 @@ describe('expense-period', () => {
         odometer: 1,
         liters: 40,
         cost: 100,
-        tankFull: true,
         date: '2026-02-01',
         createdAt: 'a',
         updatedAt: 'a',
@@ -75,7 +74,6 @@ describe('expense-period', () => {
         odometer: 1,
         liters: 40,
         cost: 100,
-        tankFull: true,
         date: '2026-06-10',
         createdAt: 'a',
         updatedAt: 'a',
@@ -86,7 +84,6 @@ describe('expense-period', () => {
         odometer: 2,
         liters: 40,
         cost: 50,
-        tankFull: true,
         date: '2026-05-01',
         createdAt: 'a',
         updatedAt: 'a',
@@ -147,7 +144,6 @@ describe('expense-ledger', () => {
           odometer: 1,
           liters: 10,
           cost: 80,
-          tankFull: true,
           date: '2026-06-02',
           placeLabel: 'Station',
           createdAt: '2026-06-02T10:00:00.000Z',
@@ -189,14 +185,13 @@ describe('milestones', () => {
 });
 
 describe('fuel-dashboard', () => {
-  it('computes last-segment metrics from full-to-full fills', () => {
+  it('computes last-segment metrics from two fills', () => {
     const fills: FillUp[] = [
       {
         id: 'a',
         odometer: 10000,
         liters: 50,
         cost: 70,
-        tankFull: true,
         date: '2026-01-01',
         createdAt: 'a',
         updatedAt: 'a',
@@ -206,16 +201,15 @@ describe('fuel-dashboard', () => {
         odometer: 10500,
         liters: 45,
         cost: 65,
-        tankFull: true,
         date: '2026-01-10',
         createdAt: 'b',
         updatedAt: 'b',
       },
     ];
     const m = fuelDashboardMetrics(fills);
-    expect(m.lastL100).toBe(9);
+    expect(m.recentL100).toBe(9);
     expect(m.costPerKm).toBeCloseTo(0.13, 2);
-    expect(m.lastKmPerL).toBeCloseTo(100 / 9, 5);
+    expect(m.recentKmPerL).toBeCloseTo(100 / 9, 5);
   });
 
   it('builds a month ledger and a real average from per-fill distance', () => {
@@ -227,7 +221,6 @@ describe('fuel-dashboard', () => {
         distanceKm: 400,
         liters: 40,
         cost: 800,
-        tankFull: true,
         fuelGrade: 'gasoline92',
         date: '2026-09-02',
         createdAt: 'a',
@@ -239,7 +232,6 @@ describe('fuel-dashboard', () => {
         distanceKm: 500,
         liters: 40,
         cost: 900,
-        tankFull: true,
         fuelGrade: 'gasoline95',
         date: '2026-10-02',
         createdAt: 'b',
@@ -253,10 +245,10 @@ describe('fuel-dashboard', () => {
     expect(board.monthCount).toBe(1);
     expect(board.previousSpend).toBe(800);
     expect(board.deltaPct).toBeCloseTo(12.5, 5);
-    expect(board.lastL100).toBe(8);
+    expect(board.recentL100).toBeCloseTo((80 / 900) * 100, 5);
     expect(board.overallL100).toBeCloseTo((80 / 900) * 100, 5);
-    expect(board.series).toEqual([10, 8]);
-    expect(board.l100ByFillId.get('b')).toBe(8);
+    expect(board.series).toEqual([10, board.recentL100]);
+    expect(board.l100ByFillId.get('b')).toBe(board.recentL100);
     expect(fuelBoard(fills, 'gasoline95', now).monthCount).toBe(1);
     expect(fuelBoard(fills, 'gasoline92', now).monthSpend).toBe(0);
 
@@ -267,6 +259,9 @@ describe('fuel-dashboard', () => {
     expect(flat!.y).toBeGreaterThan(rising!.y);
     expect(flat!.referenceY).toBeNull();
     expect(sparklineGeometry([8])).toBeNull();
+    // 13.9 against 14.1 is noise: it must not climb the whole box.
+    const calm = sparklineGeometry([13.9, 14.1])!;
+    expect(Math.abs(calm.y - flat!.y)).toBeLessThan(3);
     const marked = sparklineGeometry([8, 10], 100, 40, 12);
     expect(marked!.referenceY).toBeLessThan(marked!.y);
   });

@@ -9,7 +9,6 @@ function fill(partial: Partial<FillUp> & Pick<FillUp, 'id' | 'date'>): FillUp {
     odometer: odo,
     liters: 10,
     cost: 200,
-    tankFull: true,
     distanceKm: 100,
     createdAt: `${partial.date}T00:00:00.000Z`,
     updatedAt: `${partial.date}T00:00:00.000Z`,

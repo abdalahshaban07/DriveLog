@@ -14,7 +14,13 @@ import {
   PDF,
   type PdfFact,
 } from './pdf-theme';
-import { fuelMonthCompare, latestEconomy, monthFuelSpend, rollingCostPerKm } from './economy';
+import {
+  computeEconomySegments,
+  fuelMonthCompare,
+  monthFuelSpend,
+  recentEconomy,
+  rollingCostPerKm,
+} from './economy';
 import { daysUntilExpiry, docUrgency, nextExpiringDoc, type DocUrgency } from './vehicle-docs';
 
 export type PassportCopy = {
@@ -130,7 +136,7 @@ export function buildPassportView(data: PassportData, now: Date = new Date()): P
     tankLiters: car.tankCapacityLiters ?? null,
     odo: car.currentOdometer,
     drivenKm: Math.max(0, car.currentOdometer - car.initialOdometer),
-    economy: latestEconomy(fillUps)?.litersPer100Km ?? null,
+    economy: recentEconomy(computeEconomySegments(fillUps))?.l100 ?? null,
     monthSpend: compare?.current ?? monthFuelSpend(fillUps, now),
     monthDeltaPct: compare?.deltaPct ?? null,
     costPerKm: rollingCostPerKm(fillUps, now),

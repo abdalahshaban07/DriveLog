@@ -102,7 +102,6 @@ async function seedRealFill(page: Page): Promise<void> {
           liters: 40,
           cost: 560,
           unitPrice: 14,
-          tankFull: true,
           fuelGrade: 'gasoline92',
           currency: 'EGP',
           distanceKm: 500,

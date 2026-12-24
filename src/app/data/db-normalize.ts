@@ -171,7 +171,6 @@ export function normalizeFillUp(raw: unknown): FillUp {
         : Number(o.distanceKm),
     liters: Number(o.liters),
     cost: Number(o.cost),
-    tankFull: Boolean(o.tankFull),
     note: o.note ? String(o.note) : undefined,
     date: String(o.date),
     lat: o.lat == null ? undefined : Number(o.lat),

@@ -25,7 +25,6 @@ function fill(over: Partial<FillUp>): FillUp {
     odometer: 8000,
     liters: 40,
     cost: 560,
-    tankFull: true,
     date: day(30),
     createdAt: `${day(30)}T10:00:00.000Z`,
     updatedAt: `${day(30)}T10:00:00.000Z`,
@@ -33,7 +32,7 @@ function fill(over: Partial<FillUp>): FillUp {
   };
 }
 
-/** Two fulls 500 km apart: 45 L over the segment → 9 L/100 km. */
+/** Two fills 500 km apart: 45 L over the gap → 9 L/100 km. */
 function baseFills(): FillUp[] {
   return [
     fill({ odometer: 8000, liters: 40, date: day(30) }),
@@ -64,7 +63,7 @@ describe('estimateFuelRange', () => {
     expect(estimateFuelRange(car, fills, NOW)).toBeNull();
   });
 
-  it('is null when the odometer never moved past the first full', () => {
+  it('is null when the odometer never moved past the first fill', () => {
     expect(
       estimateFuelRange({ ...car, currentOdometer: 8000 }, baseFills(), NOW),
     ).toBeNull();
@@ -73,11 +72,8 @@ describe('estimateFuelRange', () => {
     ).toBeNull();
   });
 
-  it('is null when no capacity is known', () => {
-    const fills = [
-      ...baseFills(),
-      fill({ odometer: 9000, liters: 0, date: day(2) }),
-    ];
+  it('is null when no fill has liters', () => {
+    const fills = baseFills().map((f) => ({ ...f, liters: 0 }));
     expect(estimateFuelRange({ currentOdometer: 9200 }, fills, NOW)).toBeNull();
   });
 
@@ -97,18 +93,19 @@ describe('estimateFuelRange', () => {
     expect(estimateFuelRange(car, fills, NOW)).toBeNull();
   });
 
-  it('projects range from full-to-full economy and observed pace', () => {
+  it('projects range from average economy and observed pace', () => {
     const est = estimateFuelRange(car, baseFills(), NOW)!;
     expect(est).not.toBeNull();
     expect(est.l100).toBe(9);
     expect(est.capacity).toBe(50);
     expect(est.basedOnDays).toBe(30);
     expect(est.kmPerDay).toBe(26.7);
-    // 300 km since the last full → 27 L used → 23 L left → 255.6 km.
-    expect(est.litersLeft).toBe(23);
-    expect(est.tankRatio).toBeCloseTo(0.46, 5);
-    expect(est.kmLeft).toBe(255);
-    expect(est.daysLeft).toBeCloseTo(9.58, 1);
+    // The first 40 L are gone by the second fill, which leaves its own 45 L in the tank.
+    // 300 km since then → 27 L used → 18 L left → 200 km.
+    expect(est.litersLeft).toBe(18);
+    expect(est.tankRatio).toBeCloseTo(0.36, 5);
+    expect(est.kmLeft).toBe(200);
+    expect(est.daysLeft).toBeCloseTo(7.5, 1);
     expect(est.low).toBe(false);
     expect(est.empty).toBe(false);
   });
@@ -119,41 +116,52 @@ describe('estimateFuelRange', () => {
     expect(est.estimated).toBe(true);
     expect(est.kmPerDay).toBe(25);
     expect(est.basedOnDays).toBe(20);
-    // 25 km/day × 10 days = 250 km at 9 L/100 km → 22.5 L burned → 27.5 L left.
-    expect(est.litersLeft).toBe(27.5);
-    expect(est.kmLeft).toBe(305);
-    expect(est.daysLeft).toBeCloseTo(12.2, 1);
+    // 25 km/day × 10 days = 250 km at 9 L/100 km → 22.5 L burned → 22.5 L left.
+    expect(est.litersLeft).toBe(22.5);
+    expect(est.kmLeft).toBe(250);
+    expect(est.daysLeft).toBeCloseTo(10, 1);
   });
 
   it('does not flag an estimate when the odometer has moved past the last fill', () => {
     expect(estimateFuelRange(car, baseFills(), NOW)!.estimated).toBe(false);
   });
 
-  it('adds the liters of a later top-up instead of resetting the tank to full', () => {
-    const fills = [
-      ...baseFills(),
-      fill({ odometer: 8800, liters: 10, tankFull: false, date: day(2) }),
-    ];
+  it('adds a top-up to what was left in the tank', () => {
+    const fills = [...baseFills(), fill({ odometer: 8800, liters: 10, date: day(0) })];
     const est = estimateFuelRange({ ...car, currentOdometer: 8800 }, fills, NOW)!;
     // 45 L over 500 km then 10 L over 300 km → 55 L / 800 km = 6.875 L/100 km.
-    // The 300 km since the full fill burn 20.6 L; the 10 L top-up is added back.
+    // The second fill tops out at the 50 L capacity, 300 km burn 20.6 L, 10 L go in.
     expect(est.l100).toBe(6.9);
     expect(est.litersLeft).toBe(39.4);
-    expect(est.tankRatio).toBeLessThan(0.8);
   });
 
-  it('resets to a full tank when the last fill says it filled the tank', () => {
+  it('never reads a small top-up as a full tank', () => {
+    // 10 L every 100 km, always nearly empty: only the last 10 L can be counted on.
+    const fills = Array.from({ length: 8 }, (_, i) =>
+      fill({ odometer: 8000 + i * 100, liters: 10, date: day(28 - i * 4) }),
+    );
+    const est = estimateFuelRange({ ...car, currentOdometer: 8701 }, fills, NOW)!;
+    expect(est.litersLeft).toBe(9.9);
+    expect(est.tankRatio).toBeLessThan(0.21);
+  });
+
+  it('never holds more than the tank does', () => {
     const fills = [
-      ...baseFills(),
-      fill({ odometer: 8800, liters: 10, tankFull: true, date: day(0) }),
+      fill({ odometer: 8000, date: day(30) }),
+      fill({ odometer: 8500, liters: 60, date: day(0) }),
     ];
-    const est = estimateFuelRange({ ...car, currentOdometer: 8800 }, fills, NOW)!;
-    expect(est.estimated).toBe(false);
+    const est = estimateFuelRange({ ...car, currentOdometer: 8500 }, fills, NOW)!;
     expect(est.litersLeft).toBe(50);
     expect(est.tankRatio).toBe(1);
   });
 
-  it('falls back to the last full liters when tank capacity is unset', () => {
+  it('gives old records that still carry a full-tank mark the same answer', () => {
+    const plain = baseFills();
+    const marked = plain.map((f) => ({ ...f, tankFull: true }) as FillUp);
+    expect(estimateFuelRange(car, marked, NOW)).toEqual(estimateFuelRange(car, plain, NOW));
+  });
+
+  it('uses the biggest fill when tank capacity is unset', () => {
     const est = estimateFuelRange({ currentOdometer: 8800 }, baseFills(), NOW)!;
     expect(est.capacity).toBe(45);
     expect(est.litersLeft).toBe(18);
@@ -161,14 +169,15 @@ describe('estimateFuelRange', () => {
   });
 
   it('counts every fill between the first and the last as fuel burned (55 L / 500 km = 11 L/100km)', () => {
-    const fills = [...baseFills(), fill({ odometer: 8200, liters: 10, tankFull: false, date: day(20) })];
+    const fills = [...baseFills(), fill({ odometer: 8200, liters: 10, date: day(20) })];
     const est = estimateFuelRange(car, fills, NOW)!;
-    expect(est.litersLeft).toBe(17);
+    expect(est.l100).toBe(11);
+    expect(est.litersLeft).toBe(12);
   });
 
   it('flags low range at two days or less', () => {
-    const est = estimateFuelRange({ ...car, currentOdometer: 8990 }, baseFills(), NOW)!;
-    expect(est.kmLeft).toBe(65);
+    const est = estimateFuelRange({ ...car, currentOdometer: 8940 }, baseFills(), NOW)!;
+    expect(est.kmLeft).toBe(60);
     expect(est.daysLeft).toBeLessThanOrEqual(RANGE_LOW_DAYS);
     expect(est.low).toBe(true);
     expect(est.empty).toBe(false);
@@ -188,23 +197,22 @@ describe('estimateFuelRange', () => {
       fill({ odometer: 8000, liters: 40, date: day(2000) }),
       fill({ odometer: 8500, liters: 45, date: day(10) }),
     ];
-    const est = estimateFuelRange({ ...car, currentOdometer: 9054 }, fills, NOW)!;
+    const est = estimateFuelRange({ ...car, currentOdometer: 8998 }, fills, NOW)!;
     expect(est.kmLeft).toBe(0);
     expect(est.empty).toBe(true);
     expect(est.daysLeft).toBeGreaterThan(RANGE_LOW_DAYS);
     expect(est.low).toBe(true);
   });
 
-  it('treats an odometer rollback after the last full as a still-full tank', () => {
+  it('burns nothing when the odometer was rolled back after the last fill', () => {
     const est = estimateFuelRange({ ...car, currentOdometer: 8400 }, baseFills(), NOW)!;
-    expect(est.litersLeft).toBe(50);
-    expect(est.tankRatio).toBe(1);
+    expect(est.litersLeft).toBe(45);
     expect(est.empty).toBe(false);
   });
 
   it('sorts unsorted input by odometer', () => {
     const est = estimateFuelRange(car, [...baseFills()].reverse(), NOW)!;
     expect(est.l100).toBe(9);
-    expect(est.kmLeft).toBe(255);
+    expect(est.kmLeft).toBe(200);
   });
 });

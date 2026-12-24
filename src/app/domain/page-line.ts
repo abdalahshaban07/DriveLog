@@ -9,6 +9,7 @@ import {
   computePerFillSegments,
   tankEconomyVsAvg,
   TANK_ECONOMY_FLAT_PCT,
+  COMPARE_MIN_FILLS,
 } from './economy';
 import type { MsgKey } from '../i18n/en';
 import type {
@@ -858,6 +859,8 @@ function windowEconomy(bag: PageLineBag): 'worse' | 'better' | 'flat' | null {
   let inDistance = 0;
   let outLiters = 0;
   let outDistance = 0;
+  let inFills = 0;
+  let outFills = 0;
   for (const segment of segments) {
     const date = byId.get(segment.endId)?.date;
     if (!date || segment.distanceKm <= 0) continue;
@@ -866,12 +869,14 @@ function windowEconomy(bag: PageLineBag): 'worse' | 'better' | 'flat' | null {
     if (inside) {
       inLiters += liters;
       inDistance += segment.distanceKm;
+      inFills += 1;
     } else {
       outLiters += liters;
       outDistance += segment.distanceKm;
+      outFills += 1;
     }
   }
-  if (inDistance <= 0 || outDistance <= 0) return null;
+  if (inFills < COMPARE_MIN_FILLS || outFills < COMPARE_MIN_FILLS) return null;
   const base = (outLiters / outDistance) * 100;
   if (base <= 0) return null;
   const delta = (((inLiters / inDistance) * 100 - base) / base) * 100;

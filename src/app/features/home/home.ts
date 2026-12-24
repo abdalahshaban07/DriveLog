@@ -234,7 +234,7 @@ export class HomePage {
   readonly reportsHasSignal = computed(
     () =>
       this.totals().total > 0 ||
-      this.fuelMetrics().lastL100 != null ||
+      this.fuelMetrics().recentL100 != null ||
       this.db.maintenance().length > 0 ||
       this.db.breakdowns().length > 0 ||
       this.db.otherExpenses().length > 0 ||

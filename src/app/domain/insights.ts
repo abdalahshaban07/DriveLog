@@ -1,5 +1,5 @@
 import { compareDateOnly } from './dues';
-import { computeEconomySegments } from './economy';
+import { computeEconomySegments, runningEconomy } from './economy';
 import type { EconomySegment, FillUp, FuelGrade } from './models';
 
 export interface DateWindow {
@@ -93,12 +93,15 @@ export function spendByMonth(
   return spendByMonthEntries(fills, window).map((e) => e.value);
 }
 
-/** L/100 km per fill. Distance or odometer gap; a full tank is not required. */
+/** Recent average L/100 km as it stood after each fill. */
 export function economyTrend(
   fills: readonly FillUp[],
   window: DateWindow,
 ): TrendPoint[] {
-  return toTrendPoints(fills, window, (segment) => segment.litersPer100Km, 1);
+  const average = new Map(
+    runningEconomy(computeEconomySegments(fills)).map((point) => [point.endId, point.l100]),
+  );
+  return toTrendPoints(fills, window, (segment) => average.get(segment.endId)!, 1);
 }
 
 export type FuelGradeShareGrade = FuelGrade | 'unknown';

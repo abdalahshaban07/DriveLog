@@ -18,7 +18,7 @@ import {
   type CardFormat,
 } from './advisor-card';
 import { currencyWord } from './currencies';
-import { computeEconomySegments, computePerFillSegments, fuelUseCompare } from './economy';
+import { computeEconomySegments, economyVsUsual, fuelUseCompare, recentEconomy } from './economy';
 import type { PeriodTotals } from './expense-period';
 import type { Breakdown, Car, FillUp, HealthStatus, Maintenance, OtherExpense } from './models';
 import {
@@ -96,7 +96,7 @@ export type CoachSnapshot = {
   monthlyBudget: number | null;
   eligible90: number;
   fuelRisePct: number | null;
-  lastL100: number | null;
+  recentL100: number | null;
   periodTotal: number;
   fuel: number;
   maintenance: number;
@@ -159,12 +159,6 @@ function serviceKind(record: Maintenance): AdvisorPart | 'other' {
   return 'other';
 }
 
-function economySeries(fills: readonly FillUp[]): number[] {
-  const perFill = computePerFillSegments(fills);
-  const segments = perFill.length > 0 ? perFill : computeEconomySegments(fills);
-  return segments.map((segment) => segment.litersPer100Km);
-}
-
 export function buildCoachLogs(
   currency: string,
   totals: PeriodTotals,
@@ -173,7 +167,7 @@ export function buildCoachLogs(
   breakdowns: readonly Breakdown[],
   other: readonly OtherExpense[],
 ): CoachLogs {
-  const series = economySeries(fills);
+  const segments = computeEconomySegments(fills);
   const services: CoachServiceHit[] = newest(maintenance).map((record) => ({
     kind: serviceKind(record),
     name: (record.otherLabel ?? '').trim(),
@@ -221,8 +215,8 @@ export function buildCoachLogs(
     periodTotal: totals.total,
     maintenanceCount: maintenance.length,
     breakdownCount: breakdowns.length,
-    lastL100: series.at(-1) ?? null,
-    prevL100: series.length >= 2 ? series[series.length - 2]! : null,
+    recentL100: recentEconomy(segments)?.l100 ?? null,
+    usualL100: economyVsUsual(segments)?.baselineL100 ?? null,
     spendFuel: totals.fuel,
     spendMaintenance: totals.maintenance,
     spendBreakdown: totals.breakdowns,
@@ -308,7 +302,7 @@ export function coachSnapshot(
     monthlyBudget: facts.monthlyBudget,
     eligible90: Math.round(facts.eligible90),
     fuelRisePct: facts.fuelRisePct,
-    lastL100: logs.lastL100,
+    recentL100: logs.recentL100,
     periodTotal: Math.round(totals.total),
     fuel: totals.fuel,
     maintenance: totals.maintenance,
@@ -405,7 +399,7 @@ export function coachPrompt(snapshot: CoachSnapshot, lang: 'en' | 'ar'): string 
       ar ? 'ارتفاع البنزين' : 'Fuel use change',
       snapshot.fuelRisePct == null ? missing : `${Math.round(snapshot.fuelRisePct)}%`,
     ),
-    row(ar ? 'آخر استهلاك' : 'Latest economy', economyLine(snapshot.lastL100, ar, missing)),
+    row(ar ? 'متوسط الاستهلاك الأخير' : 'Recent average use', economyLine(snapshot.recentL100, ar, missing)),
     row(ar ? 'حالة الميزانية' : 'Budget health', healthWord(snapshot.budgetHealth, ar, missing)),
     row(ar ? 'القدرة على التكلفة' : 'Affordability', affordWord(snapshot.affordability, ar, missing)),
     ...attention,

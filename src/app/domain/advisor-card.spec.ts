@@ -44,7 +44,7 @@ function logs(over: Partial<CoachLogs> = {}): CoachLogs {
     periodTotal: 0,
     maintenanceCount: 0,
     breakdownCount: 0,
-    lastL100: null,
+    recentL100: null,
     ...over,
   };
 }
