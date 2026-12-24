@@ -25,7 +25,7 @@
 }
 
 .health-detail__badge[data-status='good'] {
-  color: var(--ok);
+  color: var(--ok-ink);
 }
 
 .health-detail__badge[data-status='good'] .health-detail__dot {
@@ -33,7 +33,7 @@
 }
 
 .health-detail__badge[data-status='soon'] {
-  color: var(--warn);
+  color: var(--warn-ink);
 }
 
 .health-detail__badge[data-status='soon'] .health-detail__dot {

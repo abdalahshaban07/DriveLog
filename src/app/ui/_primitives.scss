@@ -88,6 +88,29 @@ a {
   border-color: color-mix(in srgb, var(--card-dark-text) 12%, transparent);
 }
 
+/* Anything sitting on paper reads the paper's own ink, wells and lines.
+   Add .on-paper when a component paints var(--paper) or var(--fill-paper) itself. */
+.card--paper,
+.receipt-slip,
+.on-paper {
+  --text: var(--paper-text);
+  --muted: var(--paper-muted);
+  --fuel-ink: var(--paper-fuel-ink);
+  --ok: var(--paper-ok);
+  --ok-ink: var(--paper-ok-ink);
+  --warn: var(--paper-warn);
+  --warn-ink: var(--paper-warn-ink);
+  --stop: var(--paper-stop);
+  --surface: var(--paper-surface);
+  --fill-surface: var(--paper-surface);
+  --well: var(--paper-well);
+  --fill-well: var(--paper-well);
+  --hairline: var(--paper-hairline);
+  --input-border: var(--paper-input-border);
+  color: var(--paper-text);
+  color-scheme: var(--paper-scheme);
+}
+
 /* Night Receipt v3 slip — warm paper island with lifted paper edge */
 .card--paper,
 .receipt-slip {
@@ -214,7 +237,7 @@ a {
 
 .seg__btn--on {
   background: var(--fill-paper);
-  color: var(--text);
+  color: var(--paper-text);
   font-weight: 700;
   box-shadow: var(--shadow-soft);
 }

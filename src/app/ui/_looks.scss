@@ -1,3 +1,5 @@
+@use 'themes' as themes;
+
 /* Dark + dusk + system-dark share one block per look. */
 @mixin dark-look($look) {
   html[data-theme='dark'][data-look='#{$look}'],
@@ -49,6 +51,7 @@ html[data-look='receipt'] {
   --tab-track-shadow: none;
   --tab-btn-bg: transparent;
   --tab-btn-on-bg: var(--fill-paper);
+  --tab-btn-on-text: var(--paper-text);
   --tab-btn-radius: 999px;
   --tab-btn-border: 0;
   --tab-btn-shadow: none;
@@ -148,6 +151,7 @@ html[data-look='skeuo'] {
   --tab-track-shadow: var(--well-inset);
   --tab-btn-bg: var(--fill-surface);
   --tab-btn-on-bg: var(--fill-surface);
+  --tab-btn-on-text: var(--text);
   --tab-btn-radius: calc(var(--radius) - 4px);
   --tab-btn-border: 1px solid var(--hairline);
   --tab-btn-shadow: var(--bevel-hi), var(--bevel-lo), var(--raise-1);
@@ -239,6 +243,7 @@ html[data-look='neu'] {
   --tab-track-shadow: var(--well-inset);
   --tab-btn-bg: transparent;
   --tab-btn-on-bg: var(--surface);
+  --tab-btn-on-text: var(--text);
   --tab-btn-radius: calc(var(--radius) - 4px);
   --tab-btn-border: 0;
   --tab-btn-shadow: none;
@@ -263,6 +268,7 @@ html[data-look='neu'] {
   /* Paper plate is clay-dark here; ink flips to the theme text so slips stay readable. */
   --paper-text: var(--text);
   --paper-muted: var(--muted);
+  @include themes.paper-as-room(dark);
 }
 
 html[data-theme='contrast'][data-look='neu'] {
@@ -323,6 +329,7 @@ html[data-look='glass'] {
   --tab-track-shadow: none;
   --tab-btn-bg: transparent;
   --tab-btn-on-bg: color-mix(in srgb, var(--surface) 55%, transparent);
+  --tab-btn-on-text: var(--text);
   --tab-btn-radius: calc(var(--radius) - 4px);
   --tab-btn-border: 0;
   --tab-btn-shadow: none;
@@ -352,7 +359,7 @@ html[data-look='glass'] {
   --aura-2: #1a1420;
   --fill-surface: color-mix(in srgb, var(--surface) 42%, transparent);
   --fill-well: color-mix(in srgb, var(--well) 52%, transparent);
-  --fill-paper: color-mix(in srgb, var(--paper) 78%, transparent);
+  --fill-paper: color-mix(in srgb, var(--paper) 92%, transparent);
 }
 
 /* Cold Spatial — floating frost dock */
@@ -400,6 +407,7 @@ html[data-look='spatial'] {
   --tab-track-shadow: var(--raise-1);
   --tab-btn-bg: transparent;
   --tab-btn-on-bg: color-mix(in srgb, var(--surface) 60%, transparent);
+  --tab-btn-on-text: var(--text);
   --tab-btn-radius: calc(var(--radius) - 6px);
   --tab-btn-border: 0;
   --tab-btn-shadow: none;
@@ -427,7 +435,7 @@ html[data-look='spatial'] {
   --aura-2: #10141c;
   --fill-surface: color-mix(in srgb, var(--surface) 50%, transparent);
   --fill-well: color-mix(in srgb, var(--well) 60%, transparent);
-  --fill-paper: color-mix(in srgb, var(--paper) 78%, transparent);
+  --fill-paper: color-mix(in srgb, var(--paper) 92%, transparent);
 }
 
 /* Fuel Stamp neo — hard ink chrome */
@@ -474,6 +482,7 @@ html[data-look='neo'] {
   --tab-track-shadow: none;
   --tab-btn-bg: var(--surface);
   --tab-btn-on-bg: var(--cta);
+  --tab-btn-on-text: var(--cta-text);
   --tab-btn-radius: var(--radius);
   --tab-btn-border: 2px solid var(--ink);
   --tab-btn-shadow: var(--raise-1);
@@ -554,6 +563,7 @@ html[data-look='aurora'] {
   --tab-track-shadow: none;
   --tab-btn-bg: transparent;
   --tab-btn-on-bg: color-mix(in srgb, var(--surface) 70%, transparent);
+  --tab-btn-on-text: var(--text);
   --tab-btn-radius: calc(var(--radius) - 2px);
   --tab-btn-border: 0;
   --tab-btn-shadow: none;
@@ -641,6 +651,7 @@ html[data-look='plasma'] {
   --tab-track-shadow: none;
   --tab-btn-bg: transparent;
   --tab-btn-on-bg: rgb(255 255 255 / 0.72);
+  --tab-btn-on-text: var(--text);
   --tab-btn-radius: 999px;
   --tab-btn-border: 0;
   --tab-btn-shadow: none;
@@ -674,7 +685,7 @@ html[data-look='plasma'] {
   --hairline: rgb(238 244 246 / 0.14);
   --fill-surface: rgb(6 16 22 / 0.52);
   --fill-well: rgb(6 16 22 / 0.62);
-  --fill-paper: color-mix(in srgb, var(--paper) 82%, transparent);
+  --fill-paper: color-mix(in srgb, var(--paper) 92%, transparent);
   --glass-edge: rgb(159 243 228 / 0.35);
   --plate-shadow:
     0 12px 32px rgb(0 0 0 / 0.35),

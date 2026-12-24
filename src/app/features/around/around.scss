@@ -117,7 +117,7 @@
 }
 
 .around-map__label--on {
-  color: var(--fuel);
+  color: var(--fuel-ink, var(--fuel));
   font-weight: 700;
 }
 
@@ -230,7 +230,7 @@
 
 .around-card--on .around-card__icon {
   background: color-mix(in srgb, var(--fuel) 18%, transparent);
-  color: var(--fuel);
+  color: var(--fuel-ink, var(--fuel));
 }
 
 .around-card__icon svg,
@@ -280,7 +280,7 @@
 
 .around-card--on .around-card__km {
   background: color-mix(in srgb, var(--fuel) 18%, transparent);
-  color: var(--fuel);
+  color: var(--fuel-ink, var(--fuel));
 }
 
 .around-card__go {
@@ -288,7 +288,7 @@
   place-items: center;
   width: var(--tap);
   height: var(--tap);
-  color: var(--fuel);
+  color: var(--fuel-ink, var(--fuel));
 }
 
 .around-card__check {
@@ -317,7 +317,7 @@
   padding-inline: var(--space-3);
   border: 0;
   background: transparent;
-  color: var(--fuel);
+  color: var(--fuel-ink, var(--fuel));
   font: inherit;
   font-weight: 600;
 }

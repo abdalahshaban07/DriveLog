@@ -73,7 +73,7 @@
         @if (voice.transcript(); as live) {
           <p class="voice-log__live" role="status" aria-live="polite">{{ live }}</p>
         }
-      } @else if (!voice.error()) {
+      } @else if (hint() && !voice.error()) {
         <p class="voice-log__hint">{{ i18n.t('voice.hint') }}</p>
       }
       @if (voice.error(); as err) {

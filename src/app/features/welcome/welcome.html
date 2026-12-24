@@ -1,0 +1,105 @@
+<div class="hero">
+  <div class="hero__bar">
+    <p class="brand">
+      <img src="icons/drivelog.svg" width="36" height="36" alt="" />
+      {{ i18n.t('app.name') }}
+    </p>
+    <button
+      type="button"
+      class="lang"
+      [attr.lang]="i18n.language() === 'ar' ? 'en' : 'ar'"
+      (click)="switchLanguage()"
+    >
+      {{ i18n.language() === 'ar' ? 'English' : 'العربية' }}
+    </button>
+  </div>
+
+  <div class="hero__body">
+    <div class="hero__copy">
+      <h1>{{ i18n.t('welcome.title') }}</h1>
+      <p class="hero__lead">{{ i18n.t('welcome.lead') }}</p>
+      <div class="hero__actions">
+        @if (hasCar()) {
+          <a class="cta" routerLink="/">{{ i18n.t('welcome.open') }}</a>
+        } @else {
+          <a class="cta" routerLink="/setup">{{ i18n.t('welcome.start') }}</a>
+          <button type="button" class="hero__sample" (click)="trySample()">
+            {{ i18n.t('setup.sample') }}
+          </button>
+        }
+      </div>
+      <p class="hero__facts">{{ i18n.t('welcome.facts') }}</p>
+    </div>
+
+    <figure class="printer">
+      <div class="printer__slot" aria-hidden="true"><span></span></div>
+      <div class="printer__window">
+        <div class="slip">
+          <figcaption class="slip__title">{{ i18n.t('welcome.receipt.title') }}</figcaption>
+          <dl class="slip__rows">
+            @for (line of lines; track line.key) {
+              <div>
+                <dt>{{ i18n.t(line.key) }}</dt>
+                <dd>{{ money(line.amount) }}</dd>
+              </div>
+            }
+            <div class="slip__total">
+              <dt>{{ i18n.t('welcome.receipt.total') }}</dt>
+              <dd>{{ money(total) }}</dd>
+            </div>
+            <div>
+              <dt>{{ i18n.t('welcome.receipt.perKm') }}</dt>
+              <dd>{{ money(perKm) }}</dd>
+            </div>
+          </dl>
+          <p class="slip__next">{{ i18n.t('welcome.receipt.next') }}</p>
+        </div>
+      </div>
+    </figure>
+  </div>
+</div>
+
+<section class="band" aria-labelledby="welcome-points">
+  <div class="shot">
+    <img
+      [src]="screenshot()"
+      width="390"
+      height="844"
+      loading="lazy"
+      [alt]="i18n.t('welcome.shotAlt')"
+    />
+  </div>
+  <div>
+    <h2 id="welcome-points">{{ i18n.t('welcome.points.title') }}</h2>
+    <dl class="points">
+      @for (point of points; track point) {
+        <div>
+          <dt>{{ i18n.t(`welcome.${point}.title`) }}</dt>
+          <dd>{{ i18n.t(`welcome.${point}.body`) }}</dd>
+        </div>
+      }
+    </dl>
+  </div>
+</section>
+
+<section class="releases" id="releases" aria-labelledby="welcome-releases">
+  <header class="releases__head">
+    <h2 id="welcome-releases">{{ i18n.t('releases.title') }}</h2>
+    <p class="releases__version">{{ i18n.t('about.version', { version }) }}</p>
+  </header>
+  <ul class="releases__notes">
+    @for (card of whatsNew.cards(); track card.title) {
+      <li>
+        <strong>{{ card.title }}</strong>
+        <span>{{ card.body }}</span>
+      </li>
+    }
+  </ul>
+  <a class="releases__all" [href]="releasesUrl" target="_blank" rel="noopener">
+    {{ i18n.t('releases.all') }}
+  </a>
+</section>
+
+<footer class="foot">
+  <a href="privacy.html">{{ i18n.t('welcome.privacy') }}</a>
+</footer>

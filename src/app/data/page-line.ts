@@ -1,14 +1,10 @@
 import { buildDueItems, todayDateOnly } from '../domain/dues';
 import { buildUpcoming, type UpcomingItem } from '../domain/upcoming';
-import { canRemoteAssistantCall } from './assistant-rate-limit';
-import { fetchFreeChain, isAssistantOnline, usableCoachText } from './assistant';
 import { dueItemLabel, partDefinitionLabel } from '../domain/part-name';
 import { buildHealthItems } from '../domain/vehicle-health';
 import {
-  firstSentence,
   pageLineFact,
   pageLineSentence,
-  rewriteKeepsFacts,
   type PageLineBag,
   type PageLineId,
 } from '../domain/page-line';
@@ -23,10 +19,6 @@ import type {
   VehicleDocument,
 } from '../domain/models';
 import type { Db } from './db';
-
-const CACHE_KEY = 'drivelog.page-line.v2';
-
-type CacheEntry = { day: string; text: string };
 
 export function pageLineBag(
   db: Db,
@@ -70,6 +62,7 @@ export function pageLineBag(
           today,
         }).map((item) => ({
           status: item.status,
+          paper: !item.maintenanceId,
           label: upcomingLabel(item, maintenance, parts, t),
           ...(item.dueKm != null ? { remainingKm: item.dueKm - car.currentOdometer } : {}),
           ...(item.dueDate ? { dueDate: item.dueDate } : {}),
@@ -111,6 +104,10 @@ export function pageLineBag(
   };
 }
 
+/**
+ * Computed on the device, always. Do not send these to the free AI gateway: it allows one
+ * request per 45s per IP, so rewording headlines left the assistant busy when asked.
+ */
 export function localPageLine(
   page: PageLineId,
   bag: PageLineBag,
@@ -121,118 +118,6 @@ export function localPageLine(
   if (!fact) return null;
   const message = pageLineSentence(fact, lang);
   return t(message.key, message.params);
-}
-
-/**
- * Free-model chain, once per page per day. The local sentence stays when the
- * coach is off, offline, capped, or unusable.
- * ponytail: unit tests set VITEST, so they never call the gateway.
- */
-export async function polishPageLine(input: {
-  db: Db;
-  page: PageLineId;
-  source: string;
-  lang: 'en' | 'ar';
-  day: string;
-  signal?: AbortSignal;
-}): Promise<string> {
-  const storage = typeof localStorage !== 'undefined' ? localStorage : null;
-  const cached = readCached(storage, input.page, input.lang, input.day, input.source);
-  if (cached) return cached;
-
-  const skip = inUnitTest();
-  if (
-    skip ||
-    !isAssistantOnline(input.db) ||
-    !browserOnline() ||
-    !canRemoteAssistantCall(storage)
-  ) {
-    if (
-      !skip &&
-      isAssistantOnline(input.db) &&
-      browserOnline() &&
-      !canRemoteAssistantCall(storage)
-    ) {
-      writeCached(storage, input.page, input.lang, input.day, input.source, input.source);
-    }
-    return input.source;
-  }
-
-  const chain = await fetchFreeChain(
-    input.lang,
-    [
-      { role: 'system', content: systemPrompt(input.lang) },
-      { role: 'user', content: input.source },
-    ],
-    input.signal,
-  );
-  if (input.signal?.aborted) return input.source;
-  const text = chain.text ? usableCoachText(chain.text, input.lang) : null;
-  const line = text ? firstSentence(text) : '';
-  const next = line && rewriteKeepsFacts(input.source, line) ? line : input.source;
-  writeCached(storage, input.page, input.lang, input.day, input.source, next);
-  return next;
-}
-
-function systemPrompt(lang: 'en' | 'ar'): string {
-  return lang === 'ar'
-    ? 'اختصر الجملة دي لسطر واحد هادي بنفس الكلمات والأرقام. ممنوع تضيف أي كلمة أو رقم أو مكان أو نصيحة مش موجودة، وممنوع تشيل المعلومة الأساسية. ارد بالجملة فقط.'
-    : 'Trim the sentence to one short calm line using the same words and numbers. Do not add any word, number, place, or advice that is not in it, and keep the main fact. Reply with the sentence only.';
-}
-
-function inUnitTest(): boolean {
-  const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process
-    ?.env;
-  return env?.['VITEST'] === 'true';
-}
-
-function browserOnline(): boolean {
-  return typeof navigator === 'undefined' || navigator.onLine !== false;
-}
-
-function cacheSlot(page: PageLineId, lang: 'en' | 'ar', source: string): string {
-  return `${page}:${lang}:${source}`;
-}
-
-function readCached(
-  storage: Storage | null,
-  page: PageLineId,
-  lang: 'en' | 'ar',
-  day: string,
-  source: string,
-): string | null {
-  const entry = readAll(storage)[cacheSlot(page, lang, source)];
-  return entry?.day === day && entry.text ? entry.text : null;
-}
-
-function writeCached(
-  storage: Storage | null,
-  page: PageLineId,
-  lang: 'en' | 'ar',
-  day: string,
-  source: string,
-  text: string,
-): void {
-  if (!storage) return;
-  try {
-    const all = readAll(storage);
-    all[cacheSlot(page, lang, source)] = { day, text };
-    storage.setItem(CACHE_KEY, JSON.stringify(all));
-  } catch {
-    // private mode / quota
-  }
-}
-
-function readAll(storage: Storage | null): Record<string, CacheEntry> {
-  if (!storage) return {};
-  try {
-    const raw = storage.getItem(CACHE_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw) as Record<string, CacheEntry>;
-    return parsed && typeof parsed === 'object' ? parsed : {};
-  } catch {
-    return {};
-  }
 }
 
 function earliestExpiry(

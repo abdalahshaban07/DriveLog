@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ar } from '../i18n/ar';
 import type { Breakdown, DueItem, FillUp, Maintenance } from './models';
-import { pageLineFact, pageLineSentence, rewriteKeepsFacts, type PageLineBag } from './page-line';
+import { pageLineFact, pageLineSentence, type PageLineBag } from './page-line';
 
 function fill(
   partial: Partial<FillUp> & Pick<FillUp, 'id' | 'odometer' | 'liters' | 'cost' | 'tankFull'>,
@@ -575,35 +575,40 @@ describe('pageLineFact', () => {
   });
 });
 
-describe('rewriteKeepsFacts', () => {
-  it('allows the same number in Arabic digits and rejects a new one', () => {
-    expect(rewriteKeepsFacts('آخر تعبئة من 12 يوم.', 'آخر تعبئة من ١٢ يوم.')).toBe(true);
-    expect(rewriteKeepsFacts('آخر تعبئة من 12 يوم.', 'آخر تعبئة من 3 يوم.')).toBe(false);
+describe('page line facts match the rest of the app', () => {
+  const service = (over: Partial<Maintenance>): Maintenance => ({
+    id: 'm',
+    carId: 'c1',
+    type: 'oil',
+    recordType: 'service',
+    odometer: 1000,
+    cost: 0,
+    date: '2026-01-01',
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    ...over,
   });
 
-  it('rejects a rewrite that drops the original words', () => {
+  it('stops nagging about an oil due that a newer oil change replaced', () => {
+    const maintenance = [
+      service({ id: 'old-oil', dueKm: 5000 }),
+      service({ id: 'new-oil', date: '2026-03-01', odometer: 5100 }),
+      service({ id: 'brakes', type: 'brakes', dueKm: 5300 }),
+    ];
+    expect(pageLineFact('maintenance', bag({ odometer: 5200, maintenance }))).toBeNull();
+  });
+
+  it('leaves papers out of the car health line', () => {
     expect(
-      rewriteKeepsFacts('لو الزيت اتأجل، السقف يستحمل.', 'لو الزيت لم ينفع، الملك إ بط argitar.'),
-    ).toBe(false);
-    expect(
-      rewriteKeepsFacts(
-        'زيت المحرك وتيل الفرامل قربوا من بعض، اعملهم في زيارة واحدة.',
-        'اجة الزيت وزيت المحرك عقبوها كدا لكن في زيارة واحدة.',
+      pageLineFact(
+        'health',
+        bag({
+          upcoming: [
+            { label: 'Brakes', status: 'dueSoon', paper: false },
+            { label: 'License', status: 'dueSoon', paper: true },
+          ],
+        }),
       ),
-    ).toBe(false);
-  });
-});
-
-describe('rewriteKeepsFacts: a trim the model can actually produce', () => {
-  it('keeps a shorter sentence that reuses the same words and numbers', () => {
-    const source = 'صرفت ٥٠٠ جنيه بنزين الأسبوع ده، أعلى من العادي.';
-    expect(rewriteKeepsFacts(source, 'بنزين الأسبوع ده ٥٠٠ جنيه، أعلى من العادي.')).toBe(true);
-    expect(rewriteKeepsFacts(source, 'صرفت ٥٠٠ جنيه بنزين الأسبوع ده، أعلى من العادي.')).toBe(true);
-  });
-
-  it('still rejects a shorter line that drops most of the sentence', () => {
-    expect(rewriteKeepsFacts('صرفت ٥٠٠ جنيه بنزين الأسبوع ده، أعلى من العادي.', '٥٠٠ جنيه.')).toBe(
-      false,
-    );
+    ).toEqual({ id: 'healthSoon', name: 'Brakes' });
   });
 });

@@ -1,0 +1,94 @@
+@if (visible()) {
+  @let outlook = monthOutlook();
+  <section
+    class="month-outlook"
+    role="status"
+    [attr.aria-label]="i18n.t('home.monthOutlook')"
+  >
+    <header class="month-outlook__head">
+      <h2 class="month-outlook__title">{{ i18n.t('home.monthOutlook') }}</h2>
+      <span class="month-outlook__pace">
+        {{
+          i18n.t('home.monthPace', { day: outlook.elapsedDays, days: outlook.daysInMonth })
+        }}
+      </span>
+    </header>
+    <div
+      class="month-track"
+      role="meter"
+      [attr.aria-valuenow]="monthPace(outlook.elapsedDays, outlook.daysInMonth)"
+      aria-valuemin="0"
+      aria-valuemax="100"
+      [attr.aria-label]="
+        i18n.t('home.monthPace', { day: outlook.elapsedDays, days: outlook.daysInMonth })
+      "
+    >
+      <span
+        class="month-track__fill"
+        [style.inline-size.%]="monthPace(outlook.elapsedDays, outlook.daysInMonth)"
+      ></span>
+    </div>
+    <div class="month-outlook__strip">
+      <div class="month-outlook__cell">
+        <span class="month-outlook__label">{{ i18n.t('home.monthSpend') }}</span>
+        <strong>{{ formatMoney(outlook.actual) }}</strong>
+      </div>
+      <div class="month-outlook__cell month-outlook__cell--projected">
+        <span class="month-outlook__label">{{ i18n.t('home.projectedSpend') }}</span>
+        <strong>
+          @if (outlook.projected != null) {
+            {{ formatMoney(outlook.projected) }}
+          } @else {
+            —
+          }
+        </strong>
+      </div>
+    </div>
+    <div class="month-outlook__vs">
+      <span class="month-outlook__label">{{ i18n.t('home.lastMonthSpend') }}</span>
+      <strong>{{ formatMoney(outlook.previous) }}</strong>
+      @if (monthVsLastLabel(); as delta) {
+        <span
+          class="month-outlook__delta"
+          [class.month-outlook__delta--up]="monthVsLast()?.tone === 'up'"
+          [class.month-outlook__delta--down]="monthVsLast()?.tone === 'down'"
+          >{{ i18n.t('home.projectedSpend') }} {{ delta }}</span
+        >
+      }
+    </div>
+    @if (fuelUse(); as use) {
+      <div class="fuel-use">
+        @if (fuelUseWhy(); as why) {
+          <p class="fuel-use__why">{{ why }}</p>
+        }
+        <p class="fuel-use__window">{{ fuelUseWindow() }}</p>
+        <p class="fuel-use__facts">
+          @if (use.km > 0 || use.previousKm > 0) {
+            <span class="fuel-use__fact">
+              {{ i18n.t('home.useDistance') }}
+              <bdi>{{ fuelUseKm(use.km) }}</bdi>
+              {{ i18n.t('common.km') }}
+              {{ i18n.t('home.useVersus') }}
+              <bdi>{{ fuelUseKm(use.previousKm) }}</bdi>
+              {{ i18n.t('common.km') }}
+            </span>
+          }
+          <span class="fuel-use__fact">
+            {{ i18n.t('home.useLiters') }}
+            <bdi>{{ fuelUseLiters(use.liters) }}</bdi>
+            {{ i18n.t('home.useVersus') }}
+            <bdi>{{ fuelUseLiters(use.previousLiters) }}</bdi>
+          </span>
+        </p>
+      </div>
+    }
+    @if (canShareMonth()) {
+      <button type="button" class="ghost-btn month-outlook__share" (click)="shareMonth()">
+        {{ i18n.t('home.shareMonth') }}
+      </button>
+      @if (shareNote()) {
+        <p class="month-outlook__note" role="status">{{ shareNote() }}</p>
+      }
+    }
+  </section>
+}

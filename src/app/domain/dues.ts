@@ -27,14 +27,14 @@ export function todayDateOnly(now: Date = new Date()): DateOnly {
   return `${y}-${m}-${d}`;
 }
 
-function addDays(date: DateOnly, days: number): DateOnly {
+export function addDays(date: DateOnly, days: number): DateOnly {
   const { y, m, d } = parseDateOnly(date);
   const dt = new Date(y, m - 1, d);
   dt.setDate(dt.getDate() + days);
   return todayDateOnly(dt);
 }
 
-function statusForDate(dueDate: DateOnly, today: DateOnly): DueStatus {
+export function statusForDate(dueDate: DateOnly, today: DateOnly): DueStatus {
   // The due date itself is still valid: a license expiring today is not late.
   if (compareDateOnly(today, dueDate) > 0) {
     return 'overdue';
@@ -46,7 +46,7 @@ function statusForDate(dueDate: DateOnly, today: DateOnly): DueStatus {
   return 'future';
 }
 
-function statusForKm(dueKm: number, currentOdometer: number): DueStatus {
+export function statusForKm(dueKm: number, currentOdometer: number): DueStatus {
   if (currentOdometer >= dueKm) {
     return 'overdue';
   }
@@ -56,7 +56,7 @@ function statusForKm(dueKm: number, currentOdometer: number): DueStatus {
   return 'future';
 }
 
-function worseStatus(a: DueStatus, b: DueStatus): DueStatus {
+export function worseStatus(a: DueStatus, b: DueStatus): DueStatus {
   const rank: Record<DueStatus, number> = { overdue: 0, dueSoon: 1, future: 2 };
   return rank[a] <= rank[b] ? a : b;
 }

@@ -4,11 +4,8 @@ import {
   computed,
   inject,
   input,
-  signal,
-  afterNextRender,
 } from '@angular/core';
 import { I18n } from '../../i18n/i18n';
-import { MotionPolicy } from '../motion/motion-policy';
 
 export interface DonutSlice {
   label: string;
@@ -26,7 +23,6 @@ export interface DonutSlice {
     @if (arcs().length) {
       <svg
         class="donut-chart"
-        [class.donut-chart--draw]="draw()"
         [attr.viewBox]="'0 0 ' + size + ' ' + size"
         preserveAspectRatio="xMidYMid meet"
         role="img"
@@ -40,7 +36,8 @@ export interface DonutSlice {
             [attr.r]="radius"
             [attr.stroke]="arc.color"
             [attr.stroke-dasharray]="arc.dash"
-            [attr.stroke-dashoffset]="draw() ? arc.offset : arc.hiddenOffset"
+            [style.stroke-dashoffset]="arc.offset"
+            [style.animation-delay.ms]="arc.i * 60"
             fill="none"
             [attr.stroke-width]="stroke"
             pathLength="100"
@@ -105,20 +102,15 @@ export interface DonutSlice {
     .donut-chart__seg {
       transform-origin: center;
       transform: rotate(-90deg);
-      stroke-dashoffset: 100;
+      animation: donut-in var(--motion-slow, 0.4s) var(--ease-out, ease-out) backwards;
     }
-    .donut-chart--draw .donut-chart__seg {
-      animation: donut-draw var(--motion-slow, 0.55s) var(--ease-out, ease-out) forwards;
-      animation-delay: calc(var(--i, 0) * 50ms);
-    }
-    @keyframes donut-draw {
-      to {
-        stroke-dashoffset: var(--target-offset, 0);
+    @keyframes donut-in {
+      from {
+        opacity: 0;
       }
     }
     @media (prefers-reduced-motion: reduce) {
       .donut-chart__seg {
-        stroke-dashoffset: var(--target-offset, 0);
         animation: none;
       }
     }
@@ -156,28 +148,17 @@ export class DonutChart {
   readonly stroke = 14;
   readonly slices = input<DonutSlice[]>([]);
   readonly label = input('');
-  readonly draw = signal(false);
 
-  private readonly policy = inject(MotionPolicy);
   private readonly i18n = inject(I18n);
 
+  /** Neighbours must read as different slices: --cta is the same amber as --fuel. */
   private static readonly palette = [
     'var(--fuel)',
-    'var(--cta)',
     'var(--petrol-muted)',
     'var(--mint)',
+    'color-mix(in srgb, var(--fuel) 45%, var(--surface))',
     'var(--stop)',
   ];
-
-  constructor() {
-    afterNextRender(() => {
-      if (this.policy.allowAnime('donutChart')) {
-        void this.drawWithAnime();
-      } else {
-        this.draw.set(true);
-      }
-    });
-  }
 
   readonly total = computed(() =>
     this.slices().reduce((sum, s) => sum + (Number.isFinite(s.value) ? s.value : 0), 0),
@@ -200,7 +181,6 @@ export class DonutChart {
           color: s.color ?? DonutChart.palette[i % DonutChart.palette.length]!,
           dash: `${pct} ${100 - pct}`,
           offset,
-          hiddenOffset: offset + pct,
         };
       });
   });
@@ -223,23 +203,4 @@ export class DonutChart {
   });
 
   readonly lead = computed(() => this.legend()[0] ?? null);
-
-  private async drawWithAnime(): Promise<void> {
-    try {
-      const { animate, stagger } = await import('animejs');
-      const segs = document.querySelectorAll('.donut-chart__seg');
-      animate(segs, {
-        strokeDashoffset: (_el, i) => {
-          const idx = typeof i === 'number' ? i : 0;
-          return this.arcs()[idx]?.offset ?? 0;
-        },
-        delay: stagger(50),
-        duration: 520,
-        ease: 'out(3)',
-      });
-      this.draw.set(true);
-    } catch {
-      this.draw.set(true);
-    }
-  }
 }

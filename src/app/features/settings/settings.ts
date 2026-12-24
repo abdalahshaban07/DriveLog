@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { isAssistantOnline } from '../../data/assistant';
 import { Db } from '../../data/db';
 import { restCountryCurrencies } from '../../data/remote';
 import { listCurrencyOptions, validCurrency } from '../../domain/currencies';
@@ -83,8 +84,8 @@ export class SettingsPage {
   readonly theme = computed(() => this.db.settings().theme);
   readonly look = computed(() => this.db.settings().look);
   readonly remindersEnabled = computed(() => this.db.settings().remindersEnabled === true);
-  /** Online AI default on when undefined. */
-  readonly assistantOnline = computed(() => this.db.settings().assistantEnabled !== false);
+  /** Off until the user turns it on. */
+  readonly assistantOnline = computed(() => isAssistantOnline(this.db));
   readonly notifyMaintenance = computed(() => this.db.settings().notifyMaintenance !== false);
   readonly notifyBudget = computed(() => this.db.settings().notifyBudget !== false);
   readonly notifyForecast = computed(() => this.db.settings().notifyForecast !== false);
@@ -197,7 +198,7 @@ export class SettingsPage {
 
   async onAssistantOnline(event: Event): Promise<void> {
     const on = (event.target as HTMLInputElement).checked;
-    await this.db.updateSettings({ assistantEnabled: on });
+    await this.db.updateSettings({ assistantOptIn: on });
   }
 
   async onNotifyFlag(

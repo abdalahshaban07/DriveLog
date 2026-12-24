@@ -106,7 +106,6 @@ function defaultSettings(): Settings {
     unitSystem: DEFAULT_UNIT_SYSTEM,
     installBannerDismissed: false,
     remindersEnabled: false,
-    assistantEnabled: true,
     customMaintenanceTypes: [],
     soonThresholdRatio: DEFAULT_SOON_THRESHOLD,
     notifyMaintenance: true,
@@ -1491,7 +1490,8 @@ export class Db {
     await this.replaceAll({
       cars,
       car: plan.car,
-      settings: backup.settings,
+      // A backup never decides whether this device talks to AI services.
+      settings: { ...backup.settings, assistantOptIn: this._settings().assistantOptIn },
       fillUps: backup.fillUps,
       maintenance: backup.maintenance,
       maintenanceRevisions: backup.maintenanceRevisions ?? [],
@@ -1612,6 +1612,8 @@ export class Db {
     const settings = {
       ...this._settings(),
       ...incomingSettings,
+      // A backup never decides whether this device talks to AI services.
+      assistantOptIn: this._settings().assistantOptIn,
       unitSystem: DEFAULT_UNIT_SYSTEM,
       activeCarId: car?.id ?? this._settings().activeCarId,
       customMaintenanceTypes: normalizeCustomTypes([...prevTypes, ...incomingTypes]),

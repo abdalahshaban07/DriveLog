@@ -27,8 +27,8 @@ test.beforeEach(async ({ page }) => {
   await page.route('**restcountries.com/**', (route) =>
     route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }),
   );
-  // The daily page-line polish POSTs to the free LLM gateway; stub it so
-  // rate-limit 429s can't fail the visual matrix.
+  // Safety net: no page should call the free LLM gateway on its own, but if one
+  // did, a rate-limit 429 must not fail the visual matrix.
   await page.route('**/chat/completions**', (route) =>
     route.fulfill({
       status: 200,

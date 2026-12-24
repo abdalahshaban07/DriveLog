@@ -10,19 +10,8 @@
   gap: var(--space-3);
 }
 
-
-
-
-
-/* Shared flat hairline plate */
-.month-outlook__strip {
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius);
-  background: var(--fill-surface);
-}
-
 /* Shared small-caps label rhythm */
-.pulse__kicker, .month-outlook__label {
+.pulse__kicker {
   margin: 0;
   color: var(--muted);
   font-size: var(--type-label);
@@ -31,8 +20,6 @@
   text-transform: uppercase;
   line-height: 1.2;
 }
-
-
 
 .report-hero {
   display: grid;
@@ -153,13 +140,6 @@
   color: var(--muted);
 }
 
-
-
-
-
-
-
-
 @media (min-width: 768px) {
 }
 
@@ -198,6 +178,10 @@
       transparent 55%
     ),
     var(--card-dark);
+  /* Ink in every theme, so its status colours are always the night ones. */
+  --stop: #f87171;
+  --ok: #5cdba8;
+  --ok-ink: #5cdba8;
   color: var(--card-dark-text);
   text-decoration: none;
   box-shadow: var(--panel-glow);
@@ -462,9 +446,6 @@
   text-transform: uppercase;
 }
 
-
-
-
 /* Holds the fold while the deferred chart grid hydrates. */
 .charts-placeholder {
   min-height: 24rem;
@@ -587,6 +568,9 @@
 }
 
 .needs__all {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   color: var(--muted);
   font-size: 0.85rem;
   font-weight: 700;
@@ -627,27 +611,12 @@
 }
 
 .needs__row--soon .needs__detail {
-  color: var(--warn);
+  color: var(--fuel-ink, var(--warn));
 }
 
 .needs__row--overdue .needs__detail {
   color: var(--stop);
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 .stack-bar__track {
   display: flex;
@@ -679,7 +648,6 @@
   background: var(--muted);
 }
 
-
 .stack-legend {
   margin: var(--space-3) 0 0;
   padding: 0;
@@ -702,7 +670,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-
 /* Flat gapped ledger — Health list rhythm; no soft-elevate cards */
 .ledger {
   display: grid;
@@ -712,173 +679,48 @@
   padding: 0;
 }
 
-
-
-
-
-
-
-
-
-
-
-
 .ghost-cta {
   /* styles live in tokens.scss (.ghost-cta) */
   margin-block-end: var(--space-4);
 }
 
-.month-outlook {
+.ask-entry {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--tap);
   margin-block-end: var(--space-4);
-  padding: var(--space-4);
+  padding: var(--space-3) var(--space-4);
   border: 1px solid var(--hairline);
   border-radius: var(--radius);
   background: var(--fill-surface);
+  color: var(--text);
+  text-decoration: none;
 }
 
-.month-outlook__head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin-block-end: var(--space-3);
+.ask-entry svg {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: none;
+  stroke: var(--fuel-ink, var(--fuel));
+  stroke-width: 1.8;
+  stroke-linejoin: round;
 }
 
-.month-outlook__title {
-  margin: 0;
-  font-size: 1.2rem;
-  font-weight: 700;
-  letter-spacing: -0.03em;
-}
-
-.month-outlook__pace {
-  color: var(--muted);
-  font-size: 0.78rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.02em;
-}
-
-.month-track {
-  height: 6px;
-  margin-block-end: var(--space-3);
-  overflow: hidden;
-  border-radius: 999px;
-  background: var(--fill-well);
-}
-
-.month-track__fill {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--gradient-fuel, var(--fuel));
-  box-shadow: 0 0 8px var(--glow);
-}
-
-.month-outlook__strip {
+.ask-entry__text {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-3);
-  padding: 0;
-  border: 0;
-  background: transparent;
+  gap: 2px;
 }
 
-.month-outlook__cell {
-  display: grid;
-  gap: var(--space-1);
-}
-
-.month-outlook__cell--projected strong {
-  color: var(--fuel-ink, var(--cta));
-}
-
-.month-outlook__cell strong {
-  font-variant-numeric: tabular-nums;
-  font-size: clamp(1.45rem, 6vw, 1.85rem);
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  line-height: 1.05;
-}
-
-.month-outlook__vs {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin-block-start: var(--space-3);
-  padding-block-start: var(--space-3);
-  border-block-start: 1px solid var(--hairline);
-}
-
-.month-outlook__vs strong {
-  margin-inline-start: auto;
-  font-variant-numeric: tabular-nums;
-  font-size: 1.05rem;
-  font-weight: 700;
-}
-
-.month-outlook__delta {
-  padding: 0.08rem 0.45rem;
-  border-radius: 999px;
-  background: var(--fill-well);
-  color: var(--muted);
-  font-size: 0.75rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.month-outlook__delta--up {
-  color: var(--stop);
-  background: color-mix(in srgb, var(--stop) 12%, var(--fill-well));
-}
-
-.month-outlook__share {
-  width: 100%;
-  margin-block-start: var(--space-3);
-}
-
-.month-outlook__note {
-  margin: var(--space-2) 0 0;
+.ask-entry__text span {
   color: var(--muted);
   font-size: 0.85rem;
 }
 
-.month-outlook__delta--down {
-  color: var(--ok);
-  background: color-mix(in srgb, var(--ok) 14%, var(--fill-well));
-}
-
-.fuel-use {
-  margin-block-start: var(--space-3);
-  padding-block-start: var(--space-3);
-  border-block-start: 1px solid var(--hairline);
-}
-
-.fuel-use > :first-child {
-  margin-block-start: 0;
-}
-
-.fuel-use__why {
-  margin: 0;
-  font-weight: 700;
-  line-height: 1.55;
-}
-
-.fuel-use__facts,
-.fuel-use__window {
-  display: grid;
-  gap: var(--space-2);
-  margin: var(--space-2) 0 0;
-  color: var(--muted);
-  font-size: 0.78rem;
-  font-weight: 600;
-  line-height: 1.5;
-}
-
-.fuel-use__fact {
-  display: block;
-  unicode-bidi: isolate;
+.ask-entry:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
 
 .vehicle-status {

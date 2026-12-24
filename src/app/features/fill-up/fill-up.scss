@@ -252,7 +252,7 @@
   border: 1px solid var(--hairline);
   border-radius: var(--radius);
   background: var(--fill-well);
-  color: var(--fuel);
+  color: var(--fuel-ink, var(--fuel));
   cursor: pointer;
   transition:
     border-color var(--motion) var(--ease),
@@ -351,7 +351,7 @@
 
 .log-mode__btn--on {
   background: var(--fill-paper);
-  color: var(--text);
+  color: var(--paper-text);
   box-shadow: var(--shadow-soft);
 }
 
@@ -426,6 +426,7 @@
 
 .tank-full__row {
   display: flex;
+  min-block-size: 44px;
   align-items: center;
   gap: var(--space-2);
   font-size: 0.9rem;
@@ -433,7 +434,7 @@
 }
 
 .tank-full__row input {
-  inline-size: 1.1rem;
-  block-size: 1.1rem;
+  inline-size: 1.4rem;
+  block-size: 1.4rem;
   accent-color: var(--fuel);
 }

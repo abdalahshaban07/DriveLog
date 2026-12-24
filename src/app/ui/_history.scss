@@ -56,7 +56,7 @@
 
 .history-range__btn--on {
   background: var(--tab-btn-on-bg, var(--fill-surface));
-  color: var(--text);
+  color: var(--tab-btn-on-text, var(--text));
   font-weight: 700;
   box-shadow: var(--tab-btn-on-shadow, var(--shadow-soft));
 }

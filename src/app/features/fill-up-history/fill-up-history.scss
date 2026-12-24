@@ -17,7 +17,7 @@
   padding: var(--space-4);
   border: 1px solid var(--hairline);
   border-radius: var(--radius);
-  background: var(--paper);
+  background: var(--fill-paper);
 }
 
 .history-sheet__facts {
@@ -249,7 +249,7 @@
 }
 
 .history-eco--good {
-  color: var(--ok);
+  color: var(--ok-ink);
 }
 
 .history-eco--bad .history-eco__dot {

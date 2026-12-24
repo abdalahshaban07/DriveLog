@@ -1,0 +1,359 @@
+:host {
+  --page: 68rem;
+  --edge: max(var(--space-4), calc((100% - var(--page)) / 2));
+
+  display: block;
+}
+
+h1,
+h2,
+p,
+dl,
+dd,
+figure {
+  margin: 0;
+}
+
+/* Ink in every theme, so the splash runs straight into it. */
+.hero {
+  padding: max(var(--space-4), env(safe-area-inset-top, 0px)) var(--edge) var(--space-6);
+  background:
+    radial-gradient(70% 55% at 50% 100%, rgb(232 163 23 / 20%), transparent 70%),
+    var(--card-dark);
+  color: var(--card-dark-text);
+}
+
+.hero__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.brand img {
+  border-radius: 10px;
+}
+
+.lang,
+.hero__sample {
+  min-block-size: 48px;
+  padding-inline: var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--card-dark-text) 32%, transparent);
+  border-radius: var(--radius);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lang {
+  border-color: transparent;
+}
+
+.hero__body {
+  display: grid;
+  gap: var(--space-6);
+  padding-block-start: var(--space-6);
+}
+
+.hero__copy {
+  display: grid;
+  gap: var(--space-4);
+  align-content: center;
+}
+
+h1 {
+  font-size: clamp(2.5rem, 10.5vw, 4.25rem);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.04;
+  text-wrap: balance;
+}
+
+:host-context([dir='rtl']) h1 {
+  letter-spacing: 0;
+  line-height: 1.25;
+}
+
+.hero__lead {
+  max-inline-size: 34ch;
+  color: color-mix(in srgb, var(--card-dark-text) 82%, transparent);
+  font-size: 1.125rem;
+  line-height: 1.55;
+}
+
+.hero__actions {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.hero__actions .cta {
+  padding-inline: var(--space-5);
+  font-size: 1.1rem;
+}
+
+.hero__sample {
+  min-block-size: var(--tap);
+}
+
+.hero__facts {
+  color: color-mix(in srgb, var(--card-dark-text) 72%, transparent);
+  font-size: 0.9rem;
+}
+
+/* The receipt: feeds out of the slot line by line, once. */
+.printer {
+  inline-size: min(100%, 22rem);
+  margin-inline: auto;
+}
+
+.printer__slot {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  block-size: 22px;
+  padding-inline: var(--space-3);
+  border-radius: 999px;
+  background: #050505;
+  box-shadow:
+    inset 0 2px 5px #000,
+    0 1px 0 rgb(255 255 255 / 14%);
+}
+
+.printer__slot span {
+  inline-size: 7px;
+  block-size: 7px;
+  border-radius: 50%;
+  background: var(--fuel);
+}
+
+.printer__window {
+  margin-block-start: -11px;
+  padding-inline: var(--space-4);
+  clip-path: inset(11px -3rem -3rem);
+}
+
+.slip {
+  --tooth: 14px;
+
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-6) var(--space-4) calc(var(--space-4) + var(--tooth));
+  background: #fff9f0;
+  color: #1a1814;
+  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% /
+    var(--tooth) 100%;
+  animation: print 1.5s steps(14, end) 0.5s both;
+}
+
+@keyframes print {
+  from {
+    transform: translateY(-100%);
+  }
+}
+
+.slip__title {
+  font-weight: 700;
+  text-align: center;
+}
+
+.slip__rows {
+  display: grid;
+  gap: var(--space-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.slip__rows > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.slip__rows dd {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.slip__total {
+  padding-block: var(--space-3);
+  border-block: 1px dashed #8a8072;
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+.slip__rows .slip__total dd {
+  font-weight: 700;
+}
+
+.slip__next {
+  padding: var(--space-3);
+  border-radius: 8px;
+  background: #f7dfa9;
+  font-weight: 600;
+  text-align: center;
+}
+
+h2 {
+  font-size: clamp(1.75rem, 6vw, 2.5rem);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+:host-context([dir='rtl']) h2 {
+  letter-spacing: 0;
+  line-height: 1.35;
+}
+
+.band {
+  display: grid;
+  gap: var(--space-6);
+  padding: clamp(3rem, 9vw, 6rem) var(--edge);
+}
+
+.shot {
+  justify-self: center;
+  inline-size: min(100%, 17rem);
+  max-block-size: 28rem;
+  overflow: hidden;
+  border: 8px solid var(--card-dark);
+  border-block-end: 0;
+  outline: 1px solid var(--hairline);
+  border-radius: 34px 34px 0 0;
+  mask: linear-gradient(#000 78%, #0000);
+}
+
+.shot img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+
+.points {
+  display: grid;
+  margin-block-start: var(--space-5);
+}
+
+.points > div {
+  display: grid;
+  gap: var(--space-1);
+  padding-block: var(--space-4);
+  border-block-start: 1px solid var(--hairline);
+}
+
+.points dt {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.points dd {
+  max-inline-size: 52ch;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.releases {
+  display: grid;
+  gap: var(--space-5);
+  margin-inline: var(--edge);
+  padding: clamp(1.5rem, 5vw, 3rem);
+  border: var(--border-width) solid var(--hairline);
+  border-radius: calc(var(--radius) + 10px);
+  background: var(--fill-surface);
+  scroll-margin-block-start: var(--space-4);
+}
+
+.releases__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+.releases__version {
+  color: var(--fuel-ink);
+  font-weight: 700;
+}
+
+.releases__notes {
+  display: grid;
+  gap: var(--space-4) var(--space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.releases__notes li {
+  display: grid;
+  gap: var(--space-1);
+  align-content: start;
+}
+
+.releases__notes span {
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.releases__all,
+.foot a {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  min-block-size: 44px;
+  font-weight: 700;
+  text-underline-offset: 4px;
+}
+
+.foot {
+  padding: var(--space-5) var(--edge) calc(var(--space-6) + env(safe-area-inset-bottom, 0px));
+  color: var(--muted);
+}
+
+.lang:focus-visible,
+.hero__sample:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+@media (min-width: 560px) {
+  .hero__actions {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .releases__notes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 860px) {
+  .hero__body {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    align-items: center;
+    padding-block: clamp(3rem, 8vh, 6rem);
+  }
+
+  .band {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+    align-items: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slip {
+    animation: none;
+  }
+}

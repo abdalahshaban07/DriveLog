@@ -1,12 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { TestBed } from '@angular/core/testing';
+import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { HomePage } from './home';
+import { By } from '@angular/platform-browser';
+import { MonthOutlookCard } from './cards/month-outlook/month-outlook';
 import { HomeCharts } from './home-charts';
 import { Db } from '../../data/db';
 import { I18n } from '../../i18n/i18n';
 import { InstallPwa } from '../../pwa/install-pwa';
 import { routes } from '../../app.routes';
+
+const monthCard = (fixture: ComponentFixture<HomePage>): MonthOutlookCard =>
+  fixture.debugElement.query(By.directive(MonthOutlookCard)).componentInstance;
 
 describe('HomePage', () => {
   let maintenanceRows: { id: string; type: string; dueKm: number; date: string; odometer: number }[] = [];
@@ -22,8 +27,11 @@ describe('HomePage', () => {
     updatedAt: string;
   }[] = [];
 
+  let licenseExpiry: string | undefined;
+
   beforeEach(async () => {
     fuelUseFills = [];
+    licenseExpiry = undefined;
     maintenanceRows = [];
     await TestBed.configureTestingModule({
       imports: [HomePage],
@@ -45,6 +53,7 @@ describe('HomePage', () => {
             ],
             car: () => ({
               id: 'c1',
+              licenseExpiry,
               nickname: 'Car',
               plate: 'ABC 123',
               currentOdometer: 1000,
@@ -108,14 +117,16 @@ describe('HomePage', () => {
     fixture.detectChanges();
     const page = fixture.componentInstance;
     expect(page.attention()).toEqual([]);
-    expect(page.monthOutlook().actual).toBe(0);
-    expect(page.monthOutlook().previous).toBe(0);
-    expect(page.monthOutlook().projected).toBeNull();
-    expect(page.monthVsLast()).toBeNull();
-    expect(page.fuelUse()).toBeNull();
+    const month = monthCard(fixture);
+    expect(month.monthOutlook().actual).toBe(0);
+    expect(month.monthOutlook().previous).toBe(0);
+    expect(month.monthOutlook().projected).toBeNull();
+    expect(month.monthVsLast()).toBeNull();
+    expect(month.fuelUse()).toBeNull();
+    expect(fixture.nativeElement.querySelector('.month-outlook')).toBeFalsy();
     expect(fixture.nativeElement.querySelector('.fuel-use')).toBeFalsy();
-    expect(page.monthPace(10, 31)).toBe(32);
-    expect(page.monthPace(0, 0)).toBe(0);
+    expect(month.monthPace(10, 31)).toBe(32);
+    expect(month.monthPace(0, 0)).toBe(0);
     expect(page.headerLine()).toBe('Car · \u2066ABC 123\u2069 · 1000 common.km');
     expect(page.paperLines(page.db.car()!).map((paper) => paper.tone)).toEqual(['plain', 'plain']);
     const flagged = page.paperLines({
@@ -142,8 +153,6 @@ describe('HomePage', () => {
     expect(fixture.nativeElement.querySelector('.pulse__facts')).toBeFalsy();
     expect(fixture.nativeElement.querySelector('.pulse__spend')).toBeFalsy();
     expect(fixture.nativeElement.querySelector('.period-card')).toBeFalsy();
-    expect(page.dueRoute()).toBe('/maintenance');
-    expect(page.dueTone()).toBe('none');
     expect(page.economyCaption()).toBeNull();
   });
 
@@ -334,13 +343,34 @@ describe('HomePage', () => {
     expect(fixture.nativeElement.querySelector('.fuel-use__window')?.textContent).toBe(
       'home.useWindow',
     );
-    expect(fixture.componentInstance.fuelUse()?.currentEnd).toBe(stamp(now));
+    expect(monthCard(fixture).fuelUse()?.currentEnd).toBe(stamp(now));
     const order = [...fixture.nativeElement.querySelectorAll(
       '.pulse, app-weather-tip, app-quick-log, .needs, .coming, .month-outlook, .vehicle-status',
     )].map((node: Element) => node.tagName === 'APP-WEATHER-TIP' || node.tagName === 'APP-QUICK-LOG'
       ? node.tagName.toLowerCase()
       : [...node.classList].find((name) => name !== 'list-reveal') ?? node.tagName);
     expect(order).toEqual(['app-weather-tip', 'pulse', 'app-quick-log', 'month-outlook']);
+  });
+
+  it('keeps quick log right under the main card, above what is due', () => {
+    licenseExpiry = '2000-01-01';
+    const date = '2026-01-01';
+    fuelUseFills.push({
+      id: 'f1',
+      date,
+      liters: 30,
+      cost: 600,
+      odometer: 1000,
+      distanceKm: 300,
+      tankFull: true,
+      createdAt: `${date}T00:00:00.000Z`,
+      updatedAt: `${date}T00:00:00.000Z`,
+    });
+    const fixture = TestBed.createComponent(HomePage);
+    fixture.detectChanges();
+    const quick = fixture.nativeElement.querySelector('app-quick-log') as HTMLElement;
+    expect(quick.previousElementSibling?.classList).toContain('pulse');
+    expect(quick.nextElementSibling?.classList).toContain('needs');
   });
 
   it('shows liters and km when last month fueled after the same day', () => {
@@ -376,7 +406,7 @@ describe('HomePage', () => {
     expect(facts).toContain('home.useLiters');
     expect(facts).toContain('22');
     expect(facts).toContain('40');
-    const use = fixture.componentInstance.fuelUse();
+    const use = monthCard(fixture).fuelUse();
     expect(use?.previousLiters).toBe(40);
     expect(use?.liters).toBe(22);
     if (prevEnd.getDate() > now.getDate()) {
@@ -409,7 +439,7 @@ describe('HomePage', () => {
     fuelUseFills.push(row('flat-prev', stamp(prev), 30, 400, 1400), row('flat-now', stamp(curr), 30.2, 400, 1800));
     const fixture = TestBed.createComponent(HomePage);
     fixture.detectChanges();
-    expect(fixture.componentInstance.fuelUseWhy()).toBeNull();
+    expect(monthCard(fixture).fuelUseWhy()).toBeNull();
     const facts = fixture.nativeElement.querySelector('.fuel-use__facts')?.textContent ?? '';
     expect(facts).toContain('home.useDistance');
     expect(facts).toContain('home.useLiters');

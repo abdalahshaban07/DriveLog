@@ -7,6 +7,11 @@ const insightsChartsRedirect: CanActivateFn = () =>
 
 export const routes: Routes = [
   {
+    path: 'welcome',
+    loadComponent: () =>
+      import('./features/welcome/welcome').then((m) => m.WelcomePage),
+  },
+  {
     path: 'setup',
     loadComponent: () =>
       import('./features/first-run/first-run').then((m) => m.FirstRunPage),

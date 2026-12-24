@@ -31,7 +31,7 @@
 
 .due-card__icon--soon {
   background: color-mix(in srgb, var(--fuel) 16%, transparent);
-  color: var(--fuel-deep, var(--fuel));
+  color: var(--fuel-ink);
 }
 
 .due-card__icon--overdue {
@@ -80,7 +80,7 @@
 }
 
 .status--muted {
-  color: var(--fuel-deep, var(--fuel));
+  color: var(--fuel-ink);
 }
 
 .status-sub {

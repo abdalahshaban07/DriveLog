@@ -387,11 +387,15 @@
           [checked]="assistantOnline()"
           [attr.aria-checked]="assistantOnline()"
           [attr.aria-labelledby]="assistantOnlineLbl"
+          [attr.aria-describedby]="assistantOnlineLbl + '-hint'"
           (change)="onAssistantOnline($event)"
         />
         <span class="switch__track" aria-hidden="true"></span>
       </span>
     </label>
+    <p class="line line--hint" [id]="assistantOnlineLbl + '-hint'">
+      {{ i18n.t('assistant.whenOn') }}
+    </p>
   </section>
 
   @if (!install.installed()) {

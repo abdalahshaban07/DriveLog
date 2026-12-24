@@ -7,12 +7,19 @@ import { describe, expect, it } from 'vitest';
  * /upcoming rows read as decoration rather than a warning.
  */
 const scss = readFileSync('src/app/ui/_themes.scss', 'utf8');
-const light = scss.slice(0, scss.indexOf('@media (prefers-color-scheme: dark)'));
+/** The block that opens with `start`, up to its closing brace at column 0. */
+function block(start: string): string {
+  const from = scss.indexOf(start);
+  return scss.slice(from, scss.indexOf('\n}', from));
+}
 
-function token(name: string): string {
-  const match = new RegExp(`--${name}:\\s*(#[0-9a-fA-F]{6});`).exec(light);
+const light = block(':root,');
+const daylight = block('@mixin paper-daylight');
+
+function token(name: string, from = light): string {
+  const match = new RegExp(`--${name}:\\s*(#[0-9a-fA-F]{6});`).exec(from);
   if (!match) {
-    throw new Error(`--${name} not found in the light theme`);
+    throw new Error(`--${name} not found`);
   }
   return match[1]!;
 }
@@ -49,5 +56,23 @@ describe('theme contrast', () => {
   it('keeps it readable inside its own 14% badge tint', () => {
     const stop = token('stop');
     expect(contrast(stop, tint(stop, token('surface'), 0.14))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  // Dark rooms keep a light paper card: the room's pale text used to vanish on it.
+  it.each([
+    ['dark', '@mixin dark-theme-vars'],
+    ['dusk', "html[data-theme='dusk']"],
+    ['contrast', "html[data-theme='contrast']"],
+  ])('keeps every paper ink readable on the light card in the %s theme', (_name, start) => {
+    const theme = block(start);
+    const paper = token('paper', theme);
+    const inks = [
+      token('paper-text', theme),
+      token('paper-muted', theme),
+      ...['paper-fuel-ink', 'paper-ok', 'paper-warn', 'paper-stop'].map((ink) => token(ink, daylight)),
+    ];
+    for (const ink of inks) {
+      expect(contrast(ink, paper), `${ink} on ${paper}`).toBeGreaterThanOrEqual(4.5);
+    }
   });
 });

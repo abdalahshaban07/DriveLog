@@ -29,7 +29,6 @@ describe('MorePage', () => {
     expect(el.textContent).toContain('more.group.app');
     expect(el.textContent).toContain('more.group.logs');
     expect(el.textContent).toContain('more.group.tools');
-    expect(el.textContent).toContain('more.group.support');
     expect(el.textContent).toContain('more.help');
     expect(el.textContent).toContain('more.help.hint');
     expect(el.textContent).toContain('more.contact');
@@ -39,14 +38,12 @@ describe('MorePage', () => {
     expect(el.querySelector('a[href="/history/fill-ups"]')).toBeNull();
     expect(el.querySelectorAll('a.line').length).toBe(11);
     expect(el.querySelectorAll('.mark svg').length).toBe(11);
-    expect(el.querySelector('.line--feature')).toBeTruthy();
-    expect(el.querySelector('.panel--duo')).toBeTruthy();
+    expect(el.querySelectorAll('.panel--tiles a.line').length).toBe(8);
     expect(el.querySelector('.car-chip')).toBeNull();
     expect(MORE_SECTIONS.map((s) => s.headingKey)).toEqual([
-      'more.group.app',
       'more.group.logs',
       'more.group.tools',
-      'more.group.support',
+      'more.group.app',
     ]);
     for (const section of MORE_SECTIONS) {
       for (const item of section.items) {

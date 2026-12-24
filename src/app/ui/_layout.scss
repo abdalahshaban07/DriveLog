@@ -1,3 +1,11 @@
+/* The save action of a form page: always above the bottom bar, full width. */
+.dock {
+  position: fixed;
+  z-index: 90;
+  inset-inline: max(var(--space-4), calc((100% - var(--shell)) / 2 + var(--space-4)));
+  bottom: var(--dock-offset, calc(var(--nav-height) + var(--space-2)));
+}
+
 @media (min-width: 768px) {
   .shell,
   .frame {

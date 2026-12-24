@@ -81,12 +81,14 @@
       }
     </div>
 
-    <app-primary-button
-      [stretch]="true"
-      [label]="i18n.t('preTrip.save')"
-      [disabled]="saving()"
-      (pressed)="saveCheck()"
-    />
+    <div class="dock">
+      <app-primary-button
+        [stretch]="true"
+        [label]="i18n.t('preTrip.save')"
+        [disabled]="saving()"
+        (pressed)="saveCheck()"
+      />
+    </div>
 
     @if (savedFlash()) {
       <p class="pre-trip__saved" role="status">{{ i18n.t('preTrip.saved') }}</p>

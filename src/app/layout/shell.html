@@ -1,5 +1,5 @@
 @if (db.ready()) {
-  <div class="frame">
+  <div class="frame" [class.frame--wide]="wide()">
     @if (db.error()) {
       <div class="boot-error" role="alert">
         {{ i18n.t('persist.initFailed') }}
@@ -16,7 +16,7 @@
         {{ i18n.t('shell.offlineShort') }}
       </p>
     }
-    <main class="main" [class.main--setup]="!showNav()">
+    <main class="main" [class.main--setup]="!showNav()" [class.main--wide]="wide()">
       <router-outlet />
     </main>
     @if (showNav()) {
@@ -46,6 +46,15 @@
             </svg>
             <span>{{ i18n.t('nav.fuel') }}</span>
           </a>
+          <button
+            type="button"
+            class="nav__add"
+            aria-haspopup="dialog"
+            [attr.aria-label]="i18n.t('add.open')"
+            (click)="add.open()"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+          </button>
           <a
             routerLink="/maintenance"
             [class.active]="section() === 'maintenance'"
@@ -73,6 +82,7 @@
           </a>
         </div>
       </nav>
+      <app-add-sheet #add />
     }
     @if (db.savedFlash()) {
       <p class="save-toast" role="status" aria-live="polite">

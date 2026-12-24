@@ -11,6 +11,7 @@ export const currentPageKey = signal<MsgKey | null>(null);
 
 const ROUTES: readonly { path: string; key: MsgKey }[] = [
   { path: '/setup', key: 'setup.title' },
+  { path: '/welcome', key: 'welcome.title' },
   { path: '/fuel', key: 'features.fuel.title' },
   { path: '/around', key: 'features.around.title' },
   { path: '/fill-up', key: 'fillUp.title' },

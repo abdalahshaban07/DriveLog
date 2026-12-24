@@ -1,6 +1,7 @@
 
-/** User-facing release on splash and about. Schema stays on DB_VERSION. */
-export const APP_VERSION = '0.1';
+/** User-facing release on the welcome page and about. Schema stays on DB_VERSION. */
+export const APP_VERSION = '0.9';
+export const RELEASES_URL = 'https://github.com/abdalahshaban07/DriveLog/releases';
 
 export const DB_NAME = 'drivelog';
 /** v9 adds prospective maintenance revision snapshots. */

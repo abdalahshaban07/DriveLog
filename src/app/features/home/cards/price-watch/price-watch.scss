@@ -115,12 +115,12 @@
 }
 
 .price-watch__delta--up {
-  color: var(--warn);
+  color: var(--warn-ink);
   background: color-mix(in srgb, var(--warn) 16%, transparent);
 }
 
 .price-watch__delta--down {
-  color: var(--ok);
+  color: var(--ok-ink);
   background: color-mix(in srgb, var(--ok) 16%, transparent);
 }
 

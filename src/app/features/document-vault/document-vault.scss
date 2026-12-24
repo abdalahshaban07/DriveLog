@@ -101,16 +101,16 @@
 
 .vault-hero__num[data-urgency='expired'],
 .vault-hero__num[data-urgency='d1'] {
-  color: var(--vault-stop);
+  color: var(--stop);
 }
 
 .vault-hero__num[data-urgency='d7'],
 .vault-hero__num[data-urgency='d30'] {
-  color: var(--vault-warn);
+  color: var(--warn-ink);
 }
 
 .vault-hero__num[data-urgency='ok'] {
-  color: var(--vault-ok);
+  color: var(--ok-ink);
 }
 
 .vault-hero__unit {
@@ -144,8 +144,8 @@
   block-size: 2.25rem;
   padding-inline: var(--space-2);
   border-radius: 999px;
-  background: color-mix(in srgb, currentColor 14%, transparent);
-  font-size: 1.15rem;
+  background: color-mix(in srgb, currentColor 6%, transparent);
+  font-size: 1.2rem;
   font-weight: 700;
 }
 
@@ -155,15 +155,15 @@
 }
 
 .vault-stats [data-tone='ok'] strong {
-  color: var(--vault-ok);
+  color: var(--ok-ink);
 }
 
 .vault-stats [data-tone='warn'] strong {
-  color: var(--vault-warn);
+  color: var(--warn-ink);
 }
 
 .vault-stats [data-tone='stop'] strong {
-  color: var(--vault-stop);
+  color: var(--stop);
 }
 
 .vault-mark,
@@ -295,7 +295,7 @@
 }
 
 .vault-open__plus {
-  color: var(--fuel);
+  color: var(--fuel-ink, var(--fuel));
   font-size: 1.35rem;
   font-weight: 600;
   line-height: 1;
@@ -405,19 +405,19 @@
 
 .doc-chip[data-urgency='expired'],
 .doc-chip[data-urgency='d1'] {
-  background: color-mix(in srgb, var(--stop) 18%, var(--well));
+  background: color-mix(in srgb, var(--stop) 12%, var(--surface));
   color: var(--stop);
 }
 
 .doc-chip[data-urgency='d7'],
 .doc-chip[data-urgency='d30'] {
-  background: color-mix(in srgb, var(--warn) 18%, var(--well));
-  color: var(--warn);
+  background: color-mix(in srgb, var(--warn) 12%, var(--surface));
+  color: var(--warn-ink);
 }
 
 .doc-chip[data-urgency='ok'] {
-  background: color-mix(in srgb, var(--ok) 16%, var(--well));
-  color: var(--ok);
+  background: color-mix(in srgb, var(--ok) 12%, var(--surface));
+  color: var(--ok-ink);
 }
 
 .doc-card__count {
@@ -441,7 +441,7 @@
 
 .doc-card[data-urgency='d7'] .doc-card__num,
 .doc-card[data-urgency='d30'] .doc-card__num {
-  color: var(--warn);
+  color: var(--warn-ink);
 }
 
 .doc-card[data-urgency='ok'] .doc-card__num {

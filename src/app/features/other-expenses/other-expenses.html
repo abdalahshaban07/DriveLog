@@ -30,11 +30,12 @@
   </section>
   <div class="form-actions dock">
     @if (editId()) {
-      <button type="button" class="ghost" (click)="resetForm()">
+      <button type="button" class="ghost-btn" (click)="resetForm()">
         {{ i18n.t('common.cancel') }}
       </button>
     }
     <app-primary-button
+      [stretch]="true"
       [label]="i18n.t('otherExpenses.save')"
       [disabled]="saving()"
       (pressed)="save()"

@@ -1,7 +1,40 @@
+/* In dark themes the paper card stays light, so everything on it needs daylight ink.
+   `.card--paper`, `.receipt-slip` and `.on-paper` swap the room tokens for these. */
+@mixin paper-daylight {
+  --paper-scheme: light;
+  --paper-fuel-ink: #7a4300;
+  --paper-ok: #26704f;
+  --paper-ok-ink: #26704f;
+  --paper-warn: #7a4300;
+  --paper-warn-ink: #7a4300;
+  --paper-stop: #a83232;
+  --paper-surface: color-mix(in srgb, #fff 45%, var(--paper));
+  --paper-well: color-mix(in srgb, var(--paper-text) 9%, var(--paper));
+  --paper-hairline: color-mix(in srgb, var(--paper-text) 18%, transparent);
+  --paper-input-border: color-mix(in srgb, var(--paper-muted) 45%, transparent);
+}
+
+/* Paper that matches the room (light themes, dark neu): same ink as everywhere else. */
+@mixin paper-as-room($scheme) {
+  --paper-scheme: #{$scheme};
+  --paper-fuel-ink: var(--fuel-ink);
+  --paper-ok: var(--ok);
+  --paper-ok-ink: var(--ok-ink);
+  --paper-warn: var(--warn);
+  --paper-warn-ink: var(--warn-ink);
+  --paper-stop: var(--stop);
+  --paper-surface: var(--fill-surface);
+  --paper-well: var(--fill-well);
+  --paper-hairline: var(--hairline);
+  --paper-input-border: var(--input-border);
+}
+
 /* Night Receipt v3 — warm-charcoal night */
 @mixin dark-theme-vars {
+  @include paper-daylight;
   --fuel-ink: var(--fuel);
   --ok-ink: var(--mint);
+  --warn-ink: var(--warn);
   --petrol: #0e1014;
   --petrol-muted: #8a8278;
   --mint: #5cdba8;
@@ -42,6 +75,7 @@
 
 :root,
 html[data-theme='light'] {
+  @include paper-as-room(light);
   /* Night Receipt — warm paper room, ink, amber single accent */
   --petrol: #2a2620;
   --petrol-muted: #5a5248;
@@ -51,6 +85,7 @@ html[data-theme='light'] {
   /* Text-safe amber and green for light paper (AA contrast); dark themes use the bright ones. */
   --fuel-ink: #7a4300;
   --ok-ink: #26704f;
+  --warn-ink: var(--fuel-ink);
   --cta: var(--fuel);
   --cta-text: #1a1814;
   --focus: var(--fuel);
@@ -67,9 +102,6 @@ html[data-theme='light'] {
   --radius: 10px;
   --page-head-gap: var(--space-4);
   --tap: 56px;
-  --vault-ok: #1f7a4d;
-  --vault-warn: #9a5b00;
-  --vault-stop: #b42318;
   --shell: 32rem;
   --space-1: 4px;
   --space-2: 8px;
@@ -208,8 +240,10 @@ html[data-theme='dark'] {
 }
 
 html[data-theme='contrast'] {
+  @include paper-daylight;
   --fuel-ink: var(--fuel);
   --ok-ink: var(--mint);
+  --warn-ink: var(--warn);
   --petrol: #000000;
   --petrol-muted: #c8c8c8;
   --mint: #6eecc0;
@@ -248,8 +282,10 @@ html[data-theme='contrast'] {
 }
 
 html[data-theme='dusk'] {
+  @include paper-daylight;
   --fuel-ink: var(--fuel);
   --ok-ink: var(--mint);
+  --warn-ink: var(--warn);
   --petrol: #141018;
   --petrol-muted: #9a9084;
   --mint: #5cdba8;

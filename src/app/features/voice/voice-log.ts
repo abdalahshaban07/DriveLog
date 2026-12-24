@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { I18n } from '../../i18n/i18n';
 import type { MsgKey } from '../../i18n/en';
 import { Db } from '../../data/db';
@@ -21,12 +21,19 @@ const GRADE_KEYS: Record<FuelGrade, MsgKey> = {
   imports: [PrimaryButton],
   templateUrl: './voice-log.html',
   styleUrl: './voice-log.scss',
+  host: { '[class.voice-expanded]': 'expanded()' },
 })
 export class VoiceLog {
   readonly i18n = inject(I18n);
   readonly voice = inject(VoiceLogState);
   private readonly db = inject(Db);
   readonly currency = computed(() => this.db.settings().currency);
+  /** Off where the button sits beside a title and the example would not fit. */
+  readonly hint = input(true);
+  /** Listening, reviewing or explaining an error needs the full row. */
+  readonly expanded = computed(
+    () => this.voice.listening() || this.voice.stage() === 'review' || !!this.voice.error(),
+  );
 
   gradeLabel(g: FuelGrade): string {
     return this.i18n.t(GRADE_KEYS[g]);

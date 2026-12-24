@@ -137,3 +137,16 @@ describe('upcoming labels', () => {
     expect(upcomingKmLabel(item({ kmOnly: true, dueKm: 900 }), 1000, t)).toBe('home.kmOver(100)');
   });
 });
+
+it('treats a paper as valid on its due date, like the due reminders do', () => {
+  const on = (today: string) =>
+    buildUpcoming({
+      maintenance: [],
+      documents: [],
+      odometer: 0,
+      licenseExpiry: '2026-05-10',
+      today,
+    })[0]?.status;
+  expect(on('2026-05-10')).toBe('dueSoon');
+  expect(on('2026-05-11')).toBe('overdue');
+});

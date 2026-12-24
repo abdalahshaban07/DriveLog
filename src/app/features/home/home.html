@@ -55,10 +55,12 @@
           }
           @case ('vault') {
             @if (nextVaultDoc(); as doc) {
-              <a routerLink="/vault" class="vault-nudge" role="status">
-                <span class="vault-nudge__label">{{ i18n.t('vault.homeNext') }}</span>
-                <strong>{{ i18n.formatDate(doc.expiryDate) }}</strong>
-              </a>
+              <div role="status">
+                <a routerLink="/vault" class="on-paper vault-nudge">
+                  <span class="vault-nudge__label">{{ i18n.t('vault.homeNext') }}</span>
+                  <strong>{{ i18n.formatDate(doc.expiryDate) }}</strong>
+                </a>
+              </div>
             }
           }
           @case ('install') {
@@ -67,23 +69,24 @@
         }
 
         @if (backupOverdue()) {
-          @if (backupLinked()) {
-            <button
-              type="button"
-              class="vault-nudge backup-nudge backup-nudge--btn"
-              role="alert"
-              [disabled]="backupBusy()"
-              (click)="backUpFromBanner()"
-            >
-              <span class="backup-nudge__text">{{ i18n.t('backup.overdueTap') }}</span>
-              <strong class="backup-nudge__cta">{{ i18n.t('backup.now') }}</strong>
-            </button>
-          } @else {
-            <a routerLink="/settings" class="vault-nudge backup-nudge" role="alert">
-              <span class="backup-nudge__text">{{ i18n.t('backup.overdue') }}</span>
-              <strong class="backup-nudge__cta">{{ i18n.t('backup.now') }}</strong>
-            </a>
-          }
+          <div role="alert">
+            @if (backupLinked()) {
+              <button
+                type="button"
+                class="on-paper vault-nudge backup-nudge backup-nudge--btn"
+                [disabled]="backupBusy()"
+                (click)="backUpFromBanner()"
+              >
+                <span class="backup-nudge__text">{{ i18n.t('backup.overdueTap') }}</span>
+                <strong class="backup-nudge__cta">{{ i18n.t('backup.now') }}</strong>
+              </button>
+            } @else {
+              <a routerLink="/settings" class="on-paper vault-nudge backup-nudge">
+                <span class="backup-nudge__text">{{ i18n.t('backup.overdue') }}</span>
+                <strong class="backup-nudge__cta">{{ i18n.t('backup.now') }}</strong>
+              </a>
+            }
+          </div>
         }
 
         <section
@@ -193,8 +196,6 @@
           }
         </section>
 
-        <app-fuel-range />
-
         @if (!hasRealFills() && !sampleMode()) {
           <a routerLink="/fill-up" class="ghost-cta">{{ i18n.t('home.ghost.cta') }}</a>
         }
@@ -203,13 +204,11 @@
           <app-quick-log (saved)="onQuickSaved()" />
         }
 
-        <app-price-watch />
-
         @if (attention().length) {
           <section class="needs" [attr.aria-label]="i18n.t('home.needsYou')">
             <header class="needs__head">
               <h2 class="needs__title">{{ i18n.t('home.needsYou') }}</h2>
-              <a class="needs__all" routerLink="/upcoming">{{ i18n.t('home.upcoming') }}</a>
+              <a class="needs__all" routerLink="/upcoming">{{ i18n.t('home.seeMore') }}</a>
             </header>
             <ul class="needs__list">
               @for (item of attention(); track item.id) {
@@ -268,6 +267,20 @@
           </section>
         }
 
+        <app-fuel-range />
+
+        <app-price-watch />
+
+        <a routerLink="/assistant" class="ask-entry">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3.2 13.8 9.4 20 11.2 13.8 13 12 19.2 10.2 13 4 11.2 10.2 9.4z" />
+          </svg>
+          <span class="ask-entry__text">
+            <strong>{{ i18n.t('home.ask') }}</strong>
+            <span>{{ i18n.t('home.askHint') }}</span>
+          </span>
+        </a>
+
         @if (healthAttention() > 0) {
           <section class="vehicle-status" [attr.aria-label]="i18n.t('home.vehicleStatus')">
             <header class="vehicle-status__head">
@@ -275,7 +288,11 @@
               <a routerLink="/health">{{ i18n.t('health.viewAll') }}</a>
             </header>
             <p class="vehicle-status__count">
-              {{ i18n.t('health.attentionCount', { count: healthAttention() }) }}
+              {{
+                i18n.t(healthAttention() === 1 ? 'health.attentionOne' : 'health.attentionCount', {
+                  count: healthAttention(),
+                })
+              }}
             </p>
             @if (healthTop().length) {
               <ul class="vehicle-status__list">
@@ -289,100 +306,7 @@
           </section>
         }
 
-        @if (showMonthOutlook()) {
-          @let outlook = monthOutlook();
-          <section
-            class="month-outlook"
-            role="status"
-            [attr.aria-label]="i18n.t('home.monthOutlook')"
-          >
-            <header class="month-outlook__head">
-              <h2 class="month-outlook__title">{{ i18n.t('home.monthOutlook') }}</h2>
-              <span class="month-outlook__pace">
-                {{
-                  i18n.t('home.monthPace', { day: outlook.elapsedDays, days: outlook.daysInMonth })
-                }}
-              </span>
-            </header>
-            <div
-              class="month-track"
-              role="meter"
-              [attr.aria-valuenow]="monthPace(outlook.elapsedDays, outlook.daysInMonth)"
-              aria-valuemin="0"
-              aria-valuemax="100"
-              [attr.aria-label]="
-                i18n.t('home.monthPace', { day: outlook.elapsedDays, days: outlook.daysInMonth })
-              "
-            >
-              <span
-                class="month-track__fill"
-                [style.inline-size.%]="monthPace(outlook.elapsedDays, outlook.daysInMonth)"
-              ></span>
-            </div>
-            <div class="month-outlook__strip">
-              <div class="month-outlook__cell">
-                <span class="month-outlook__label">{{ i18n.t('home.monthSpend') }}</span>
-                <strong>{{ formatMoney(outlook.actual) }}</strong>
-              </div>
-              <div class="month-outlook__cell month-outlook__cell--projected">
-                <span class="month-outlook__label">{{ i18n.t('home.projectedSpend') }}</span>
-                <strong>
-                  @if (outlook.projected != null) {
-                    {{ formatMoney(outlook.projected) }}
-                  } @else {
-                    —
-                  }
-                </strong>
-              </div>
-            </div>
-            <div class="month-outlook__vs">
-              <span class="month-outlook__label">{{ i18n.t('home.lastMonthSpend') }}</span>
-              <strong>{{ formatMoney(outlook.previous) }}</strong>
-              @if (monthVsLastLabel(); as delta) {
-                <span
-                  class="month-outlook__delta"
-                  [class.month-outlook__delta--up]="monthVsLast()?.tone === 'up'"
-                  [class.month-outlook__delta--down]="monthVsLast()?.tone === 'down'"
-                  >{{ i18n.t('home.projectedSpend') }} {{ delta }}</span
-                >
-              }
-            </div>
-            @if (fuelUse(); as use) {
-              <div class="fuel-use">
-                @if (fuelUseWhy(); as why) {
-                  <p class="fuel-use__why">{{ why }}</p>
-                }
-                <p class="fuel-use__window">{{ fuelUseWindow() }}</p>
-                <p class="fuel-use__facts">
-                  @if (use.km > 0 || use.previousKm > 0) {
-                    <span class="fuel-use__fact">
-                      {{ i18n.t('home.useDistance') }}
-                      <bdi>{{ fuelUseKm(use.km) }}</bdi>
-                      {{ i18n.t('common.km') }}
-                      {{ i18n.t('home.useVersus') }}
-                      <bdi>{{ fuelUseKm(use.previousKm) }}</bdi>
-                      {{ i18n.t('common.km') }}
-                    </span>
-                  }
-                  <span class="fuel-use__fact">
-                    {{ i18n.t('home.useLiters') }}
-                    <bdi>{{ fuelUseLiters(use.liters) }}</bdi>
-                    {{ i18n.t('home.useVersus') }}
-                    <bdi>{{ fuelUseLiters(use.previousLiters) }}</bdi>
-                  </span>
-                </p>
-              </div>
-            }
-            @if (canShareMonth()) {
-              <button type="button" class="ghost-btn month-outlook__share" (click)="shareMonth()">
-                {{ i18n.t('home.shareMonth') }}
-              </button>
-              @if (shareNote()) {
-                <p class="month-outlook__note" role="status">{{ shareNote() }}</p>
-              }
-            }
-          </section>
-        }
+        <app-month-outlook />
       }
     </section>
   }
@@ -409,7 +333,7 @@
           <a routerLink="/fill-up" class="empty-cta">{{ i18n.t('home.logFillUp') }}</a>
         </div>
       } @else {
-        <article class="report-hero" [attr.aria-label]="i18n.t('reports.glance.spend')">
+        <article class="report-hero on-paper" [attr.aria-label]="i18n.t('reports.glance.spend')">
           <header class="report-hero__head">
             <p class="report-hero__kicker">{{ reportSince() }}</p>
             <p class="report-hero__total" [class.metric--ghost]="totals().total <= 0">

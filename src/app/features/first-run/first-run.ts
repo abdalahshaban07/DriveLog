@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { form, FormField, required, submit, validate } from '@angular/forms/signals';
 import { Router } from '@angular/router';
-import { DEFAULT_CURRENCY, DEFAULT_LANGUAGE, DEFAULT_THEME } from '../../core/config';
+import { DEFAULT_CURRENCY, DEFAULT_THEME } from '../../core/config';
 import { Db } from '../../data/db';
 import { detectCountryCurrency } from '../../data/remote';
 import { listCurrencyOptions, validCurrency } from '../../domain/currencies';
@@ -29,7 +29,7 @@ export class FirstRunPage {
   private readonly router = inject(Router);
 
   readonly step = signal<1 | 2>(1);
-  readonly language = signal<'en' | 'ar'>(DEFAULT_LANGUAGE);
+  readonly language = signal<'en' | 'ar'>(this.i18n.language());
   readonly theme = signal<Theme>(DEFAULT_THEME);
   readonly currency = signal(DEFAULT_CURRENCY);
   readonly plate = signal('');
@@ -59,7 +59,6 @@ export class FirstRunPage {
   });
 
   constructor() {
-    void this.i18n.setLanguage(DEFAULT_LANGUAGE);
     void this.detectCurrency();
   }
 

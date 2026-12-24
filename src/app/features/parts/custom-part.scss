@@ -9,6 +9,6 @@
 
 .custom-part__alert {
   margin: 0;
-  color: var(--fuel);
+  color: var(--fuel-ink, var(--fuel));
   font-size: 0.95rem;
 }

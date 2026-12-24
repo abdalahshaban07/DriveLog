@@ -6,12 +6,10 @@
 
 <div class="assistant page">
   <p class="assistant__lead">{{ i18n.t('assistant.setupHint') }}</p>
-  <p class="assistant__privacy">{{ i18n.t('assistant.privacy') }}</p>
 
   @if (!online()) {
     <p class="assistant__status" role="status" aria-live="polite">
       {{ i18n.t('assistant.localOnly') }}
-      <a routerLink="/settings">{{ i18n.t('assistant.openSettings') }}</a>
     </p>
   } @else if (remoteDown()) {
     <p class="assistant__status" role="status" aria-live="polite">
@@ -19,7 +17,7 @@
     </p>
   }
 
-  <section class="ask" [attr.aria-label]="i18n.t('assistant.faqTitle')">
+  <section class="ask on-paper" [attr.aria-label]="i18n.t('assistant.faqTitle')">
     <div class="ask-field">
       <input
         #queryInput
@@ -43,11 +41,20 @@
         <button
           type="button"
           class="ask-icon"
-          [attr.aria-label]="i18n.t('assistant.clear')"
+          [attr.aria-label]="i18n.t('assistant.clearInput')"
           [disabled]="busy()"
           (click)="clearQuery()"
         >
-          ×
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17" /></svg>
+        </button>
+        <button
+          type="button"
+          class="ask-icon ask-icon--send"
+          [attr.aria-label]="i18n.t('assistant.send')"
+          [disabled]="busy()"
+          (click)="sendTyped()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" /></svg>
         </button>
       } @else {
         <button
@@ -59,7 +66,9 @@
           [disabled]="busy()"
           (click)="toggleMenu()"
         >
-          ⌄
+          <svg viewBox="0 0 24 24" aria-hidden="true" [class.ask-icon__up]="menuOpen()">
+            <path d="M6 9l6 6 6-6" />
+          </svg>
         </button>
       }
     </div>
@@ -89,7 +98,7 @@
             <button
               type="button"
               class="ask-hit"
-              [class.on]="!browsing() && item.key === firstHitKey()"
+              [class.on]="!browsing() && item.key === completion()?.key"
               [disabled]="busy()"
               (click)="sendFaq(item)"
             >
@@ -107,11 +116,11 @@
   </section>
 
   @if (busy()) {
-    <div class="answer answer--loading" role="status" [attr.aria-label]="i18n.t('common.loading')">
+    <div class="answer answer--loading on-paper" role="status" [attr.aria-label]="i18n.t('common.loading')">
       <span class="chat__spinner" aria-hidden="true"></span>
     </div>
   } @else if (reply(); as answer) {
-    <article #answerEl class="answer" [attr.data-source]="answer.source">
+    <article #answerEl class="answer on-paper" [attr.data-source]="answer.source">
       @if (answer.card; as card) {
         <p class="reply__kicker">{{ card.kicker }}</p>
         <p class="reply__figure">
@@ -167,9 +176,18 @@
       } @else {
         {{ i18n.t(statusKey()!) }}
       }
-      @if (statusKey() === 'assistant.localOnly' || statusKey() === 'assistant.network') {
+      @if (statusKey() === 'assistant.network') {
         <a routerLink="/settings">{{ i18n.t('assistant.openSettings') }}</a>
       }
     </p>
+  }
+
+  <p class="assistant__privacy">
+    {{ i18n.t(online() ? 'assistant.privacy' : 'assistant.whenOn') }}
+  </p>
+  @if (!online()) {
+    <button type="button" class="ghost-btn assistant__turn-on" (click)="turnOn()">
+      {{ i18n.t('assistant.turnOn') }}
+    </button>
   }
 </div>

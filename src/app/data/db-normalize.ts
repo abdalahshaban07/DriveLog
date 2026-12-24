@@ -353,8 +353,8 @@ export function normalizeSettings(raw: unknown): Settings {
     firstRealFillAt: o.firstRealFillAt ? String(o.firstRealFillAt) : undefined,
     firstDueAt: o.firstDueAt ? String(o.firstDueAt) : undefined,
     customMaintenanceTypes: normalizeCustomTypes(o.customMaintenanceTypes),
-    // Persist online toggle; discard legacy BYOK key fields.
-    assistantEnabled: o.assistantEnabled === false ? false : true,
+    // Opt-in only. Legacy assistantEnabled was on by default, so it is dropped with the BYOK keys.
+    assistantOptIn: o.assistantOptIn === true ? true : undefined,
     soonThresholdRatio: Number.isFinite(soon) ? soon : DEFAULT_SOON_THRESHOLD,
     notifyMaintenance: o.notifyMaintenance === false ? false : true,
     notifyBudget: o.notifyBudget === false ? false : true,

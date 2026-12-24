@@ -1,3 +1,7 @@
+.pre-trip {
+  padding-block-end: calc(var(--tap) + var(--space-6));
+}
+
 .pre-trip__warn {
   margin: 0;
   padding: var(--space-3) var(--space-4);
@@ -27,7 +31,7 @@
 }
 
 .pre-trip__meter[data-ready='true'] .pre-trip__status {
-  color: var(--ok);
+  color: var(--ok-ink);
 }
 
 .pre-trip__score {
@@ -177,7 +181,7 @@
   padding: var(--space-2) var(--space-3);
   border-radius: calc(var(--radius) - 4px);
   background: color-mix(in srgb, var(--ok) 14%, transparent);
-  color: var(--ok);
+  color: var(--ok-ink);
   font-weight: 700;
 }
 
@@ -224,12 +228,12 @@
 
 .pre-trip__badge[data-ready='true'] {
   background: color-mix(in srgb, var(--ok) 18%, transparent);
-  color: var(--ok);
+  color: var(--ok-ink);
 }
 
 .pre-trip__badge[data-ready='false'] {
   background: color-mix(in srgb, var(--warn) 18%, transparent);
-  color: var(--warn);
+  color: var(--warn-ink);
 }
 
 .pre-trip__frac {
