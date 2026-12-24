@@ -22,7 +22,6 @@ describe('HomePage', () => {
     cost: number;
     odometer: number;
     distanceKm: number;
-    tankFull: boolean;
     createdAt: string;
     updatedAt: string;
   }[] = [];
@@ -212,7 +211,6 @@ describe('HomePage', () => {
         cost: 914,
         odometer: 1514,
         distanceKm: 514,
-        tankFull: true,
         ...stamp(today),
       },
       {
@@ -222,7 +220,6 @@ describe('HomePage', () => {
         cost: 5000,
         odometer: 100,
         distanceKm: 400,
-        tankFull: true,
         ...stamp('2020-01-01'),
       },
     );
@@ -266,7 +263,6 @@ describe('HomePage', () => {
         cost: 914,
         odometer: 1514,
         distanceKm: 514,
-        tankFull: true,
         ...stamp(today),
       },
       {
@@ -276,7 +272,6 @@ describe('HomePage', () => {
         cost: 5000,
         odometer: 100,
         distanceKm: 400,
-        tankFull: true,
         ...stamp('2020-01-01'),
       },
     );
@@ -326,7 +321,6 @@ describe('HomePage', () => {
       cost: liters,
       odometer,
       distanceKm,
-      tankFull: true,
       createdAt: `${date}T00:00:00.000Z`,
       updatedAt: `${date}T00:00:00.000Z`,
     });
@@ -362,7 +356,6 @@ describe('HomePage', () => {
       cost: 600,
       odometer: 1000,
       distanceKm: 300,
-      tankFull: true,
       createdAt: `${date}T00:00:00.000Z`,
       updatedAt: `${date}T00:00:00.000Z`,
     });
@@ -389,7 +382,6 @@ describe('HomePage', () => {
       cost: liters * 20,
       odometer,
       distanceKm,
-      tankFull: true,
       createdAt: `${date}T00:00:00.000Z`,
       updatedAt: `${date}T00:00:00.000Z`,
     });
@@ -432,7 +424,6 @@ describe('HomePage', () => {
       cost: liters,
       odometer,
       distanceKm,
-      tankFull: true,
       createdAt: `${date}T00:00:00.000Z`,
       updatedAt: `${date}T00:00:00.000Z`,
     });

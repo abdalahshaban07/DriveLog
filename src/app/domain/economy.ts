@@ -50,16 +50,48 @@ export function computePerFillSegments(fillUps: readonly FillUp[]): EconomySegme
   return computeEconomySegments(fillUps);
 }
 
-export function latestEconomy(fillUps: readonly FillUp[]): EconomySegment | null {
-  const perFill = computePerFillSegments(fillUps);
-  if (perFill.length > 0) {
-    return perFill[perFill.length - 1]!;
+/**
+ * Fills behind every consumption figure the app shows. One fill alone reads wrong as soon
+ * as it is a small top-up: 10 L after 300 km is not a car that burns 3.3 L/100 km.
+ */
+export const RECENT_ECONOMY_FILLS = 5;
+
+export type AverageEconomy = {
+  l100: number;
+  costPerKm: number;
+  /** Fills the average covers. */
+  fills: number;
+};
+
+function averageEconomy(segments: readonly EconomySegment[]): AverageEconomy | null {
+  let liters = 0;
+  let cost = 0;
+  let distance = 0;
+  for (const s of segments) {
+    liters += (s.litersPer100Km * s.distanceKm) / 100;
+    cost += s.totalCost;
+    distance += s.distanceKm;
   }
-  const segments = computeEconomySegments(fillUps);
-  return segments.length === 0 ? null : segments[segments.length - 1]!;
+  if (distance <= 0) {
+    return null;
+  }
+  return { l100: (liters / distance) * 100, costPerKm: cost / distance, fills: segments.length };
 }
 
-/** Distance-weighted overall. Null unless two+ valid segments (else same as latest). */
+/** Distance-weighted average of the last few fills. */
+export function recentEconomy(segments: readonly EconomySegment[]): AverageEconomy | null {
+  return averageEconomy(segments.slice(-RECENT_ECONOMY_FILLS));
+}
+
+/** The same average as it stood after each fill, for rows, sparklines and charts. */
+export function runningEconomy(segments: readonly EconomySegment[]): { endId: string; l100: number }[] {
+  return segments.map((s, i) => ({
+    endId: s.endId,
+    l100: recentEconomy(segments.slice(0, i + 1))!.l100,
+  }));
+}
+
+/** Distance-weighted over every fill. Null unless two+ valid segments. */
 export function overallLitersPer100Km(fillUps: readonly FillUp[]): number | null {
   const segments = computeEconomySegments(fillUps);
   if (segments.length < 2) {
@@ -103,7 +135,6 @@ function windowStartDateOnly(now: Date, windowDays: number): string {
 
 /**
  * Rolling cost/km from economy segments whose end fill date falls in the window.
- * Prefers per-fill segments when any exist; else full-to-full.
  */
 export function rollingCostPerKm(
   fillUps: readonly FillUp[],
@@ -483,22 +514,26 @@ export function buildFuelCostGlance(
   };
 }
 
-/** Min full segments before below-baseline chip / vs-avg tips can fire. */
-const EFFICIENCY_BASELINE_MIN_SEGMENTS = 3;
-/** Latest L/100 must be this fraction worse than prior baseline. */
+/** Fills needed on each side before recent use is compared with usual. */
+export const COMPARE_MIN_FILLS = 3;
+/** Share of the recent fills that must lean the same way as their average. */
+const COMPARE_AGREE_SHARE = 0.8;
+/** Recent L/100 must be this fraction worse than the usual one. */
 export const EFFICIENCY_WORSE_THRESHOLD = 0.15;
 /** |deltaPct| below this → flat vs personal average. */
 export const TANK_ECONOMY_FLAT_PCT = 3;
 
 export type EfficiencyBelowBaseline = {
   endId: string;
-  lastL100: number;
+  recentL100: number;
   baselineL100: number;
   pctWorse: number;
 };
 
 export type TankEconomyVsAvg = {
   endId: string;
+  /** Fills in the recent average. */
+  count: number;
   currentL100: number;
   baselineL100: number;
   /** (current - baseline) / baseline * 100; positive = higher use. */
@@ -506,71 +541,69 @@ export type TankEconomyVsAvg = {
   direction: 'better' | 'worse' | 'flat';
 };
 
-function segmentsForBaseline(fillUps: readonly FillUp[]): EconomySegment[] {
-  const perFill = computePerFillSegments(fillUps);
-  return perFill.length > 0 ? perFill : computeEconomySegments(fillUps);
+function directionOf(pct: number): TankEconomyVsAvg['direction'] {
+  if (Math.abs(pct) < TANK_ECONOMY_FLAT_PCT) {
+    return 'flat';
+  }
+  return pct > 0 ? 'worse' : 'better';
 }
 
 /**
- * Latest segment L/100 vs distance-weighted average of prior segments.
- * Needs ≥3 segments (latest + ≥2 priors). Lower L/100 = better.
+ * Recent average L/100 against the average of the fills before it. Lower L/100 = better.
+ * Null while there is too little history, or while the fills disagree: a small top-up moves
+ * the average for a fill or two without the car using any more or less. A change counts once
+ * the average has leaned the same way after two fills running and most of the recent fills
+ * lean with it.
  */
-export function tankEconomyVsAvg(
-  fillUps: readonly FillUp[],
-  minSegments: number = EFFICIENCY_BASELINE_MIN_SEGMENTS,
-  flatPct: number = TANK_ECONOMY_FLAT_PCT,
-): TankEconomyVsAvg | null {
-  const segments = segmentsForBaseline(fillUps);
-  if (segments.length < minSegments) {
+export function economyVsUsual(segments: readonly EconomySegment[]): TankEconomyVsAvg | null {
+  const count = Math.min(RECENT_ECONOMY_FILLS, segments.length - COMPARE_MIN_FILLS);
+  if (count < COMPARE_MIN_FILLS) {
     return null;
   }
-  const last = segments[segments.length - 1]!;
-  const prior = segments.slice(0, -1);
-  let liters = 0;
-  let distance = 0;
-  for (const s of prior) {
-    liters += (s.litersPer100Km * s.distanceKm) / 100;
-    distance += s.distanceKm;
-  }
-  if (distance <= 0) {
+  const compareAt = (end: number) => {
+    const recent = averageEconomy(segments.slice(end - count, end));
+    const usual = averageEconomy(segments.slice(0, end - count));
+    return recent && usual && usual.l100 > 0
+      ? { recent: recent.l100, usual: usual.l100, pct: (recent.l100 / usual.l100 - 1) * 100 }
+      : null;
+  };
+  const now = compareAt(segments.length);
+  if (!now) {
     return null;
   }
-  const baselineL100 = (liters / distance) * 100;
-  if (baselineL100 <= 0) {
-    return null;
-  }
-  const deltaPct = ((last.litersPer100Km - baselineL100) / baselineL100) * 100;
-  let direction: TankEconomyVsAvg['direction'] = 'flat';
-  if (deltaPct <= -flatPct) {
-    direction = 'better';
-  } else if (deltaPct >= flatPct) {
-    direction = 'worse';
+  const direction = directionOf(now.pct);
+  if (direction !== 'flat') {
+    const before = compareAt(segments.length - 1);
+    const agreeing = segments
+      .slice(-count)
+      .filter((s) => s.litersPer100Km > now.usual === now.pct > 0).length;
+    if (directionOf(before?.pct ?? 0) !== direction || agreeing / count < COMPARE_AGREE_SHARE) {
+      return null;
+    }
   }
   return {
-    endId: last.endId,
-    currentL100: last.litersPer100Km,
-    baselineL100,
-    deltaPct,
+    endId: segments[segments.length - 1]!.endId,
+    count,
+    currentL100: now.recent,
+    baselineL100: now.usual,
+    deltaPct: now.pct,
     direction,
   };
 }
 
-/**
- * True when latest segment L/100 is ≥15% worse than distance-weighted
- * baseline of prior segments (≥3 total). Prefers per-fill segments.
- */
-export function efficiencyBelowBaseline(
-  fillUps: readonly FillUp[],
-  minSegments: number = EFFICIENCY_BASELINE_MIN_SEGMENTS,
-  worseThreshold: number = EFFICIENCY_WORSE_THRESHOLD,
-): EfficiencyBelowBaseline | null {
-  const cmp = tankEconomyVsAvg(fillUps, minSegments, 0);
-  if (!cmp || cmp.deltaPct < worseThreshold * 100) {
+export function tankEconomyVsAvg(fillUps: readonly FillUp[]): TankEconomyVsAvg | null {
+  return economyVsUsual(computeEconomySegments(fillUps));
+}
+
+/** Set when recent use is at least 15% above usual. */
+export function efficiencyBelowBaseline(fillUps: readonly FillUp[]): EfficiencyBelowBaseline | null {
+  const cmp = tankEconomyVsAvg(fillUps);
+  if (!cmp || cmp.deltaPct < EFFICIENCY_WORSE_THRESHOLD * 100) {
     return null;
   }
   return {
     endId: cmp.endId,
-    lastL100: cmp.currentL100,
+    recentL100: cmp.currentL100,
     baselineL100: cmp.baselineL100,
     pctWorse: cmp.deltaPct,
   };

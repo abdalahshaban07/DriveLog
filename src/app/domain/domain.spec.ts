@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { currencyLabel, currencyWord, listCurrencyOptions, validCurrency } from './currencies';
-import { knownOdometer, latestEconomy } from './economy';
+import { computeEconomySegments, knownOdometer } from './economy';
 import { runEconomySelfCheck } from './economy.check';
 import { runMaintenanceFieldsSelfCheck } from './maintenance-fields.check';
 import type { FillUp } from './models';
 import { buildDueItems, nextDueItem, todayDateOnly } from './dues';
 
 function fill(
-  partial: Partial<FillUp> & Pick<FillUp, 'id' | 'odometer' | 'liters' | 'cost' | 'tankFull'>,
+  partial: Partial<FillUp> & Pick<FillUp, 'id' | 'odometer' | 'liters' | 'cost'>,
 ): FillUp {
   return {
     date: '2026-01-01',
@@ -43,11 +43,11 @@ describe('fill-up cost', () => {
 describe('economy', () => {
   it('every fill is a point from odometer gaps: 20 L over 250 km, then 45 L over 250 km', () => {
     runEconomySelfCheck();
-    const latest = latestEconomy([
-      fill({ id: 'a', odometer: 10000, liters: 50, cost: 70, tankFull: true }),
-      fill({ id: 'b', odometer: 10250, liters: 20, cost: 30, tankFull: false }),
-      fill({ id: 'c', odometer: 10500, liters: 45, cost: 65, tankFull: true }),
-    ]);
+    const latest = computeEconomySegments([
+      fill({ id: 'a', odometer: 10000, liters: 50, cost: 70 }),
+      fill({ id: 'b', odometer: 10250, liters: 20, cost: 30 }),
+      fill({ id: 'c', odometer: 10500, liters: 45, cost: 65 }),
+    ]).at(-1);
     expect(latest?.distanceKm).toBe(250);
     expect(latest?.litersPer100Km).toBe(18);
     expect(latest?.costPerKm).toBe(0.26);
@@ -62,7 +62,6 @@ describe('economy', () => {
         odometer: 10000,
         liters: 40,
         cost: 100,
-        tankFull: true,
         distanceKm: 200,
         date: '2026-03-10',
       }),
@@ -71,7 +70,6 @@ describe('economy', () => {
         odometer: 10200,
         liters: 40,
         cost: 200,
-        tankFull: true,
         distanceKm: 200,
         date: '2026-03-18',
       }),
@@ -80,7 +78,6 @@ describe('economy', () => {
         odometer: 9800,
         liters: 40,
         cost: 999,
-        tankFull: true,
         distanceKm: 100,
         date: '2026-01-01',
       }),
@@ -113,7 +110,7 @@ describe('economy', () => {
       liters: number,
       cost: number,
       distanceKm: number,
-    ) => fill({ id, odometer: 1000, liters, cost, tankFull: true, date, distanceKm });
+    ) => fill({ id, odometer: 1000, liters, cost, date, distanceKm });
 
     expect(
       fuelBillWhy(
@@ -139,8 +136,8 @@ describe('economy', () => {
     expect(
       fuelBillWhy(
         [
-          fill({ id: 'a', odometer: 1, liters: 10, cost: 100, tankFull: true, date: '2026-02-10' }),
-          fill({ id: 'b', odometer: 2, liters: 20, cost: 200, tankFull: true, date: '2026-03-10' }),
+          fill({ id: 'a', odometer: 1, liters: 10, cost: 100, date: '2026-02-10' }),
+          fill({ id: 'b', odometer: 2, liters: 20, cost: 200, date: '2026-03-10' }),
         ],
         now,
       ),
@@ -159,7 +156,7 @@ describe('economy', () => {
     const { fuelUseCompare } = await import('./economy');
     const now = new Date(2026, 2, 10);
     const trip = (id: string, date: string, liters: number, distanceKm: number, odometer: number) =>
-      fill({ id, odometer, liters, cost: liters, tankFull: true, date, distanceKm });
+      fill({ id, odometer, liters, cost: liters, date, distanceKm });
 
     const shorter = fuelUseCompare(
       [trip('a', '2026-02-05', 39, 510, 1510), trip('b', '2026-03-05', 24, 320, 1830)],
@@ -220,9 +217,9 @@ describe('economy', () => {
 
     const fromOdometer = fuelUseCompare(
       [
-        fill({ id: 'base', odometer: 1000, liters: 5, cost: 5, tankFull: true, date: '2026-01-01', distanceKm: 50 }),
-        fill({ id: 'feb', odometer: 1400, liters: 30, cost: 30, tankFull: true, date: '2026-02-05' }),
-        fill({ id: 'mar', odometer: 1700, liters: 20, cost: 20, tankFull: true, date: '2026-03-05' }),
+        fill({ id: 'base', odometer: 1000, liters: 5, cost: 5, date: '2026-01-01', distanceKm: 50 }),
+        fill({ id: 'feb', odometer: 1400, liters: 30, cost: 30, date: '2026-02-05' }),
+        fill({ id: 'mar', odometer: 1700, liters: 20, cost: 20, date: '2026-03-05' }),
       ],
       now,
     );
@@ -236,7 +233,7 @@ describe('economy', () => {
     const noDistance = fuelUseCompare(
       [
         trip('a', '2026-02-05', 39, 510, 1000),
-        fill({ id: 'b', odometer: 1000, liters: 24, cost: 24, tankFull: true, date: '2026-03-05' }),
+        fill({ id: 'b', odometer: 1000, liters: 24, cost: 24, date: '2026-03-05' }),
       ],
       now,
     );
@@ -273,116 +270,37 @@ describe('economy', () => {
     });
   });
 
-  it('tankEconomyVsAvg compares latest to prior average', async () => {
+  /** Five fills at 8 L/100 km, then five that burn `liters` over the same 500 km. */
+  const shifted = (liters: number) =>
+    Array.from({ length: 10 }, (_, i) =>
+      fill({
+        id: `s${i}`,
+        odometer: 10000 + i * 500,
+        liters: i < 5 ? 40 : liters,
+        cost: 50,
+        distanceKm: 500,
+        date: `2026-${String(i + 1).padStart(2, '0')}-01`,
+      }),
+    );
+
+  it('tankEconomyVsAvg compares the recent average to the one before it', async () => {
     const { tankEconomyVsAvg } = await import('./economy');
-    const fills = [
-      fill({
-        id: 'a',
-        odometer: 10000,
-        liters: 40,
-        cost: 50,
-        tankFull: true,
-        distanceKm: 500,
-        date: '2026-01-01',
-      }),
-      fill({
-        id: 'b',
-        odometer: 10500,
-        liters: 40,
-        cost: 50,
-        tankFull: true,
-        distanceKm: 500,
-        date: '2026-02-01',
-      }),
-      fill({
-        id: 'c',
-        odometer: 11000,
-        liters: 50,
-        cost: 60,
-        tankFull: true,
-        distanceKm: 500,
-        date: '2026-03-01',
-      }),
-    ];
-    const worse = tankEconomyVsAvg(fills);
-    expect(worse).not.toBeNull();
+    const worse = tankEconomyVsAvg(shifted(50));
     expect(worse!.direction).toBe('worse');
     expect(worse!.baselineL100).toBeCloseTo(8, 5);
     expect(worse!.currentL100).toBeCloseTo(10, 5);
-
-    const betterFills = [
-      fills[0]!,
-      fills[1]!,
-      fill({
-        id: 'ok',
-        odometer: 11000,
-        liters: 35,
-        cost: 45,
-        tankFull: true,
-        distanceKm: 500,
-        date: '2026-03-01',
-      }),
-    ];
-    const better = tankEconomyVsAvg(betterFills);
-    expect(better!.direction).toBe('better');
-    expect(tankEconomyVsAvg(fills.slice(0, 2))).toBeNull();
+    expect(tankEconomyVsAvg(shifted(35))!.direction).toBe('better');
+    expect(tankEconomyVsAvg(shifted(50).slice(0, 5))).toBeNull();
   });
 
-  it('efficiencyBelowBaseline fires when latest is ≥15% worse', async () => {
+  it('efficiencyBelowBaseline fires when recent use is ≥15% worse', async () => {
     const { efficiencyBelowBaseline } = await import('./economy');
-    // Three per-fill segments: 8, 8, then 10 L/100 (= +25% vs baseline 8)
-    const fills = [
-      fill({
-        id: 'a',
-        odometer: 10000,
-        liters: 40,
-        cost: 50,
-        tankFull: true,
-        distanceKm: 500,
-        date: '2026-01-01',
-      }),
-      fill({
-        id: 'b',
-        odometer: 10500,
-        liters: 40,
-        cost: 50,
-        tankFull: true,
-        distanceKm: 500,
-        date: '2026-02-01',
-      }),
-      fill({
-        id: 'c',
-        odometer: 11000,
-        liters: 50,
-        cost: 60,
-        tankFull: true,
-        distanceKm: 500,
-        date: '2026-03-01',
-      }),
-    ];
-    const hit = efficiencyBelowBaseline(fills);
-    expect(hit).not.toBeNull();
-    expect(hit!.endId).toBe('c');
+    const hit = efficiencyBelowBaseline(shifted(50));
+    expect(hit!.endId).toBe('s9');
     expect(hit!.baselineL100).toBeCloseTo(8, 5);
-    expect(hit!.lastL100).toBeCloseTo(10, 5);
+    expect(hit!.recentL100).toBeCloseTo(10, 5);
     expect(hit!.pctWorse).toBeCloseTo(25, 5);
-
-    expect(
-      efficiencyBelowBaseline([
-        fills[0]!,
-        fills[1]!,
-        fill({
-          id: 'ok',
-          odometer: 11000,
-          liters: 41,
-          cost: 50,
-          tankFull: true,
-          distanceKm: 500,
-          date: '2026-03-01',
-        }),
-      ]),
-    ).toBeNull();
-    expect(efficiencyBelowBaseline(fills.slice(0, 2))).toBeNull();
+    expect(efficiencyBelowBaseline(shifted(41))).toBeNull();
   });
 });
 
@@ -393,8 +311,8 @@ describe('odometer', () => {
 
   it('recalculates after highest fill-up removed', () => {
     const fills = [
-      fill({ id: 'a', odometer: 10000, liters: 40, cost: 50, tankFull: true }),
-      fill({ id: 'b', odometer: 11000, liters: 40, cost: 50, tankFull: true }),
+      fill({ id: 'a', odometer: 10000, liters: 40, cost: 50 }),
+      fill({ id: 'b', odometer: 11000, liters: 40, cost: 50 }),
     ];
     expect(knownOdometer(9000, fills, [])).toBe(11000);
     expect(
@@ -614,13 +532,12 @@ describe('export history', () => {
     const { filterFillUps, fillUpsToCsv, fillUpsToPdf, formatFuelGradeLabel } =
       await import('./export-history');
     const rows = [
-      fill({ id: 'a', odometer: 1000, liters: 40, cost: 50, tankFull: true, fuelGrade: 'diesel' }),
+      fill({ id: 'a', odometer: 1000, liters: 40, cost: 50, fuelGrade: 'diesel' }),
       fill({
         id: 'b',
         odometer: 1100,
         liters: 40,
         cost: 50,
-        tankFull: true,
         fuelGrade: 'gasoline92',
         date: '2026-02-01',
       }),
@@ -815,7 +732,6 @@ describe('export history', () => {
           odometer: 1200,
           liters: 40,
           cost: 80,
-          tankFull: true,
           fuelGrade: 'gasoline95',
           date: '2026-03-02',
           placeLabel: 'Nasr City',
@@ -989,13 +905,14 @@ describe('insights series', () => {
   it('builds economy trend from odometer gaps without a full tank', async () => {
     const { costPerKmTrend, economyTrend } = await import('./insights');
     const fills = [
-      fill({ id: 'a', odometer: 1000, liters: 40, cost: 80, tankFull: false, date: '2026-01-02' }),
-      fill({ id: 'b', odometer: 1200, liters: 30, cost: 60, tankFull: false, date: '2026-02-02' }),
-      fill({ id: 'c', odometer: 1500, liters: 36, cost: 90, tankFull: false, date: '2026-03-02' }),
+      fill({ id: 'a', odometer: 1000, liters: 40, cost: 80, date: '2026-01-02' }),
+      fill({ id: 'b', odometer: 1200, liters: 30, cost: 60, date: '2026-02-02' }),
+      fill({ id: 'c', odometer: 1500, liters: 36, cost: 90, date: '2026-03-02' }),
     ];
     expect(economyTrend(fills, {})).toEqual([
       { value: 15, date: '2026-02-02' },
-      { value: 12, date: '2026-03-02' },
+      // (30 + 36) L over 500 km: the average so far, not the last fill alone.
+      { value: 13.2, date: '2026-03-02' },
     ]);
     expect(costPerKmTrend(fills, {})).toEqual([
       { value: 0.3, date: '2026-02-02' },
@@ -1007,8 +924,8 @@ describe('insights series', () => {
     const { economyTrend } = await import('./insights');
     const trend = economyTrend(
       [
-        fill({ id: 'a', odometer: 1000, liters: 50, cost: 70, tankFull: true }),
-        fill({ id: 'b', odometer: 1200, liters: 45, cost: 65, tankFull: true }),
+        fill({ id: 'a', odometer: 1000, liters: 50, cost: 70 }),
+        fill({ id: 'b', odometer: 1200, liters: 45, cost: 65 }),
       ],
       {},
     );
@@ -1023,7 +940,6 @@ describe('insights series', () => {
         odometer: 1000,
         liters: 40,
         cost: 100,
-        tankFull: false,
         distanceKm: 200,
         date: '2026-01-04',
       }),
@@ -1032,14 +948,13 @@ describe('insights series', () => {
         odometer: 1250,
         liters: 30,
         cost: 90,
-        tankFull: false,
         distanceKm: 250,
         date: '2026-02-04',
       }),
     ];
     expect(economyTrend(fills, {})).toEqual([
       { value: 20, date: '2026-01-04' },
-      { value: 12, date: '2026-02-04' },
+      { value: 15.6, date: '2026-02-04' },
     ]);
     expect(costPerKmTrend(fills, {})).toEqual([
       { value: 0.5, date: '2026-01-04' },
@@ -1055,7 +970,6 @@ describe('insights series', () => {
         odometer: 1000,
         liters: 40,
         cost: 80,
-        tankFull: false,
         date: '2026-01-02',
         placeLabel: 'Shell',
         unitPrice: 2,
@@ -1065,7 +979,6 @@ describe('insights series', () => {
         odometer: 1200,
         liters: 30,
         cost: 90,
-        tankFull: false,
         date: '2026-02-02',
         placeLabel: 'Total',
       }),
@@ -1074,7 +987,6 @@ describe('insights series', () => {
         odometer: 1500,
         liters: 20,
         cost: 40,
-        tankFull: false,
         date: '2026-02-20',
         placeLabel: 'Shell',
       }),
@@ -1100,7 +1012,6 @@ describe('insights series', () => {
           odometer: 1000,
           liters: 40,
           cost: 80,
-          tankFull: true,
           fuelGrade: 'diesel',
         }),
         fill({
@@ -1108,11 +1019,10 @@ describe('insights series', () => {
           odometer: 1100,
           liters: 40,
           cost: 40,
-          tankFull: true,
           fuelGrade: 'gasoline92',
           date: '2026-02-01',
         }),
-        fill({ id: 'c', odometer: 1200, liters: 40, cost: 20, tankFull: true, date: '2026-02-15' }),
+        fill({ id: 'c', odometer: 1200, liters: 40, cost: 20, date: '2026-02-15' }),
       ],
       {},
     );
@@ -1124,8 +1034,8 @@ describe('insights series', () => {
     expect(
       fuelGradeCostShare(
         [
-          fill({ id: 'a', odometer: 1000, liters: 10, cost: 80, tankFull: true, date: '2026-01-02' }),
-          fill({ id: 'b', odometer: 1100, liters: 10, cost: 40, tankFull: true, date: '2026-03-02' }),
+          fill({ id: 'a', odometer: 1000, liters: 10, cost: 80, date: '2026-01-02' }),
+          fill({ id: 'b', odometer: 1100, liters: 10, cost: 40, date: '2026-03-02' }),
         ],
         { from: '2026-02-01', to: '2026-03-31' },
       ),
@@ -1225,7 +1135,6 @@ describe('report brief', () => {
           odometer: 1100,
           liters: 10,
           cost: 40,
-          tankFull: true,
           date: '2026-02-02',
           distanceKm: 120,
         }),
@@ -1234,7 +1143,6 @@ describe('report brief', () => {
           odometer: 900,
           liters: 99,
           cost: 200,
-          tankFull: true,
           date: '2026-01-01',
           distanceKm: 400,
         }),

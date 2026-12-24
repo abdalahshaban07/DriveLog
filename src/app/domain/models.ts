@@ -96,8 +96,6 @@ export interface FillUp {
   distanceKm?: number;
   liters: number;
   cost: number;
-  /** Legacy flag from old data and backups. Kept so imports round-trip; the range estimate reads it. */
-  tankFull: boolean;
   fuelGrade?: FuelGrade;
   /** Snapshot ¢/L at log time */
   unitPrice?: number;

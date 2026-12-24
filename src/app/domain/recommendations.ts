@@ -209,7 +209,7 @@ function fuelTipKey(fills: readonly FillUp[], car: Car): string {
     return 'fuel.tip.betterThanUsual';
   }
   const fuel = fuelDashboardMetrics(fills);
-  if (fuel.lastL100 != null && fuel.lastL100 > HIGH_L100) {
+  if (fuel.recentL100 != null && fuel.recentL100 > HIGH_L100) {
     return 'fuel.tip.highConsumption';
   }
   if (fills.length < 2) {
@@ -305,24 +305,15 @@ export function buildRecommendations(input: {
   }
 
   const fuel = fuelDashboardMetrics(input.fills);
-  if (fuel.lastL100 != null && fuel.lastL100 > HIGH_L100) {
+  if (fuel.recentL100 != null && fuel.recentL100 > HIGH_L100) {
     candidates.push({
       id: 'fuel-high',
       kind: 'fuel',
       titleKey: 'rec.fuel.high.title',
       bodyKey: 'rec.fuel.high.body',
-      bodyParams: { l100: fuel.lastL100 },
+      bodyParams: { l100: fuel.recentL100 },
       tone: 'fuel',
       route: '/fuel',
-    });
-  } else if (fuel.lastL100 == null && input.fills.length > 0) {
-    candidates.push({
-      id: 'fuel-full',
-      kind: 'fuel',
-      titleKey: 'rec.fuel.full.title',
-      bodyKey: 'rec.fuel.full.body',
-      tone: 'fuel',
-      route: '/fill-up',
     });
   } else if (input.fills.length < 2) {
     candidates.push({

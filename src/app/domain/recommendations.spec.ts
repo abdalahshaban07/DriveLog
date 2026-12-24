@@ -24,7 +24,7 @@ function car(partial: Partial<Car> & Pick<Car, 'id'>): Car {
 }
 
 function fill(
-  partial: Partial<FillUp> & Pick<FillUp, 'id' | 'date' | 'cost' | 'liters' | 'odometer' | 'tankFull'>,
+  partial: Partial<FillUp> & Pick<FillUp, 'id' | 'date' | 'cost' | 'liters' | 'odometer'>,
 ): FillUp {
   return {
     createdAt: '2026-01-01T00:00:00.000Z',
@@ -37,7 +37,7 @@ describe('buildMonthOutlook', () => {
   it('sums all expense categories for the current month', () => {
     const now = new Date(2026, 2, 10);
     const fills = [
-      fill({ id: 'f1', date: '2026-03-05', cost: 100, liters: 40, odometer: 1100, tankFull: true }),
+      fill({ id: 'f1', date: '2026-03-05', cost: 100, liters: 40, odometer: 1100 }),
     ];
     const maintenance = [
       {
@@ -66,9 +66,9 @@ describe('buildMonthOutlook', () => {
   it('keeps last month out of the current month the coach reads', () => {
     const now = new Date(2026, 9, 8);
     const fills = [
-      fill({ id: 'early', date: '2026-10-02', cost: 948, liters: 40, odometer: 1, tankFull: true }),
-      fill({ id: 'late', date: '2026-10-06', cost: 914, liters: 30, odometer: 2, tankFull: true }),
-      fill({ id: 'sept', date: '2026-09-20', cost: 25543, liters: 90, odometer: 3, tankFull: true }),
+      fill({ id: 'early', date: '2026-10-02', cost: 948, liters: 40, odometer: 1 }),
+      fill({ id: 'late', date: '2026-10-06', cost: 914, liters: 30, odometer: 2 }),
+      fill({ id: 'sept', date: '2026-09-20', cost: 25543, liters: 90, odometer: 3 }),
     ];
     const month = currentMonthSpend(fills, [], [], [], now);
     expect(month.total).toBe(1862);
@@ -78,8 +78,8 @@ describe('buildMonthOutlook', () => {
   it('sums last month for the comparison', () => {
     const outlook = buildMonthOutlook(
       [
-        fill({ id: 'f1', date: '2026-03-05', cost: 100, liters: 40, odometer: 1100, tankFull: true }),
-        fill({ id: 'f0', date: '2026-02-20', cost: 80, liters: 30, odometer: 1000, tankFull: true }),
+        fill({ id: 'f1', date: '2026-03-05', cost: 100, liters: 40, odometer: 1100 }),
+        fill({ id: 'f0', date: '2026-02-20', cost: 80, liters: 30, odometer: 1000 }),
       ],
       [],
       [],
@@ -92,7 +92,7 @@ describe('buildMonthOutlook', () => {
   it('projects spend when at least 3 days elapsed and one expense', () => {
     const now = new Date(2026, 2, 10);
     const outlook = buildMonthOutlook(
-      [fill({ id: 'f1', date: '2026-03-01', cost: 300, liters: 40, odometer: 1100, tankFull: true })],
+      [fill({ id: 'f1', date: '2026-03-01', cost: 300, liters: 40, odometer: 1100 })],
       [],
       [],
       [],
@@ -105,7 +105,7 @@ describe('buildMonthOutlook', () => {
     const early = new Date(2026, 2, 2);
     expect(
       buildMonthOutlook(
-        [fill({ id: 'f1', date: '2026-03-01', cost: 100, liters: 40, odometer: 1100, tankFull: true })],
+        [fill({ id: 'f1', date: '2026-03-01', cost: 100, liters: 40, odometer: 1100 })],
         [],
         [],
         [],
@@ -190,7 +190,6 @@ describe('buildRecommendations', () => {
           cost: 100,
           liters: 50,
           odometer: 1000,
-          tankFull: true,
           distanceKm: 100,
         }),
         fill({
@@ -200,7 +199,6 @@ describe('buildRecommendations', () => {
           cost: 120,
           liters: 60,
           odometer: 1100,
-          tankFull: true,
           distanceKm: 100,
         }),
       ],
@@ -225,7 +223,6 @@ describe('buildRecommendations', () => {
           cost: 900,
           liters: 40,
           odometer: 1200,
-          tankFull: true,
         }),
       ],
       maintenance: [
@@ -265,12 +262,12 @@ describe('buildRecommendations', () => {
 
 describe('buildRecommendations: the spending-pace card', () => {
   const oneFill = [
-    fill({ id: 'f1', carId: 'c1', date: '2026-03-02', cost: 500, liters: 40, odometer: 1400, tankFull: true }),
+    fill({ id: 'f1', carId: 'c1', date: '2026-03-02', cost: 500, liters: 40, odometer: 1400 }),
   ];
   const threeFills = [
-    fill({ id: 'f1', carId: 'c1', date: '2026-03-02', cost: 100, liters: 20, odometer: 1200, tankFull: true }),
-    fill({ id: 'f2', carId: 'c1', date: '2026-03-08', cost: 100, liters: 20, odometer: 1400, tankFull: true }),
-    fill({ id: 'f3', carId: 'c1', date: '2026-03-14', cost: 100, liters: 20, odometer: 1600, tankFull: true }),
+    fill({ id: 'f1', carId: 'c1', date: '2026-03-02', cost: 100, liters: 20, odometer: 1200 }),
+    fill({ id: 'f2', carId: 'c1', date: '2026-03-08', cost: 100, liters: 20, odometer: 1400 }),
+    fill({ id: 'f3', carId: 'c1', date: '2026-03-14', cost: 100, liters: 20, odometer: 1600 }),
   ];
 
   it('stays quiet when one early expense is the whole month', () => {

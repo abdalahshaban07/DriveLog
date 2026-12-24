@@ -24,6 +24,8 @@ export interface FuelRangeEstimate {
 export const RANGE_MIN_SPAN_DAYS = 14;
 /** Nudge fires at or below this many days left. */
 export const RANGE_LOW_DAYS = 2;
+/** Fills replayed to estimate the tank. A longer replay only piles up rounding drift. */
+const TANK_REPLAY_FILLS = 5;
 /** Absurd economy means bad data, not a thirsty car. */
 const MAX_SANE_L100 = 100;
 
@@ -43,12 +45,14 @@ function todayDay(now: Date): string {
 }
 
 /**
- * Full-to-full economy + observed km/day project the remaining range.
- * Null until two full fills and ~two weeks of history exist.
+ * Average economy + observed km/day project the remaining range.
+ * Null until two fills and ~two weeks of history exist.
  *
- * The tank is only known full right after a fill marked full: that fill is the anchor.
- * Liters bought after the anchor are added back, so a top-up does not reset the gauge.
- * When no odometer reading is newer than the anchor, the km since then are projected from
+ * Nobody is asked whether the tank was filled. Recent fills are replayed instead: each adds
+ * its liters, the km between them burn some, and the tank never goes below empty or above
+ * capacity. What was in the tank before the first one is unknown and counts as nothing, so
+ * the estimate leans low rather than promise km that may not be there.
+ * When no odometer reading is newer than the last fill, the km since then are projected from
  * the observed pace and the estimate is flagged.
  */
 export function estimateFuelRange(
@@ -56,8 +60,8 @@ export function estimateFuelRange(
   fills: readonly FillUp[],
   now: Date = new Date(),
 ): FuelRangeEstimate | null {
-  // Two fills are the baseline this card promises. One fill is not a full-to-full
-  // history, even when it carries a stored trip distance that yields a segment.
+  // Two fills are the baseline this card promises. One fill is not a history, even when
+  // it carries a stored trip distance that yields a segment.
   if (fills.length < 2) {
     return null;
   }
@@ -67,27 +71,17 @@ export function estimateFuelRange(
   }
   const ordered = [...fills]
     .sort((a, b) => a.odometer - b.odometer || a.createdAt.localeCompare(b.createdAt));
-  if (ordered.length === 0) {
-    return null;
-  }
-  const firstFull = ordered[0]!;
-  const lastFill = ordered[ordered.length - 1]!;
-  // The tank is only known full right after a fill that says so; legacy rows carry no such
-  // mark, so they fall back to the newest fill and behave as they always did.
-  const fullFills = ordered.filter((fill) => fill.tankFull === true);
-  const anchor = fullFills.length > 0 ? fullFills[fullFills.length - 1]! : lastFill;
-  const addedAfterAnchor = ordered
-    .slice(ordered.indexOf(anchor) + 1)
-    .reduce((sum, fill) => sum + Math.max(0, fill.liters), 0);
+  const first = ordered[0]!;
+  const last = ordered[ordered.length - 1]!;
 
-  const odometerAhead = car.currentOdometer - anchor.odometer;
+  const odometerAhead = car.currentOdometer - last.odometer;
   const today = todayDay(now);
   // The pace divides by the days the odometer actually covers, not by the days since it stalled.
-  const span = daySpan(firstFull.date, odometerAhead > 0 ? today : anchor.date);
+  const span = daySpan(first.date, odometerAhead > 0 ? today : last.date);
   if (span < RANGE_MIN_SPAN_DAYS) {
     return null;
   }
-  const kmDriven = car.currentOdometer - firstFull.odometer;
+  const kmDriven = car.currentOdometer - first.odometer;
   if (kmDriven <= 0) {
     return null;
   }
@@ -108,18 +102,22 @@ export function estimateFuelRange(
   const capacity =
     configured != null && Number.isFinite(configured) && configured > 0
       ? configured
-      : anchor.liters;
-  if (!(capacity > 0) || !Number.isFinite(capacity)) {
-    return null;
+      : Math.max(...ordered.map((fill) => fill.liters));
+
+  const burn = (km: number): number => (Math.max(0, km) * l100) / 100;
+  let tank = 0;
+  let odometer = first.odometer;
+  for (const fill of ordered.slice(-TANK_REPLAY_FILLS)) {
+    tank = Math.max(0, tank - burn(fill.odometer - odometer));
+    tank = Math.min(capacity, tank + Math.max(0, fill.liters));
+    odometer = fill.odometer;
   }
 
-  // No reading past the anchor means the app cannot see the driving; project it from the pace.
-  const daysSinceAnchor = Math.max(0, daySpan(anchor.date, today));
-  const estimated = odometerAhead === 0 && daysSinceAnchor > 0;
-  const kmSince =
-    odometerAhead > 0 ? odometerAhead : odometerAhead === 0 ? kmPerDay * daysSinceAnchor : 0;
-  const used = (kmSince * l100) / 100;
-  const remaining = Math.min(capacity, Math.max(0, capacity - used + addedAfterAnchor));
+  // No reading past the last fill means the app cannot see the driving; project it from the pace.
+  const daysSinceLast = Math.max(0, daySpan(last.date, today));
+  const estimated = odometerAhead === 0 && daysSinceLast > 0;
+  const kmSince = odometerAhead === 0 ? kmPerDay * daysSinceLast : odometerAhead;
+  const remaining = Math.max(0, tank - burn(kmSince));
 
   const rawKm = (remaining * 100) / l100;
   const kmLeft = Math.round(rawKm / 5) * 5;

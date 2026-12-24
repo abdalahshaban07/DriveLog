@@ -417,24 +417,3 @@
     transform: none;
   }
 }
-
-.tank-full {
-  display: grid;
-  gap: var(--space-1);
-  margin-block-start: var(--space-2);
-}
-
-.tank-full__row {
-  display: flex;
-  min-block-size: 44px;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: 0.9rem;
-  font-weight: 600;
-}
-
-.tank-full__row input {
-  inline-size: 1.4rem;
-  block-size: 1.4rem;
-  accent-color: var(--fuel);
-}

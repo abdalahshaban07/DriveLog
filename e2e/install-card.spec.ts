@@ -19,7 +19,6 @@ async function makeRealUser(page: Page): Promise<void> {
           odometer: 44100,
           liters: 30,
           cost: 420,
-          tankFull: true,
           fuelGrade: 'gasoline92',
           currency: 'EGP',
           date: d,

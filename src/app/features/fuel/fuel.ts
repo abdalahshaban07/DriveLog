@@ -191,9 +191,17 @@ export class FuelPage {
     return pct > 0 ? 'worse' : 'better';
   }
 
+  /** Names what the figure averages, once there are enough fills to call it that. */
+  economyKicker(): string {
+    const count = this.board().recentFills;
+    return count < 3
+      ? this.i18n.t('fuel.economy')
+      : this.i18n.t('fuel.economyBasis', { count: this.i18n.formatNumber(count) });
+  }
+
   economyLine(): string {
     const board = this.board();
-    const value = this.formatL100(board.lastL100 ?? board.overallL100);
+    const value = this.formatL100(board.recentL100 ?? board.overallL100);
     const tone = this.economyTone();
     if (tone === 'none') {
       return this.i18n.t('fuel.economyLine', { value });

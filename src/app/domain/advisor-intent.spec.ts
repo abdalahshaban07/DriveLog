@@ -262,7 +262,7 @@ function logs(over: Partial<CoachLogs> = {}): CoachLogs {
     periodTotal: 100,
     maintenanceCount: 3,
     breakdownCount: 2,
-    lastL100: 8,
+    recentL100: 8,
     ...over,
   };
 }
@@ -342,7 +342,7 @@ describe('car summary intent', () => {
     const reply = localCoachAnswer(
       'ملخص عن العربيه',
       { ...facts(), healthItems: [{ part: 'brakes', status: 'soon' } as never] },
-      logs({ periodTotal: 1862, lastL100: 8.4 }),
+      logs({ periodTotal: 1862, recentL100: 8.4 }),
       t,
     );
     expect(reply.source).toBe('local');

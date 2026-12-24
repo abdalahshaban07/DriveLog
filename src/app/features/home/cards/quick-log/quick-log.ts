@@ -163,7 +163,6 @@ export class QuickLog {
         cost: this.cost(),
         unitPrice: unit,
         fuelGrade: grade,
-        tankFull: false,
         distanceKm: this.distanceNum(),
         date: todayDateOnly(),
       });

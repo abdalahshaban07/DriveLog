@@ -100,10 +100,10 @@
             <div class="pulse__hero-copy">
               <span class="pulse__kicker">{{ i18n.t('home.economy') }}</span>
               <p class="pulse__figure">
-                <strong [class.metric--ghost]="fuelMetrics().lastL100 == null">
-                  @if (fuelMetrics().lastL100 != null) {
+                <strong [class.metric--ghost]="fuelMetrics().recentL100 == null">
+                  @if (fuelMetrics().recentL100 != null) {
                     {{
-                      i18n.formatNumber(fuelMetrics().lastL100!, {
+                      i18n.formatNumber(fuelMetrics().recentL100!, {
                         minimumFractionDigits: 1,
                         maximumFractionDigits: 1,
                       })
@@ -112,7 +112,7 @@
                     —.—
                   }
                 </strong>
-                @if (fuelMetrics().lastL100 != null) {
+                @if (fuelMetrics().recentL100 != null) {
                   <span class="pulse__unit">{{ i18n.t('common.lPer100') }}</span>
                 }
               </p>
@@ -130,8 +130,8 @@
                     {{ i18n.formatUnit(fuelPulse().overallL100!, 'common.lPer100', 1) }}
                   </span>
                 }
-                @if (fuelMetrics().lastKmPerL != null) {
-                  <span>{{ i18n.formatUnit(fuelMetrics().lastKmPerL!, 'common.kmPerL', 1) }}</span>
+                @if (fuelMetrics().recentKmPerL != null) {
+                  <span>{{ i18n.formatUnit(fuelMetrics().recentKmPerL!, 'common.kmPerL', 1) }}</span>
                 }
               </p>
             </div>
@@ -373,11 +373,11 @@
           }
 
           <ul class="report-spec">
-            @if (fuelMetrics().lastL100 != null) {
+            @if (fuelMetrics().recentL100 != null) {
               <li class="report-spec__row">
                 <span class="report-spec__label">{{ i18n.t('reports.glance.economy') }}</span>
                 <strong class="report-spec__value">
-                  {{ i18n.formatUnit(fuelMetrics().lastL100!, 'common.lPer100', 1) }}
+                  {{ i18n.formatUnit(fuelMetrics().recentL100!, 'common.lPer100', 1) }}
                 </strong>
                 @if (economyVsUsual(); as vs) {
                   <span class="report-spec__hint">

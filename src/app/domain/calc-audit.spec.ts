@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   computePerFillSegments,
   fuelMonthCompare,
-  latestEconomy,
   monthFuelSpend,
   rollingCostPerKm,
 } from './economy';
@@ -11,7 +10,6 @@ import type { FillUp } from './models';
 
 function f(p: Partial<FillUp> & Pick<FillUp, 'id' | 'odometer' | 'liters' | 'cost'>): FillUp {
   return {
-    tankFull: true,
     date: '2026-03-10',
     createdAt: '2026-03-10T08:00:00.000Z',
     updatedAt: '2026-03-10T08:00:00.000Z',
@@ -22,7 +20,9 @@ function f(p: Partial<FillUp> & Pick<FillUp, 'id' | 'odometer' | 'liters' | 'cos
 describe('calculation audit (hand-computed fixtures)', () => {
   it('per-fill L/100km and cost/km match hand math', () => {
     // 37.5 L over 250 km = 15 L/100km; 525 EGP / 250 km = 2.1 per km
-    const s = latestEconomy([f({ id: 'a', odometer: 1250, liters: 37.5, cost: 525, distanceKm: 250 })]);
+    const [s] = computePerFillSegments([
+      f({ id: 'a', odometer: 1250, liters: 37.5, cost: 525, distanceKm: 250 }),
+    ]);
     expect(s?.litersPer100Km).toBeCloseTo(15, 10);
     expect(s?.costPerKm).toBeCloseTo(2.1, 10);
   });
@@ -37,7 +37,6 @@ describe('calculation audit (hand-computed fixtures)', () => {
     const segs = computePerFillSegments(rows);
     expect(segs.map((x) => x.endId)).toEqual(['n', 'u']);
     expect(segs.every((x) => Number.isFinite(x.litersPer100Km) && x.distanceKm === 100)).toBe(true);
-    expect(latestEconomy(rows)?.distanceKm).toBe(100);
     expect(rollingCostPerKm([rows[0]!], new Date(2026, 2, 12))).toBeNull();
   });
 
@@ -165,7 +164,7 @@ describe('distance comes from odometer readings only', () => {
 describe('backup import validation', () => {
   it('rejects fill-ups with non-numeric liters or cost instead of storing NaN', async () => {
     const { normalizeFillUp } = await import('../data/db-normalize');
-    const ok = { id: 'x', odometer: 100, liters: 10, cost: 100, tankFull: false, date: '2026-03-01', createdAt: 'c', updatedAt: 'u' };
+    const ok = { id: 'x', odometer: 100, liters: 10, cost: 100, date: '2026-03-01', createdAt: 'c', updatedAt: 'u' };
     expect(normalizeFillUp(ok).liters).toBe(10);
     expect(() => normalizeFillUp({ ...ok, liters: 'abc' })).toThrow('backup.invalid');
     expect(() => normalizeFillUp({ ...ok, cost: 'free' })).toThrow('backup.invalid');
