@@ -1,51 +1,55 @@
 {
-  "id": "notes-1cd8f824",
+  "id": "notes-2ffacd0e",
   "en": [
     {
-      "icon": "wrench",
-      "kicker": "Coming up",
-      "title": "One list for what’s next",
-      "body": "Overdue items and the next 90 days — service, license, registration, and vault dates including insurance — on one screen.",
-      "points": [
-        "Opened from Home",
-        "Overdue first, then by date",
-        "Kilometres-only rows when they’re close"
-      ]
+      "icon": "sparkle",
+      "kicker": "Everywhere",
+      "title": "Add anything in two taps",
+      "body": "The + button in the bottom bar opens a fill-up, service, expense, breakdown or document."
     },
     {
-      "icon": "chart",
-      "kicker": "Month",
-      "title": "Share this month",
-      "body": "One tap on the month outlook sends fuel, maintenance, and other costs as text.",
-      "points": [
-        "This month, this car",
-        "Copies the text if sharing isn’t available",
-        "Hidden when the month is empty"
-      ]
+      "icon": "fuel",
+      "kicker": "Home",
+      "title": "Quick log is right at the top",
+      "body": "Log a fill-up from Home by typing or by voice, just under your fuel use."
+    },
+    {
+      "icon": "palette",
+      "kicker": "More",
+      "title": "A tidier app",
+      "body": "More fits on one screen, save buttons stay within reach, and text is easier to read in every theme."
+    },
+    {
+      "icon": "sparkle",
+      "kicker": "AI",
+      "title": "AI only when you want it",
+      "body": "AI answers are off until you turn them on. Importing a backup never changes your choice."
     }
   ],
   "ar": [
     {
-      "icon": "wrench",
-      "kicker": "الجاي",
-      "title": "قائمة واحدة للي جاي",
-      "body": "المتأخر والـ ٩٠ يوم الجايين — صيانة، رخصة، ترخيص، وتواريخ الخزنة ومنها التأمين — في شاشة واحدة.",
-      "points": [
-        "بتتفتح من الرئيسية",
-        "المتأخر الأول وبعدين بالتاريخ",
-        "صفوف الكيلومتر تظهر لما تقرب"
-      ]
+      "icon": "sparkle",
+      "kicker": "في كل مكان",
+      "title": "ضيف أي حاجة بضغطتين",
+      "body": "زرار + في الشريط اللي تحت بيفتح تعبئة أو صيانة أو مصروف أو عطل أو مستند."
     },
     {
-      "icon": "chart",
-      "kicker": "الشهر",
-      "title": "شارك الشهر",
-      "body": "ضغطة على نظرة الشهر تبعت البنزين والصيانة والمصاريف التانية كنص.",
-      "points": [
-        "الشهر ده، العربية دي",
-        "النص بيتنسخ لو المشاركة مش متاحة",
-        "الشهر الفاضي من غير زر"
-      ]
+      "icon": "fuel",
+      "kicker": "الرئيسية",
+      "title": "التسجيل السريع بقى فوق",
+      "body": "سجّل التعبئة من الرئيسية بالكتابة أو بصوتك، تحت استهلاكك على طول."
+    },
+    {
+      "icon": "palette",
+      "kicker": "المزيد",
+      "title": "تطبيق مترتب أكتر",
+      "body": "صفحة المزيد بقت شاشة واحدة، وزراير الحفظ قريبة من إيدك، والكلام أوضح في كل المظاهر."
+    },
+    {
+      "icon": "sparkle",
+      "kicker": "الذكاء الاصطناعي",
+      "title": "الذكاء الاصطناعي بمزاجك",
+      "body": "الإجابات مقفولة لحد ما تشغّلها، واستيراد نسخة احتياطية مش بيغيّر اختيارك."
     }
   ]
 }
