@@ -31,7 +31,8 @@ android {
     }
     signingConfigs {
         if (keystorePath) {
-            store {
+            // Not "store": Gradle has something of its own by that name.
+            drivelog {
                 storeFile file(keystorePath)
                 storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
                 keyAlias System.getenv('ANDROID_KEY_ALIAS')
@@ -41,7 +42,7 @@ android {
     }
     buildTypes {
         release {
-            signingConfig keystorePath ? signingConfigs.store : signingConfigs.debug
+            signingConfig keystorePath ? signingConfigs.drivelog : signingConfigs.debug
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }

@@ -56,6 +56,12 @@ jobs:
         run: |
           chmod +x gradlew
           mkdir -p ../apk
+          # A key for this run only, so the signing here is the signing of a published app.
+          export ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/test.p12" ANDROID_KEY_ALIAS=test
+          ANDROID_KEYSTORE_PASSWORD=$(openssl rand -hex 16)
+          export ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_PASSWORD=$ANDROID_KEYSTORE_PASSWORD
+          keytool -genkeypair -storetype PKCS12 -keystore "$ANDROID_KEYSTORE_FILE" -alias test \
+            -storepass:env ANDROID_KEYSTORE_PASSWORD -keyalg RSA -keysize 2048 -validity 2 -dname CN=test
           ANDROID_VERSION_CODE=1000 ./gradlew --no-daemon assembleRelease
           cp app/build/outputs/apk/release/app-release.apk ../apk/app.apk
           ANDROID_VERSION_CODE=1001 ./gradlew --no-daemon assembleRelease
@@ -131,6 +137,7 @@ jobs:
           emulator-options: -no-snapshot-save -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -camera-back emulated
           script: |
             adb shell dumpsys webviewupdate | head -20
+            if [ "${{ matrix.part }}" = phone ]; then bash scripts/smoke-apk.sh apk/app.apk; fi
             npx playwright test -c native/playwright.config.ts ${{ matrix.specs }}
       - name: A test failed
         if: steps.first.outcome == 'failure' && hashFiles('test-results/emulator-died') == ''
@@ -153,6 +160,7 @@ jobs:
           emulator-options: -no-snapshot-save -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -camera-back emulated
           script: |
             adb shell dumpsys webviewupdate | head -20
+            if [ "${{ matrix.part }}" = phone ]; then bash scripts/smoke-apk.sh apk/app.apk; fi
             npx playwright test -c native/playwright.config.ts ${{ matrix.specs }}
       - if: always()
         uses: actions/upload-artifact@v4

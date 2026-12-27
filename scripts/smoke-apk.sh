@@ -14,11 +14,14 @@ open_and_check() {
   adb shell am start -n "$PKG/.MainActivity"
   sleep 25
   adb exec-out screencap -p > "$SHOTS/$1.png"
-  adb shell dumpsys activity activities | grep "topResumedActivity=" | grep -q "$PKG" || { echo "::error::the app is not on the screen"; adb logcat -d -b crash; exit 1; }
+  local front crash
+  front=$(adb shell dumpsys activity activities | grep "topResumedActivity=" || true)
+  [[ $front == *"$PKG"* ]] || { echo "::error::the app is not on the screen"; adb logcat -d -b crash; exit 1; }
   adb shell pidof "$PKG" > /dev/null || { echo "::error::the app is not running"; adb logcat -d -b crash; exit 1; }
-  if adb logcat -d -b crash | grep -q "$PKG"; then
+  crash=$(adb logcat -d -b crash)
+  if [[ $crash == *"$PKG"* ]]; then
     echo "::error::the app crashed"
-    adb logcat -d -b crash
+    echo "$crash"
     exit 1
   fi
 }
@@ -31,4 +34,4 @@ fi
 # Over the previous one when there is one: Android refuses a different key or an older number.
 adb install -r "$NEW"
 open_and_check published
-adb shell dumpsys package "$PKG" | grep -E "versionCode|versionName" | head -2
+adb shell dumpsys package "$PKG" | grep -m2 -E "versionCode|versionName" || true
