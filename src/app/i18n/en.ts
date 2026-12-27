@@ -1673,6 +1673,18 @@ export const en = {
   'fuelRange.emptyTitle': 'The tank may be empty',
   'fuelRange.emptyBody': 'Log a fill-up to reset the estimate.',
   'fuelRange.cta': 'Log fill-up',
+  'restore.title': 'Have a backup?',
+  'restore.pick': 'Restore from a backup',
+  'restore.body': 'Choose the backup file and all your records come back. Look in Documents/DriveLog or Google Drive.',
+  'restore.done': 'Restored {fills} fill-ups totalling {fuel}, {services} services totalling {cost}, and {others} other expenses.',
+  'restore.open': 'Open the app',
+  'restore.brokenTitle': 'Could not open your records',
+  'restore.brokenBody': 'The records file is still on this phone; nothing was deleted. Try again, and if it still fails restore your last backup.',
+  'restore.retry': 'Try again',
+  'restore.startEmpty': 'Start over without the old records',
+  'backup.dailyTitle': 'Automatic daily backup',
+  'backup.dailyHint': 'Saved by itself the first time you open the app each day. Keeps the last 7, and they stay if you remove the app.',
+  'backup.doneApp': 'Backup restored. A copy of your previous data was saved in Documents/DriveLog first.',
 } as const;
 
 export type MsgKey = keyof typeof en;

@@ -17,6 +17,7 @@ import {
   SCHEMA_STORES,
 } from '../core/config';
 import { RECORD_STORE, type StoreOp } from './record-store';
+import { UPGRADE_BACKUP } from './upgrade-backup';
 import type { CountryFuelPrices } from './remote';
 import { todayDateOnly } from '../domain/dues';
 import {
@@ -121,6 +122,12 @@ const puts = (store: string, rows: readonly unknown[]): StoreOp[] =>
 const deletes = (store: string, rows: readonly { id: string }[]): StoreOp[] =>
   rows.map((row) => ({ kind: 'delete', store, key: row.id }));
 
+/** The assistant key and its endpoint never leave the device. */
+function withoutAssistant(all: Settings): Settings {
+  const { assistantApiKey: _k, assistantBaseUrl: _b, assistantModel: _m, ...settings } = all;
+  return settings;
+}
+
 type DbSnapshot = {
   cars: Car[];
   car: Car | null;
@@ -218,6 +225,7 @@ export class Db {
   readonly hasCar = computed(() => this._car() !== null);
 
   private readonly records = inject(RECORD_STORE);
+  private readonly upgradeBackup = inject(UPGRADE_BACKUP);
 
   async init(): Promise<void> {
     try {
@@ -259,7 +267,37 @@ export class Db {
         this.records.getAll<BackupState>(BACKUP_STATE_STORE),
       ]);
 
-      this._maintenanceRevisions.set((await this.records.getAll<MaintenanceRevision>('maintenanceRevisions')).map(normalizeMaintenanceRevision));
+      const revisionsRaw = await this.records.getAll<MaintenanceRevision>('maintenanceRevisions');
+      this._maintenanceRevisions.set(revisionsRaw.map(normalizeMaintenanceRevision));
+      let storedBackupState = backupStateRaw[0] ?? null;
+      const appBuild = await this.upgradeBackup?.(
+        {
+          version: BACKUP_VERSION,
+          exportedAt: nowIso(),
+          car: carsRaw[0] ?? null,
+          cars: carsRaw,
+          settings: withoutAssistant(settingsRaw),
+          fillUps,
+          maintenance,
+          maintenanceRevisions: revisionsRaw,
+          expensePeriods,
+          breakdowns,
+          otherExpenses,
+          milestones,
+          parts: partsRaw,
+          partOverrides: overridesRaw,
+          healthNotificationState: notifyRaw,
+          vehicleDocuments: vehicleDocsRaw,
+          preTripChecks: preTripRaw,
+          chargeSessions: chargeRaw,
+          fuelPriceHistory: priceHistoryRaw,
+        },
+        storedBackupState,
+      );
+      if (appBuild && storedBackupState?.firstRunAt && storedBackupState.appBuild !== appBuild) {
+        storedBackupState = { ...storedBackupState, appBuild };
+        await this.put(BACKUP_STATE_STORE, storedBackupState);
+      }
       let settings = normalizeSettings(settingsRaw);
       let cars = carsRaw.map(normalizeCar);
       const migrationTarget =
@@ -400,7 +438,6 @@ export class Db {
       this._preTripChecksAll.set(preTripRows);
       this._chargeSessionsAll.set(chargeRows);
       this._fuelPriceHistoryAll.set(priceHistoryRows);
-      const storedBackupState = backupStateRaw[0] ?? null;
       if (storedBackupState?.firstRunAt) {
         this._backupState.set(storedBackupState);
       } else {
@@ -414,6 +451,7 @@ export class Db {
         const seeded: BackupState = {
           ...(storedBackupState ?? { id: 'backupState' }),
           firstRunAt: oldestRecord ?? nowIso(),
+          ...(appBuild ? { appBuild } : {}),
           id: 'backupState',
         };
         await this.put(BACKUP_STATE_STORE, seeded);
@@ -428,6 +466,12 @@ export class Db {
       this._ready.set(true);
       console.error(e);
     }
+  }
+
+  /** Before a restore, when the saved records could not be opened. */
+  async resetStorage(): Promise<void> {
+    await this.records.reset?.();
+    this._error.set(null);
   }
 
   private filterForActiveCar<T extends { carId?: string }>(
@@ -1255,12 +1299,7 @@ export class Db {
   }
 
   exportBackup(): BackupFile {
-    const {
-      assistantApiKey: _k,
-      assistantBaseUrl: _b,
-      assistantModel: _m,
-      ...settings
-    } = this._settings();
+    const settings = withoutAssistant(this._settings());
     return {
       version: BACKUP_VERSION,
       exportedAt: nowIso(),

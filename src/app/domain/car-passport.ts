@@ -300,12 +300,12 @@ export async function sharePassportPdf(file: File, title: string): Promise<boole
     canShare?: (data: ShareData) => boolean;
   };
   if (typeof nav.share !== 'function') {
-    downloadFile(file);
+    await downloadFile(file);
     return false;
   }
   const shareData: ShareData = { files: [file], title };
   if (typeof nav.canShare === 'function' && !nav.canShare(shareData)) {
-    downloadFile(file);
+    await downloadFile(file);
     return false;
   }
   await nav.share(shareData);

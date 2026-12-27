@@ -403,7 +403,7 @@ export class FillUpHistoryPage {
         `drivelog-fill-ups-${new Date().toISOString().slice(0, 10)}.csv`,
         { type: 'text/csv' },
       );
-      downloadFile(file);
+      await downloadFile(file);
     } catch {
       this.shareError.set(this.i18n.t('history.shareFailed'));
     } finally {
@@ -474,7 +474,7 @@ export class FillUpHistoryPage {
         `drivelog-fill-ups-${new Date().toISOString().slice(0, 10)}.pdf`,
         { type: 'application/pdf' },
       );
-      downloadFile(file);
+      await downloadFile(file);
     } catch {
       this.shareError.set(this.i18n.t('history.shareFailed'));
     } finally {

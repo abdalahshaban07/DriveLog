@@ -159,7 +159,7 @@ export class CarPassportPage {
           shared ? this.i18n.t('passport.shared') : this.i18n.t('passport.downloaded'),
         );
       } else {
-        downloadFile(file);
+        await downloadFile(file);
         this.status.set(this.i18n.t('passport.downloaded'));
       }
     } catch {

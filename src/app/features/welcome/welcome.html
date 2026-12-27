@@ -60,15 +60,17 @@
 </div>
 
 <section class="band" aria-labelledby="welcome-points">
-  <div class="shot">
-    <img
-      [src]="screenshot()"
-      width="390"
-      height="844"
-      loading="lazy"
-      [alt]="i18n.t('welcome.shotAlt')"
-    />
-  </div>
+  @if (!native) {
+    <div class="shot">
+      <img
+        [src]="screenshot()"
+        width="390"
+        height="844"
+        loading="lazy"
+        [alt]="i18n.t('welcome.shotAlt')"
+      />
+    </div>
+  }
   <div>
     <h2 id="welcome-points">{{ i18n.t('welcome.points.title') }}</h2>
     <dl class="points">

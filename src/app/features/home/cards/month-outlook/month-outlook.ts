@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { isNative } from '../../../../core/platform';
 import { Db } from '../../../../data/db';
 import { fuelUseCompare, type FuelUseReason } from '../../../../domain/economy';
 import { buildMonthShare, monthShareIsEmpty } from '../../../../domain/month-share';
@@ -54,6 +55,10 @@ export class MonthOutlookCard {
     const title = text.split('\n')[0] ?? '';
     const nav = navigator as Navigator & { share?: (data: ShareData) => Promise<void> };
     try {
+      if (isNative()) {
+        await (await import('../../../../core/native-files')).shareText(title, text);
+        return;
+      }
       if (typeof nav.share === 'function') {
         await nav.share({ title, text });
         return;

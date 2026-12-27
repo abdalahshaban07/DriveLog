@@ -68,11 +68,28 @@ export class App {
 
   /** The page of the app that is already in front. */
   async attach(): Promise<Page> {
-    const view = await this.device.webView({ pkg: PKG }, { timeout: 60_000 });
-    const page = await view.page();
-    page.setDefaultTimeout(20_000);
-    this.current = page;
-    return page;
+    // Playwright still lists the page of a process that has just died, so match
+    // the one that is running now.
+    for (let i = 0; i < 120; i++) {
+      const pid = this.pid();
+      const view = this.device.webViews().find((v) => v.pkg() === PKG && v.pid() === pid);
+      if (view) {
+        const page = await view.page();
+        page.setDefaultTimeout(20_000);
+        this.current = page;
+        return page;
+      }
+      await wait(500);
+    }
+    throw new Error('the app has no page to attach to');
+  }
+
+  pid(): number {
+    try {
+      return Number(this.sh(`pidof ${PKG}`).trim());
+    } catch {
+      return 0;
+    }
   }
 
   /** Killed the hard way, like a crash. Android also drops the app's alarms. */

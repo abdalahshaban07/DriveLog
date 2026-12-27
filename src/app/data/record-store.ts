@@ -16,6 +16,8 @@ export interface RecordStore {
   getAll<T>(store: string): Promise<T[]>;
   /** Applied in order and in one transaction: all of it is saved, or none of it. */
   write(ops: readonly StoreOp[]): Promise<void>;
+  /** Phone only: puts records that cannot be opened aside and starts empty. */
+  reset?(): Promise<void>;
 }
 
 export const RECORD_STORE = new InjectionToken<RecordStore>('RECORD_STORE', {
@@ -33,5 +35,6 @@ export function lazyStore(load: () => Promise<RecordStore>): RecordStore {
   return {
     getAll: async <T>(store: string) => (await get()).getAll<T>(store),
     write: async (ops) => (await get()).write(ops),
+    reset: async () => (await get()).reset?.(),
   };
 }

@@ -11,6 +11,7 @@ export type NativeOp =
 export interface RecordsPlugin {
   getAll(options: { store: string }): Promise<{ rows: string[] }>;
   write(options: { ops: NativeOp[] }): Promise<void>;
+  reset(): Promise<void>;
 }
 
 /**
@@ -32,6 +33,10 @@ export class SqliteStore implements RecordStore {
     }
     const at = new Date().toISOString();
     await this.plugin.write({ ops: ops.map((op) => toNative(op, at)) });
+  }
+
+  reset(): Promise<void> {
+    return this.plugin.reset();
   }
 }
 

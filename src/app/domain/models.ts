@@ -501,6 +501,10 @@ export interface BackupState {
   lastReminderAt?: string;
   /** Optional passphrase encrypting auto-backup files; stays on-device. */
   passphrase?: string;
+  /** Phone app: the build that last opened these records. */
+  appBuild?: string;
+  /** Phone app: ISO timestamp of the last copy that left the phone. */
+  lastSharedAt?: string;
 }
 
 export const MAINTENANCE_TYPES: readonly MaintenanceType[] = [

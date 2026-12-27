@@ -54,4 +54,15 @@ public class RecordsPlugin extends Plugin {
             call.reject("nothing was saved", e);
         }
     }
+
+    /** Only after the user chose to restore: the old file stays on the phone. */
+    @PluginMethod
+    public synchronized void reset(PluginCall call) {
+        try {
+            db.setAside();
+            call.resolve();
+        } catch (RuntimeException e) {
+            call.reject("could not start again", e);
+        }
+    }
 }

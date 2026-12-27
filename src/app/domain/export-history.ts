@@ -1,3 +1,4 @@
+import { isNative } from '../core/platform';
 import { todayDateOnly } from './dues';
 import type { DateOnly, FillUp, FuelGrade, Maintenance } from './models';
 import {
@@ -501,12 +502,19 @@ export async function maintenanceToPdf(
   return pdfJobBlob({ kind: 'maintenance', rows: [...rows], copy, opts });
 }
 
-/** Always download — user shares from their file manager if they want. */
-export function downloadFile(file: File): void {
+/**
+ * Always download — user shares from their file manager if they want. The phone app
+ * has no downloads, so it opens the share sheet. False when the user closed it.
+ */
+export async function downloadFile(file: File): Promise<boolean> {
+  if (isNative()) {
+    return (await import('../core/native-files')).shareFile(file);
+  }
   const url = URL.createObjectURL(file);
   const a = document.createElement('a');
   a.href = url;
   a.download = file.name;
   a.click();
   URL.revokeObjectURL(url);
+  return true;
 }

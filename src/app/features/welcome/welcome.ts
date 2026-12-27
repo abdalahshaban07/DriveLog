@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { APP_VERSION, RELEASES_URL } from '../../core/config';
+import { isNative } from '../../core/platform';
 import { Db } from '../../data/db';
 import { buildSampleDataset } from '../../domain/sample-data';
 import { I18n } from '../../i18n/i18n';
@@ -28,6 +29,8 @@ export class WelcomePage {
   readonly whatsNew = inject(WhatsNew);
   private readonly router = inject(Router);
 
+  /** The phone app leaves the screenshots out to stay small. */
+  readonly native = isNative();
   readonly version = APP_VERSION;
   readonly releasesUrl = RELEASES_URL;
   readonly lines = EXAMPLE_LINES;

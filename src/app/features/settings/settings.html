@@ -97,7 +97,7 @@
         id="backup-import"
         class="line__input"
         type="file"
-        accept="application/json,.json"
+        [attr.accept]="autoBackup.automatic ? null : 'application/json,.json'"
         aria-describedby="backup-import-hint"
         (change)="onFile($event)"
       />
@@ -131,7 +131,7 @@
       <p class="error" role="alert">{{ importError() }}</p>
     }
     @if (importOk()) {
-      <p class="ok">{{ i18n.t('backup.done') }}</p>
+      <p class="ok">{{ i18n.t(autoBackup.automatic ? 'backup.doneApp' : 'backup.done') }}</p>
     }
     @if (importReport(); as report) {
       <p class="ok">
@@ -146,13 +146,18 @@
   </section>
 
   <section class="card list" [attr.aria-label]="i18n.t('backup.autoTitle')">
-    <p class="section-label">{{ i18n.t('backup.autoTitle') }}</p>
+    <p class="section-label">
+      {{ i18n.t(autoBackup.automatic ? 'backup.dailyTitle' : 'backup.autoTitle') }}
+    </p>
     @if (autoBackup.supported()) {
       @if (autoBackup.connected()) {
         <div class="line">
           <span class="line__text">
-            <strong>{{ autoBackup.state()?.directoryName }}</strong>
+            <strong dir="ltr">{{ autoBackup.folderName() }}</strong>
             <span class="line__sub">{{ i18n.t('backup.lastBackup') }}: {{ lastBackupLabel() }}</span>
+            @if (autoBackup.automatic) {
+              <span class="line__sub">{{ i18n.t('backup.dailyHint') }}</span>
+            }
           </span>
         </div>
         @if (autoBackup.overdue()) {
@@ -178,11 +183,13 @@
             <p class="ok">{{ i18n.t('backup.passphraseSaved') }}</p>
           }
         </div>
-        <button type="button" class="line line--danger" (click)="stopAutoBackup()">
-          <span class="line__text">
-            <strong>{{ i18n.t('backup.stop') }}</strong>
-          </span>
-        </button>
+        @if (!autoBackup.automatic) {
+          <button type="button" class="line line--danger" (click)="stopAutoBackup()">
+            <span class="line__text">
+              <strong>{{ i18n.t('backup.stop') }}</strong>
+            </span>
+          </button>
+        }
       } @else {
         <div class="line">
           <span class="line__text">

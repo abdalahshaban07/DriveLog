@@ -1,6 +1,25 @@
 <div class="stack setup page-narrow">
   <app-page-header [eyebrow]="i18n.t('app.subtitle')" [title]="i18n.t('setup.title')" />
 
+  @if (native && step() === 1) {
+    <section class="card stack" [attr.aria-label]="i18n.t('restore.title')">
+      <p class="label">{{ i18n.t(broken() ? 'restore.brokenTitle' : 'restore.title') }}</p>
+      @if (broken()) {
+        <p>{{ i18n.t('restore.brokenBody') }}</p>
+      }
+      <app-restore-backup (opened)="openApp()" />
+      @if (broken()) {
+        <button type="button" class="ghost-btn" (click)="retry()">
+          {{ i18n.t('restore.retry') }}
+        </button>
+        <button type="button" class="ghost-btn" (click)="startEmpty()">
+          {{ i18n.t('restore.startEmpty') }}
+        </button>
+      }
+    </section>
+  }
+
+  @if (!broken() && !restored()) {
   <p class="sr-only" role="status">{{ i18n.t('setup.stepOf', { n: step() }) }}</p>
   <div class="setup__progress" aria-hidden="true">
     <span [class.setup__dot--on]="step() >= 1"></span>
@@ -83,5 +102,6 @@
         (pressed)="submit()"
       />
     </div>
+  }
   }
 </div>

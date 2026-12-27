@@ -14,6 +14,7 @@ import {
 import { THEMES, LOOKS, type BackupFile, type Look, type Theme } from '../../domain/models';
 import { backupForCar, type ImportPlan } from '../../domain/backup-car';
 import type { MsgKey } from '../../i18n/en';
+import { downloadFile } from '../../domain/export-history';
 import { I18n } from '../../i18n/i18n';
 import { AutoBackup } from '../../pwa/auto-backup';
 import { InstallPwa } from '../../pwa/install-pwa';
@@ -284,28 +285,31 @@ export class SettingsPage {
     }
     const other = backupForCar(source, carId);
     const name = other.car?.nickname || carId;
-    this.saveJson(other, `drivelog-${name.replace(/\s+/g, '-')}`);
+    void this.saveJson(other, `drivelog-${name.replace(/\s+/g, '-')}`);
   }
 
-  exportBackup(prefix = 'drivelog-backup'): void {
-    this.saveJson(this.db.exportBackup(), prefix);
+  exportBackup(prefix = 'drivelog-backup'): Promise<void> {
+    return this.saveJson(this.db.exportBackup(), prefix);
   }
 
-  private saveJson(data: unknown, prefix: string): void {
-    const blob = new Blob([JSON.stringify(data, null, 2)], {
-      type: 'application/json',
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
+  private async saveJson(data: unknown, prefix: string): Promise<void> {
     const d = new Date();
     const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    a.download = `${prefix}-${day}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+    const file = new File([JSON.stringify(data, null, 2)], `${prefix}-${day}.json`, {
+      type: 'application/json',
+    });
+    try {
+      if (!(await downloadFile(file))) {
+        return;
+      }
+    } catch (err) {
+      console.error('backup export failed', err);
+      this.autoBackupError.set(this.i18n.t('backup.writeFailed'));
+      return;
+    }
     // A downloaded copy is a real backup: count it so the weekly nudge and the
     // "last backup" line tell the truth on browsers without folder access.
-    void this.autoBackup.noteManualExport();
+    await this.autoBackup.noteManualExport();
   }
 
   async onFile(event: Event): Promise<void> {
@@ -420,7 +424,11 @@ export class SettingsPage {
     try {
       // Safety copy of what is on the device now, before anything is changed.
       if (this.db.fillUps().length || this.db.maintenance().length || this.db.car()) {
-        this.exportBackup('drivelog-before-import');
+        if (this.autoBackup.automatic) {
+          await this.autoBackup.backUpBeforeImport();
+        } else {
+          await this.exportBackup('drivelog-before-import');
+        }
       }
       const report =
         mode === 'replace' ? await this.db.importReplace(backup) : await this.db.importMerge(backup);

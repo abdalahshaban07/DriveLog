@@ -17,28 +17,27 @@ import org.json.JSONObject;
 class RecordsDb extends SQLiteOpenHelper {
 
     static final String NAME = "drivelog.db";
-    /** Raise it together with a step in onUpgrade. The app writes a backup file first. */
+    /** Raise it together with a step in onUpgrade. */
     private static final int VERSION = 1;
 
+    private final Context context;
+
     RecordsDb(Context context) {
-        super(context, NAME, null, VERSION, (db) -> setAside(context, db));
+        // Android's own answer to a damaged file is to delete it and carry on empty.
+        // Leave it where it is: opening then fails, and the app offers a restore.
+        super(context, NAME, null, VERSION, (db) -> Log.e("RecordsDb", "damaged database"));
+        this.context = context;
     }
 
-    /**
-     * Android's default answer to a damaged file is to delete it. Keep it instead:
-     * it may still be readable by a repair tool, and nothing here can bring it back.
-     */
-    private static void setAside(Context context, SQLiteDatabase db) {
-        Log.e("RecordsDb", "damaged database, set aside");
-        try {
-            db.close();
-        } catch (RuntimeException ignored) {
-            // Already unusable.
-        }
-        File file = context.getDatabasePath(NAME);
-        File kept = new File(file.getPath() + ".damaged-" + System.currentTimeMillis());
-        if (!file.renameTo(kept)) {
-            Log.e("RecordsDb", "could not set the damaged database aside");
+    /** Moves records that cannot be opened out of the way, without deleting them. */
+    void setAside() {
+        close();
+        String kept = ".unreadable-" + System.currentTimeMillis();
+        for (String suffix : new String[] { "", "-journal" }) {
+            File file = context.getDatabasePath(NAME + suffix);
+            if (file.exists() && !file.renameTo(new File(file.getPath() + kept))) {
+                throw new IllegalStateException("could not move " + file.getName());
+            }
         }
     }
 

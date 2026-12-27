@@ -36,6 +36,9 @@ function fakePlugin(): RecordsPlugin {
       }
       table = next;
     },
+    reset: async () => {
+      table = new Map();
+    },
   };
 }
 
@@ -97,6 +100,13 @@ describe.each(Object.entries(stores))('%s', (_name, make) => {
   it('accepts an empty write', async () => {
     await expect(store.write([])).resolves.toBeUndefined();
   });
+});
+
+it('SQLite (phone) starts empty after the unreadable records are set aside', async () => {
+  const store = new SqliteStore(fakePlugin());
+  await store.write([{ kind: 'put', store: 'car', value: { id: 'c' } }]);
+  await store.reset();
+  expect(await store.getAll('car')).toEqual([]);
 });
 
 describe('lazyStore', () => {
