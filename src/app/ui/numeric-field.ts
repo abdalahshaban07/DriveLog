@@ -34,8 +34,20 @@ export class NumericField {
     return raw.replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]!);
   });
 
-  onFocus(): void {
+  /**
+   * Swaps the digits now rather than on the next render: a later swap would drop whatever
+   * Tab or a double tap selected, and the new number would be typed after the old one.
+   */
+  onFocus(event: Event): void {
     this.focused.set(true);
+    const el = event.target as HTMLInputElement;
+    const shown = this.display();
+    if (el.value === shown) {
+      return;
+    }
+    const { selectionStart, selectionEnd } = el;
+    el.value = shown;
+    el.setSelectionRange(selectionStart, selectionEnd);
   }
 
   onBlur(event: FocusEvent): void {

@@ -39,6 +39,22 @@ describe('NumericField typing', () => {
     expect(input.value).toBe('40');
   });
 
+  it('swaps the digits at once on focus and keeps what was selected', async () => {
+    language = 'ar';
+    const { fixture, input } = await make('45540');
+    document.body.append(fixture.nativeElement);
+    input.setSelectionRange(0, 5);
+
+    // No detectChanges: a swap that waits for the next render drops the selection, and the
+    // typed number lands after the old one instead of replacing it.
+    input.dispatchEvent(new Event('focus'));
+    expect(input.value).toBe('45540');
+    expect([input.selectionStart, input.selectionEnd]).toEqual([0, 5]);
+
+    fixture.detectChanges();
+    expect([input.selectionStart, input.selectionEnd]).toEqual([0, 5]);
+  });
+
   it('keeps Latin digits at rest in English', async () => {
     language = 'en';
     const { input } = await make('40');

@@ -1639,7 +1639,7 @@ export const ar: Record<MsgKey, string> = {
   'fuelRange.today': 'النهارده',
   'fuelRange.basis': '{kmPerDay} كم/يوم · {l100}',
   'fuelRange.gauge': 'الوقود المتبقي تقريبا {pct}٪',
-  'fuelRange.estimated': 'تقديري',
+  'fuelRange.atLastFill': 'عند آخر تعبئة',
   'fuelRange.lowTitle': 'وقت التعبئة قرّب',
   'fuelRange.lowBody': 'فاضل حوالي {days} أيام سواقة.',
   'fuelRange.lowBodyOne': 'فاضل حوالي يوم سواقة.',
