@@ -81,8 +81,12 @@ export class App {
     }
   }
 
-  async launch(): Promise<Page> {
+  start(): void {
     this.sh(`am start -n ${PKG}/.MainActivity`);
+  }
+
+  async launch(): Promise<Page> {
+    this.start();
     const page = await this.attach();
     for (let i = 0; i < 30 && !this.inFront().includes(PKG); i++) {
       await wait(500);
@@ -98,10 +102,13 @@ export class App {
       const pid = this.pid();
       const view = this.device.webViews().find((v) => v.pkg() === PKG && v.pid() === pid);
       if (view) {
-        const page = await view.page();
-        page.setDefaultTimeout(20_000);
-        this.current = page;
-        return page;
+        // Never answers when Android replaces the screen at this very moment.
+        const page = await Promise.race([view.page(), wait(15_000).then(() => null)]);
+        if (page && !page.isClosed()) {
+          page.setDefaultTimeout(20_000);
+          this.current = page;
+          return page;
+        }
       }
       await wait(500);
     }

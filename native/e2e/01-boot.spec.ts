@@ -5,7 +5,7 @@ test.describe.configure({ mode: 'serial' });
 test('a fresh install opens on the app, not on an error page', async ({ app }) => {
   app.uninstall();
   app.install(process.env['APK'] ?? '');
-  await app.launch();
+  app.start();
   // Shortly after its own start Android sets the system colours and opens every screen again.
   await wait(10_000);
   const page = await app.attach();
