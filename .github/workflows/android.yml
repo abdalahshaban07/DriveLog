@@ -1,0 +1,124 @@
+name: Android
+
+# The phone app is built and published from its own branch. The web site is not:
+# pages.yml publishes it from main and nothing here touches it.
+on:
+  push:
+    branches: [fe-mobile-app]
+    tags: ['app-v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    name: Web tests and build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build:pages
+
+  apk:
+    name: Build the test APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: npm ci
+      - run: node scripts/generate-whats-new.mjs
+      - run: npm run build:native
+      - name: Copy the app into the Android project
+        env:
+          DRIVELOG_E2E: '1'
+        run: npx cap sync android
+      - name: Build two versions, the second one newer
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          mkdir -p ../apk
+          ANDROID_VERSION_CODE=1000 ./gradlew --no-daemon assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk ../apk/app.apk
+          ANDROID_VERSION_CODE=1001 ./gradlew --no-daemon assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk ../apk/app-next.apk
+      - name: Permissions and size
+        run: |
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$tools/aapt2" dump badging apk/app.apk | grep -E "^(package|sdkVersion|minSdkVersion|targetSdkVersion|uses-permission|application-label:)"
+          ls -lh apk
+          if "$tools/aapt2" dump badging apk/app.apk | grep -E "ACCESS_BACKGROUND_LOCATION|SCHEDULE_EXACT_ALARM"; then
+            echo "::error::a permission the app must not ask for is back"
+            exit 1
+          fi
+      - name: 16 KB pages
+        run: |
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          ZIPALIGN="$tools/zipalign" bash scripts/check-16kb.sh apk/app.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: test-apk
+          path: apk
+          retention-days: 7
+
+  emulator:
+    name: Try it on an emulator
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: test-apk
+          path: apk
+      - name: Allow the emulator to use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        env:
+          APK: apk/app.apk
+          APK_NEXT: apk/app-next.apk
+          NEXT_CODE: '1001'
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            adb shell dumpsys webviewupdate | head -20
+            npx playwright test -c native/playwright.config.ts
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: emulator-shots
+          path: test-results/native-shots
+          if-no-files-found: ignore
+          retention-days: 14

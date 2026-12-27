@@ -8,6 +8,7 @@ import {
 import { provideRouter, withInMemoryScrolling, withViewTransitions } from '@angular/router';
 import { routes } from './app.routes';
 import { provideDriveLogErrorHandler } from './core/error-handler';
+import { isNative } from './core/platform';
 import { Db } from './data/db';
 import { I18n } from './i18n/i18n';
 import { provideServiceWorker } from '@angular/service-worker';
@@ -35,7 +36,7 @@ export const appConfig: ApplicationConfig = {
       void requestPersistentStorage(storageManager());
     }),
     provideServiceWorker('drivelog-sw.js', {
-      enabled: !isDevMode(),
+      enabled: !isDevMode() && !isNative(),
       registrationStrategy: 'registerWhenStable:5000',
     }),
   ],
