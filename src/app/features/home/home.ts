@@ -9,8 +9,15 @@ import {
   viewChild,
 } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { isNative } from '../../core/platform';
 import { Db } from '../../data/db';
-import { coarseCoords, currentWeather, getCoords, type WeatherNow } from '../../data/remote';
+import {
+  coarseCoords,
+  currentWeather,
+  getCoords,
+  locationPermission,
+  type WeatherNow,
+} from '../../data/remote';
 import { todayDateOnly } from '../../domain/dues';
 import { nextExpiringDoc, vaultExpiryForKind } from '../../domain/vehicle-docs';
 import { daysUntil, inActivePeriod, periodTotals } from '../../domain/expense-period';
@@ -441,7 +448,11 @@ export class HomePage {
     this.weatherBusy.set(true);
     try {
       // GPS often stays blank (denied, or the prompt never finishes). City weather does not need it.
-      const coords = (await coarseCoords()) ?? (await getCoords());
+      let coords = await coarseCoords();
+      // Weather alone is no reason for Android's location question on the first screen.
+      if (!coords && (!isNative() || (await locationPermission()) === 'granted')) {
+        coords = await getCoords();
+      }
       if (!coords) {
         return;
       }

@@ -43,9 +43,23 @@ public class PhonePlugin extends Plugin {
         window.getDecorView().setBackgroundColor(barColor);
     }
 
+    @PluginMethod
+    public void nightMode(PluginCall call) {
+        call.resolve(night(getContext().getResources().getConfiguration()));
+    }
+
+    private static JSObject night(Configuration config) {
+        int mode = config.uiMode & Configuration.UI_MODE_NIGHT_MASK;
+        JSObject result = new JSObject();
+        result.put("on", mode == Configuration.UI_MODE_NIGHT_YES);
+        return result;
+    }
+
     @Override
     protected void handleOnConfigurationChanged(Configuration newConfig) {
         super.handleOnConfigurationChanged(newConfig);
+        // The page's own media query keeps the answer it had when the app opened.
+        notifyListeners("nightMode", night(newConfig));
         if (barColor != null) {
             // Capacitor repaints in its own post(), so this one goes after it.
             View view = getActivity().getWindow().getDecorView();

@@ -1,7 +1,6 @@
 package io.github.abdalahshaban07.drivelog;
 
 import android.content.Intent;
-import android.content.res.Configuration;
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;
 import androidx.core.splashscreen.SplashScreen;
@@ -25,15 +24,5 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(VoicePlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
-    }
-
-    /**
-     * Dark mode switched while the app is open. The page asks this theme whether it is
-     * light, and it asks inside super, so the theme has to be the new one before that.
-     */
-    @Override
-    public void onConfigurationChanged(Configuration newConfig) {
-        getTheme().applyStyle(R.style.AppTheme_NoActionBar, true);
-        super.onConfigurationChanged(newConfig);
     }
 }

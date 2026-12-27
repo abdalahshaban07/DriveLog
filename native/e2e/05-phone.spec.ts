@@ -45,6 +45,9 @@ test("Android's bars continue the page in light and dark", async ({ app }) => {
   try {
     for (const mode of ['no', 'yes'] as const) {
       app.sh(`cmd uimode night ${mode}`);
+      await expect
+        .poll(() => app.native<{ on: boolean }>('Phone', 'nightMode'), { message: 'Android switched' })
+        .toEqual({ on: mode === 'yes' });
       await wait(2500);
       const color = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
       const hex = `#${color
@@ -74,7 +77,7 @@ test('the icon has three shortcuts, and one opens its page from closed', async (
   expect(list).toContain('id=/maintenance');
   await app.leaveAndKill();
   app.sh(
-    `am start -W -a android.intent.action.VIEW -d https://localhost -n ${PKG}/.MainActivity --es shortcutId /maintenance`,
+    `am start -a android.intent.action.VIEW -d https://localhost -n ${PKG}/.MainActivity --es shortcutId /maintenance`,
   );
   const page = await app.attach();
   await expect.poll(() => path(page), { timeout: 60_000 }).toBe('/maintenance');
@@ -103,12 +106,15 @@ test('stations nearby work with the phone location and without internet', async 
 
 test('directions open outside the app, and Back returns to it', async ({ app }) => {
   const page = await app.open();
+  await page.evaluate(() => ((globalThis as { sameVisit?: boolean }).sameVisit = true));
   await page.locator('.around-card__go').first().click({ noWaitAfter: true });
   await expect.poll(() => app.inFront(), { timeout: 20_000 }).not.toContain(PKG);
   await wait(3000);
   app.shot('14-directions');
   await app.launch();
   await expect(page.locator('.around-card').first()).toBeVisible();
+  // The page waited behind the map. It did not start again.
+  expect(await page.evaluate(() => (globalThis as { sameVisit?: boolean }).sameVisit)).toBe(true);
 });
 
 test('email opens the mail app when there is one', async ({ app }) => {

@@ -18,7 +18,7 @@ const plain = (text: string): number =>
 /** Puts the receipt in the phone's gallery and gives its address there. */
 function toGallery(app: App): string {
   const file = '/sdcard/Pictures/receipt.png';
-  execFileSync('adb', ['push', RECEIPT, file], { stdio: 'ignore' });
+  execFileSync('adb', ['push', RECEIPT, file], { stdio: 'ignore', timeout: 60_000 });
   app.sh('content call --uri content://media --method scan_volume --arg external_primary');
   const images = 'content://media/external/images/media';
   const rows = app.sh(`content query --uri ${images} --projection _id:_display_name`);
@@ -35,7 +35,7 @@ test('a receipt shared from the gallery is read without internet', async ({ app 
   app.sh('cmd connectivity airplane-mode enable');
   try {
     app.sh(
-      `am start -W -a android.intent.action.SEND -t image/png -d ${photo} --eu android.intent.extra.STREAM ${photo} --grant-read-uri-permission -n ${PKG}/.MainActivity`,
+      `am start -a android.intent.action.SEND -t image/png -d ${photo} --eu android.intent.extra.STREAM ${photo} --grant-read-uri-permission -n ${PKG}/.MainActivity`,
     );
     const page = await app.attach();
     await expect(page.locator('.shared-receipt__img')).toBeVisible({ timeout: 60_000 });

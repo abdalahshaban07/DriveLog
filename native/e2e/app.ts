@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import {
   _android as android,
   test as base,
@@ -44,12 +44,13 @@ export class App {
     return rows.map((row) => JSON.parse(row) as { id: string });
   }
 
-  sh(command: string): string {
-    return execFileSync('adb', ['shell', command], { encoding: 'utf8' });
+  /** Has its own limit: while this waits, no test timeout can stop it. */
+  sh(command: string, timeout = 60_000): string {
+    return execFileSync('adb', ['shell', command], { encoding: 'utf8', timeout });
   }
 
   install(apk: string): void {
-    execFileSync('adb', ['install', '-r', apk], { stdio: 'inherit' });
+    execFileSync('adb', ['install', '-r', apk], { stdio: 'inherit', timeout: 180_000 });
     this.current = null;
   }
 
@@ -62,8 +63,12 @@ export class App {
   }
 
   async launch(): Promise<Page> {
-    this.sh(`am start -W -n ${PKG}/.MainActivity`);
-    return this.attach();
+    this.sh(`am start -n ${PKG}/.MainActivity`);
+    const page = await this.attach();
+    for (let i = 0; i < 30 && !this.inFront().includes(PKG); i++) {
+      await wait(500);
+    }
+    return page;
   }
 
   /** The page of the app that is already in front. */
@@ -109,7 +114,9 @@ export class App {
   /** What the user sees, system bars and dialogs included. */
   shot(name: string): void {
     mkdirSync(SHOTS, { recursive: true });
-    execFileSync('bash', ['-c', `adb exec-out screencap -p > '${SHOTS}/${name}.png'`]);
+    execFileSync('bash', ['-c', `adb exec-out screencap -p > '${SHOTS}/${name}.png'`], {
+      timeout: 60_000,
+    });
   }
 
   /** Ids of the app's notifications that are in the shade now. */
@@ -146,7 +153,10 @@ export class App {
 
   /** Colours on the real screen, Android's bars included. */
   pixels(points: readonly (readonly [number, number])[]): string[] {
-    const raw = execFileSync('adb', ['exec-out', 'screencap'], { maxBuffer: 64 * 1024 * 1024 });
+    const raw = execFileSync('adb', ['exec-out', 'screencap'], {
+      maxBuffer: 64 * 1024 * 1024,
+      timeout: 60_000,
+    });
     const [width, height] = [raw.readUInt32LE(0), raw.readUInt32LE(4)];
     const start = raw.length - width * height * 4;
     return points.map(([x, y]) => {
@@ -170,7 +180,10 @@ export class App {
 
   /** Where the emulator says the phone is. */
   location({ lat, lon }: { lat: number; lon: number }): void {
-    execFileSync('adb', ['emu', 'geo', 'fix', String(lon), String(lat)], { stdio: 'ignore' });
+    execFileSync('adb', ['emu', 'geo', 'fix', String(lon), String(lat)], {
+      stdio: 'ignore',
+      timeout: 20_000,
+    });
   }
 
   /** Moves the phone's clock, so a reminder for next month can be seen today. */
@@ -183,10 +196,33 @@ export class App {
   /** A real restart. Nothing can attach to the page afterwards in this run. */
   restart(): void {
     this.current = null;
-    execFileSync('adb', ['reboot']);
+    execFileSync('adb', ['reboot'], { timeout: 60_000 });
     execFileSync('adb', ['wait-for-disconnect'], { timeout: 60_000 });
     execFileSync('adb', ['wait-for-device'], { timeout: 180_000 });
-    this.sh('while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done');
+    this.sh('while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done', 240_000);
+  }
+
+  /** Everything that explains a failed test, saved next to the screenshots. */
+  async evidence(name: string): Promise<void> {
+    const parts: string[] = [];
+    const add = (title: string, get: () => string): void => {
+      try {
+        parts.push(`== ${title}\n${get()}`);
+      } catch (e) {
+        parts.push(`== ${title}: ${String(e)}`);
+      }
+    };
+    add('screen', () => (this.shot(`failed-${name}`), 'saved'));
+    add('in front', () => this.inFront());
+    const text = this.current?.evaluate(() => `${location.href}\n${document.body.innerText}`);
+    const seen = await Promise.race([
+      text,
+      wait(5000).then(() => 'the page does not answer'),
+    ]).catch((e: unknown) => String(e));
+    add('page', () => seen ?? 'none');
+    add('log', () => this.sh('logcat -d -t 1500 | tail -700'));
+    mkdirSync(SHOTS, { recursive: true });
+    writeFileSync(`${SHOTS}/failed-${name}.txt`, parts.join('\n\n'));
   }
 
   crashes(): string {
@@ -197,7 +233,16 @@ export class App {
   }
 }
 
-export const test = base.extend<object, { app: App }>({
+export const test = base.extend<{ evidence: void }, { app: App }>({
+  evidence: [
+    async ({ app }, use, info) => {
+      await use();
+      if (info.status !== info.expectedStatus) {
+        await app.evidence(info.title.replace(/[^a-z0-9]+/gi, '-').slice(0, 40));
+      }
+    },
+    { auto: true, timeout: 90_000 },
+  ],
   app: [
     async ({}, use) => {
       const [device] = await android.devices({ omitDriverInstall: true });

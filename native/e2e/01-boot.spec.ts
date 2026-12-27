@@ -1,4 +1,4 @@
-import { expect, test } from './app';
+import { expect, PKG, test, wait } from './app';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -23,5 +23,7 @@ test('the sample car opens the home screen', async ({ app }) => {
   await page.goto('https://localhost/setup');
   await page.getByRole('button', { name: /sample car|تجريبية/i }).click();
   await expect(page.locator('nav.nav')).toBeVisible();
+  await wait(4000);
+  expect(app.inFront(), 'no question from Android on the first screen').toContain(PKG);
   app.shot('02-home');
 });
