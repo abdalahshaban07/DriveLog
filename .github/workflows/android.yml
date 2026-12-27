@@ -111,7 +111,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated
           script: |
             adb shell dumpsys webviewupdate | head -20
             npx playwright test -c native/playwright.config.ts
@@ -122,3 +122,102 @@ jobs:
           path: test-results/native-shots
           if-no-files-found: ignore
           retention-days: 14
+
+  # A tag app-v... on the app's branch puts a signed APK on the releases page. It is
+  # always a pre-release: "latest" there stays the website's.
+  publish:
+    name: Publish the app
+    if: startsWith(github.ref, 'refs/tags/app-v')
+    needs: [web, emulator]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      # The certificate of the app's one key. Public, unlike the key.
+      CERT_SHA256: 594a8be2d13e567de0c92eaa9824d616b6e5395c871bcceca8eff283872ba9c5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: The tag fits this code
+        run: |
+          version=$(sed -nE "s/.*APP_VERSION = '([^']+)'.*/\1/p" src/app/core/config.ts)
+          case "$GITHUB_REF_NAME" in
+            "app-v$version" | "app-v$version".*) ;;
+            *) echo "::error::tag $GITHUB_REF_NAME is not a version of $version"; exit 1 ;;
+          esac
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/fe-mobile-app ||
+            git merge-base --is-ancestor "$GITHUB_SHA" origin/main ||
+            { echo "::error::the tag is on neither fe-mobile-app nor main"; exit 1; }
+          echo "APK=drivelog-$version-$GITHUB_RUN_NUMBER.apk" >> "$GITHUB_ENV"
+          echo "TITLE=DriveLog Android $version ($GITHUB_RUN_NUMBER)" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: npm ci
+      - run: node scripts/generate-whats-new.mjs
+      - run: npm run build:native
+      - run: npx cap sync android
+      - name: Build and sign
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/drivelog.p12
+          ANDROID_VERSION_CODE: ${{ github.run_number }}
+        run: |
+          [ -n "$KEYSTORE_BASE64" ] || { echo "::error::the signing key is not in the secrets"; exit 1; }
+          printf %s "$KEYSTORE_BASE64" | base64 -d > "$ANDROID_KEYSTORE_FILE"
+          chmod +x android/gradlew
+          (cd android && ./gradlew --no-daemon assembleRelease)
+          rm "$ANDROID_KEYSTORE_FILE"
+          cp android/app/build/outputs/apk/release/app-release.apk "$APK"
+      - name: Signed with the app's own key, and closed to debuggers
+        run: |
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$tools/apksigner" verify --print-certs "$APK" | tee certs.txt
+          grep -q "certificate SHA-256 digest: $CERT_SHA256" certs.txt
+          if "$tools/aapt2" dump badging "$APK" | grep application-debuggable; then exit 1; fi
+          unzip -p "$APK" assets/capacitor.config.json > config.json
+          node -e "if (require('./config.json').android?.webContentsDebuggingEnabled) process.exit(1)"
+          ZIPALIGN="$tools/zipalign" bash scripts/check-16kb.sh "$APK"
+      - name: The app that is out there now
+        run: |
+          last=$(gh release list --limit 50 --json tagName,publishedAt --jq '[.[] | select(.tagName | startswith("app-v"))] | sort_by(.publishedAt) | last | .tagName // empty')
+          if [ -n "$last" ]; then
+            gh release download "$last" --pattern 'drivelog-*.apk' --output previous.apk
+          fi
+      - name: Allow the emulator to use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Open it on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash scripts/smoke-apk.sh "$APK" previous.apk
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-shots
+          path: test-results/smoke
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Publish
+        run: |
+          gh release create "$GITHUB_REF_NAME" "$APK" --verify-tag --prerelease --title "$TITLE" --notes-file native/release-notes.md

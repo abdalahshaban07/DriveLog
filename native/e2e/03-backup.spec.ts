@@ -70,8 +70,9 @@ test('removing the app keeps the copy, and it restores on a fresh install', asyn
   await expect(page.locator('.restore__done')).toBeVisible();
   expect(app.inFront()).toContain(PKG);
   await page.locator('app-restore-backup .cta').click();
-  await app.tap(/^Allow$/);
   await expect(page.locator('nav.nav')).toBeVisible({ timeout: 30_000 });
+  await wait(2000);
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
   expect(await everything(app)).toEqual(saved);
 });
 

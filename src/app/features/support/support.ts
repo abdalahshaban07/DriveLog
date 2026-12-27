@@ -11,6 +11,8 @@ import {
 } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { APP_VERSION } from '../../core/config';
+import { isNative } from '../../core/platform';
+import { AppUpdate } from '../../pwa/app-update';
 import type { MsgKey } from '../../i18n/en';
 import { I18n } from '../../i18n/i18n';
 import { PageHeader } from '../../ui/page-header';
@@ -187,7 +189,11 @@ export class SupportPage {
   readonly i18n = inject(I18n);
   readonly router = inject(Router);
   readonly version = APP_VERSION;
-  readonly faq = HELP_FAQ;
+  private readonly native = isNative();
+  /** Phone app: its own build number, and the download when there is a newer one. */
+  readonly appUpdate = inject(AppUpdate);
+  /** Installing from the browser is behind whoever reads this in the app. */
+  readonly faq = HELP_FAQ.filter((item) => !this.native || item.q !== 'help.q.install');
   readonly legal = LEGAL_SECTIONS;
   readonly tabs = SUPPORT_TABS;
   readonly contactTopics = CONTACT_TOPICS;
@@ -197,6 +203,7 @@ export class SupportPage {
   readonly reachedEnd = signal(false);
   /** Service-worker build time from ngsw.json, so the user can confirm the update reached them. */
   readonly buildStamp = signal<string | null>(null);
+  readonly build = computed(() => this.appUpdate.installed()?.build.toString() ?? this.buildStamp());
   readonly contactTopic = signal<ContactTopic>('feature');
   readonly query = signal('');
   readonly faqDest = FAQ_GO;
@@ -230,6 +237,9 @@ export class SupportPage {
 
   constructor() {
     const destroyRef = inject(DestroyRef);
+    if (this.native) {
+      void this.appUpdate.check(Date.now(), this.doc === 'about');
+    }
     fetch('ngsw.json')
       .then((res) => (res.ok ? res.json() : null))
       .then((manifest) => {

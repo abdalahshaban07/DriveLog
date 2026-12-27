@@ -3,6 +3,7 @@ import { Db } from '../../data/db';
 import { decryptBackup, isEncryptedBackup } from '../../domain/backup-crypto';
 import type { BackupFile } from '../../domain/models';
 import { I18n } from '../../i18n/i18n';
+import { WhatsNew } from '../../pwa/whats-new';
 import { TextField } from '../../ui/text-field';
 
 /**
@@ -55,6 +56,7 @@ import { TextField } from '../../ui/text-field';
 export class RestoreBackup {
   readonly i18n = inject(I18n);
   private readonly db = inject(Db);
+  private readonly whatsNew = inject(WhatsNew);
 
   readonly opened = output<void>();
   readonly busy = signal(false);
@@ -115,6 +117,9 @@ export class RestoreBackup {
     }
     await this.db.importReplace(backup);
     await this.i18n.setLanguage(this.db.settings().language);
+    // Someone who moves in from the website or an older phone has nothing to catch up on.
+    await this.whatsNew.load();
+    await this.whatsNew.dismiss();
     this.restored.set(true);
   }
 

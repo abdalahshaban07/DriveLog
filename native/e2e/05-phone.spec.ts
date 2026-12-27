@@ -41,6 +41,7 @@ test('Back on a page that opened first goes home instead of closing', async ({ a
 
 test("Android's bars continue the page in light and dark", async ({ app }) => {
   const page = await app.launch();
+  const seen = new Set<string>();
   try {
     for (const mode of ['no', 'yes'] as const) {
       app.sh(`cmd uimode night ${mode}`);
@@ -52,8 +53,10 @@ test("Android's bars continue the page in light and dark", async ({ app }) => {
         .map((n) => Number(n).toString(16).padStart(2, '0'))
         .join('')}`;
       app.shot(`11-bars-night-${mode}`);
+      seen.add(hex);
       expect(app.pixels([[4, 4], [4, -4]]), `page is ${hex}`).toEqual([hex, hex]);
     }
+    expect([...seen], 'the page follows dark mode').toHaveLength(2);
   } finally {
     app.sh('cmd uimode night no');
   }
@@ -90,6 +93,8 @@ test('stations nearby work with the phone location and without internet', async 
     const locate = page.locator('.around-card').first();
     const again = setInterval(() => app.location(CAIRO), 2000);
     await expect(locate).toBeVisible({ timeout: 60_000 }).finally(() => clearInterval(again));
+    await wait(4000);
+    await expect(locate).toBeVisible();
     app.shot('13-around');
   } finally {
     app.sh('cmd connectivity airplane-mode disable');
@@ -98,7 +103,7 @@ test('stations nearby work with the phone location and without internet', async 
 
 test('directions open outside the app, and Back returns to it', async ({ app }) => {
   const page = await app.open();
-  await page.locator('.around-card__go').first().click();
+  await page.locator('.around-card__go').first().click({ noWaitAfter: true });
   await expect.poll(() => app.inFront(), { timeout: 20_000 }).not.toContain(PKG);
   await wait(3000);
   app.shot('14-directions');
@@ -113,7 +118,7 @@ test('email opens the mail app when there is one', async ({ app }) => {
   test.skip(!/\w+\/\S+/.test(mail), 'this emulator has no mail app');
   const page = await app.open();
   await page.goto(`${HOST}/contact`);
-  await page.locator('app-primary-button button').last().click();
+  await page.locator('app-primary-button button').last().click({ noWaitAfter: true });
   await expect.poll(() => app.inFront(), { timeout: 20_000 }).not.toContain(PKG);
   app.shot('15-email');
   await app.launch();

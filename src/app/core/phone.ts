@@ -18,6 +18,8 @@ export interface PriceWatchConfig {
 /** android/app/src/main/java/.../PhonePlugin.java. Import it lazily: Android only. */
 export interface PhonePlugin {
   openAppSettings(): Promise<void>;
+  /** Installed by Google Play, which also brings its updates. */
+  fromStore(): Promise<{ fromStore: boolean }>;
   /** Status and navigation bar: `color` behind them, light icons on a dark page. */
   paintBars(options: { color: string; dark: boolean }): Promise<void>;
   /** Once a day, with the app closed, look for a new official price. */

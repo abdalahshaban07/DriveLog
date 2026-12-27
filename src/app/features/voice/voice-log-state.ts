@@ -1,7 +1,9 @@
 import { Injectable, InjectionToken, OnDestroy, inject, signal } from '@angular/core';
+import { isNative } from '../../core/platform';
 import { I18n } from '../../i18n/i18n';
 import type { MsgKey } from '../../i18n/en';
 import { hasVoiceFill, parseVoiceFill, type VoiceFill } from '../../domain/voice-fill-parser';
+import { NativeVoice, phoneCanListen } from './native-voice';
 
 /** Minimal shape of the browser SpeechRecognition we drive. */
 export type VoiceRecognition = {
@@ -27,6 +29,9 @@ export type VoiceRecognitionFactory = () => VoiceRecognition | null;
 export const VOICE_RECOGNITION = new InjectionToken<VoiceRecognitionFactory>('VoiceRecognition', {
   providedIn: 'root',
   factory: () => () => {
+    if (isNative()) {
+      return new NativeVoice();
+    }
     const g = globalThis as unknown as {
       SpeechRecognition?: new () => VoiceRecognition;
       webkitSpeechRecognition?: new () => VoiceRecognition;
@@ -62,6 +67,11 @@ export class VoiceLogState implements OnDestroy {
   onApply: ((fill: VoiceFill) => void) | null = null;
 
   constructor() {
+    if (isNative()) {
+      // Only Android knows, and it answers later.
+      void phoneCanListen().then((can) => this.supported.set(can));
+      return;
+    }
     this.supported.set(this.make() !== null);
   }
 

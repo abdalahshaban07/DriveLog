@@ -1732,6 +1732,15 @@ export const en = {
   'help.s.data.1.app': 'Logs stay on this phone until you export them.',
   'help.s.data.2.app': 'Clearing the app data removes them from the phone. The daily copies stay in Documents/DriveLog.',
   'help.s.reset.2.app': 'Settings → Start from scratch clears the app data and returns you to setup.',
+  'about.getUpdate': 'Download the new version {version}',
+  'update.notifyBody.app': 'It downloads from GitHub. Open the file afterwards and allow the install. Your records stay as they are.',
+  'update.reload.app': 'Download the update',
+  'help.a.data.app': 'On your phone only, in a database inside the app, with a daily copy in Documents/DriveLog. DriveLog does not create an account for your logs.',
+  'help.a.reminders.app': 'Turn on Reminders in Settings. License and registration dates, plus maintenance dues, reach you even with the app closed. Notifications have to be allowed.',
+  'legal.privacy.p1.app': 'All your records (fill-ups, maintenance, expenses, documents and settings) are saved on your phone only. There is no account, and nobody on our side can see them. Clearing the app data or tapping "Start from scratch" erases them. The daily copies in Documents/DriveLog stay until you delete them yourself.',
+  'legal.privacy.p2.app': 'Some things go online by themselves: the weather on the home screen uses your approximate location (worked out from your internet address) and sends it to a weather service. When you first open the app it finds your country for the currency, and it fetches fuel prices, public holidays and the station list, and looks for a new version. The fuel price check also runs once a day with the app closed, and you can turn it off in Settings. Any service it contacts can see your internet address, like any website. There is no switch to turn the weather off right now. Your exact location (GPS) is asked for in Around, and sometimes for the weather if the city lookup fails. You can block it in the phone settings. Logging by voice uses the speech service on your phone, which may send your voice to the company behind it (such as Google).',
+  'legal.privacy.p5.app': 'Your phone makes the reminders itself, even with the app closed. No dates and no kilometers are sent to anyone.',
+  'fillUp.scanEngineFailed.app': 'The receipt reader did not start. Try again, or type the values.',
 } as const;
 
 export type MsgKey = keyof typeof en;

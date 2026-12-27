@@ -63,6 +63,14 @@ public class PhonePlugin extends Plugin {
     }
 
     @PluginMethod
+    public void fromStore(PluginCall call) {
+        String installer = getContext().getPackageManager().getInstallerPackageName(getContext().getPackageName());
+        JSObject result = new JSObject();
+        result.put("fromStore", "com.android.vending".equals(installer));
+        call.resolve(result);
+    }
+
+    @PluginMethod
     public void watchPrices(PluginCall call) {
         PriceJob.configure(getContext(), call.getData());
         call.resolve();

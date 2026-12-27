@@ -2,11 +2,15 @@ import { Location } from '@angular/common';
 import { Injectable, Injector, effect, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { App } from '@capacitor/app';
+import { Capacitor } from '@capacitor/core';
+import { Filesystem } from '@capacitor/filesystem';
 import { AppShortcuts } from '@capawesome/capacitor-app-shortcuts';
+import { CapacitorShareTarget, type SharedFile } from '@capgo/capacitor-share-target';
 import { Phone } from '../core/phone';
 import { Db } from '../data/db';
 import { I18n } from '../i18n/i18n';
 import { LocalReminders } from './local-reminders';
+import { keepSharedFillImage } from './share-target';
 
 /** Long press on the app icon. The id is the page it opens. */
 const SHORTCUTS = [
@@ -41,6 +45,12 @@ export class NativeShell {
         void this.router.navigateByUrl(shortcutId);
       }
     });
+    void CapacitorShareTarget.addListener('shareReceived', ({ files }) => {
+      const photo = files.find((f) => f.mimeType.startsWith('image/'));
+      if (photo) {
+        this.openPhoto(photo).catch((e: unknown) => console.error('shared photo was not read', e));
+      }
+    });
     effect(
       () => {
         void AppShortcuts.set({
@@ -64,6 +74,21 @@ export class NativeShell {
       },
       { injector: this.injector },
     );
+  }
+
+  /** A photo shared from another app goes to the fill-up page, like on the website. */
+  private async openPhoto(photo: SharedFile): Promise<void> {
+    const res = await fetch(Capacitor.convertFileSrc(photo.uri));
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}`);
+    }
+    await keepSharedFillImage(new Blob([await res.blob()], { type: photo.mimeType }), photo.name);
+    await Filesystem.deleteFile({ path: photo.uri }).catch((e: unknown) =>
+      console.warn('the copy of the shared photo stays until tomorrow', e),
+    );
+    // An open fill-up page has already looked for a photo, so it has to open again.
+    await this.router.navigateByUrl('/more', { skipLocationChange: true });
+    await this.router.navigateByUrl('/fill-up?shared=1');
   }
 
   private back(): void {

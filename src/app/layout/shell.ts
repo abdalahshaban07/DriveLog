@@ -18,6 +18,7 @@ import { HolidayReminder } from '../pwa/holiday-reminder';
 import { DueReminder } from '../pwa/due-reminder';
 import { PushSync } from '../pwa/push-sync';
 import { HealthReminder } from '../pwa/health-reminder';
+import { AppUpdate } from '../pwa/app-update';
 import { AutoBackup } from '../pwa/auto-backup';
 import { InstallPwa } from '../pwa/install-pwa';
 import { WhatsNew } from '../pwa/whats-new';
@@ -37,6 +38,8 @@ export class Shell {
   readonly i18n = inject(I18n);
   readonly db = inject(Db);
   readonly whatsNew = inject(WhatsNew);
+  /** Phone app from outside Google Play: a newer one can be downloaded. */
+  readonly appUpdate = inject(AppUpdate);
   private readonly router = inject(Router);
   readonly install = inject(InstallPwa);
   private readonly holidayReminder = inject(HolidayReminder);
@@ -114,6 +117,7 @@ export class Shell {
       void this.autoBackup.check();
       void this.pushSync.sync();
       if (isNative()) {
+        void this.appUpdate.check();
         void import('../pwa/native-shell').then(({ NativeShell }) =>
           this.injector.get(NativeShell).start(),
         );
@@ -123,6 +127,7 @@ export class Shell {
         if (document.visibilityState === 'visible') {
           void this.autoBackup.check();
           void this.pushSync.sync();
+          void this.appUpdate.check();
           if (Date.now() - lastReminderRun > 60 * 60 * 1000) {
             lastReminderRun = Date.now();
             runReminders();
