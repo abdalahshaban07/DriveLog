@@ -44,6 +44,25 @@ export class App {
     return rows.map((row) => JSON.parse(row) as { id: string });
   }
 
+  /** Changes fields of one saved record behind the app's back. Reload the page to see it. */
+  async change(store: string, id: string, fields: object): Promise<void> {
+    const row = (await this.rows(store)).find((r) => r.id === id);
+    if (!row) {
+      throw new Error(`no ${id} in ${store}`);
+    }
+    await this.native('Records', 'write', {
+      ops: [
+        {
+          kind: 'put',
+          store,
+          id,
+          json: JSON.stringify({ ...row, ...fields }),
+          at: new Date().toISOString(),
+        },
+      ],
+    });
+  }
+
   /** Has its own limit: while this waits, no test timeout can stop it. */
   sh(command: string, timeout = 60_000): string {
     return execFileSync('adb', ['shell', command], { encoding: 'utf8', timeout });
@@ -89,6 +108,16 @@ export class App {
     throw new Error('the app has no page to attach to');
   }
 
+  /** The splash is gone, so a picture shows the page and not what covers it. */
+  async settled(): Promise<void> {
+    const page = await this.open();
+    await page.waitForFunction(() => {
+      const splash = document.getElementById('splash');
+      return !splash || splash.classList.contains('done');
+    });
+    await wait(1500);
+  }
+
   pid(): number {
     try {
       return Number(this.sh(`pidof ${PKG}`).trim());
@@ -106,8 +135,11 @@ export class App {
   /** Sent to the background and cleared from memory, like a user who left the app. */
   async leaveAndKill(): Promise<void> {
     this.sh('input keyevent KEYCODE_HOME');
-    await wait(1500);
-    this.sh(`am kill ${PKG}`);
+    // Android refuses while it still counts the app as in use, right after a photo for example.
+    for (let i = 0; i < 20 && this.pid(); i++) {
+      await wait(1500);
+      this.sh(`am kill ${PKG}`);
+    }
     this.current = null;
   }
 

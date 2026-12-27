@@ -1,4 +1,4 @@
-import { expect, test, wait, type App } from './app';
+import { expect, test, type App } from './app';
 
 /** Every page on a real screen, twice: Arabic and light, then English, dark and offline. */
 
@@ -34,21 +34,8 @@ const PAGES = [
 /** True on the website, wrong in an app. The welcome page is about the website. */
 const WEB_WORDS = /browser|متصفح|\bPWA\b|Safari|Chrome|IndexedDB|site data|بيانات الموقع/i;
 
-async function settings(app: App, change: object): Promise<void> {
-  const [row] = await app.rows('settings');
-  const at = new Date().toISOString();
-  await app.native('Records', 'write', {
-    ops: [
-      {
-        kind: 'put',
-        store: 'settings',
-        id: 'settings',
-        json: JSON.stringify({ ...row, ...change }),
-        at,
-      },
-    ],
-  });
-}
+const settings = (app: App, change: object): Promise<void> =>
+  app.change('settings', 'settings', change);
 
 async function look(app: App, name: string): Promise<string[]> {
   const page = await app.open();
@@ -56,7 +43,7 @@ async function look(app: App, name: string): Promise<string[]> {
   for (const [i, path] of PAGES.entries()) {
     await page.goto(HOST + path);
     await page.locator('main.main').waitFor({ timeout: 60_000 });
-    await wait(1500);
+    await app.settled();
     app.shot(`${name}-${String(i).padStart(2, '0')}${path.replaceAll('/', '_')}`);
     const { wide, text } = await page.evaluate(() => {
       // Closed help answers are part of the page too.

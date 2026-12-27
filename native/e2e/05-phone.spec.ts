@@ -112,7 +112,10 @@ test('directions open outside the app, and Back returns to it', async ({ app }) 
   await wait(3000);
   app.shot('14-directions');
   await app.launch();
-  await expect(page.locator('.around-card').first()).toBeVisible();
+  // Asked in the page: Playwright still waits for the maps address to load in it.
+  await expect
+    .poll(() => page.evaluate(() => document.querySelectorAll('.around-card').length))
+    .toBeGreaterThan(0);
   // The page waited behind the map. It did not start again.
   expect(await page.evaluate(() => (globalThis as { sameVisit?: boolean }).sameVisit)).toBe(true);
 });
@@ -179,7 +182,7 @@ test('pages fit the screen with large text', async ({ app }) => {
     for (const [i, url] of ['/', '/fill-up', '/fuel', '/maintenance', '/settings'].entries()) {
       await page.goto(HOST + url);
       await page.locator('nav.nav').waitFor({ timeout: 60_000 });
-      await wait(1500);
+      await app.settled();
       app.shot(`17-large-text-${i}`);
       const wide = await page.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,

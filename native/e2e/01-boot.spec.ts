@@ -21,9 +21,18 @@ test('a fresh install opens on the app, not on an error page', async ({ app }) =
 test('the sample car opens the home screen', async ({ app }) => {
   const page = await app.open();
   await page.goto('https://localhost/setup');
+  await app.settled();
   await page.getByRole('button', { name: /sample car|تجريبية/i }).click();
+  const started = Date.now();
   await expect(page.locator('nav.nav')).toBeVisible();
-  await wait(4000);
+  await expect.poll(() => new URL(page.url()).pathname).toBe('/');
+  console.log(`home is in the page after ${Date.now() - started} ms`);
+  // The dark + button of the bottom bar, on the real screen and not only in the page.
+  await expect
+    .poll(() => parseInt(app.pixels([[545, -178]])[0]!.slice(1, 3), 16), { timeout: 30_000 })
+    .toBeLessThan(0x50);
+  console.log(`and on the screen after ${Date.now() - started} ms`);
+  await wait(3000);
   expect(app.inFront(), 'no question from Android on the first screen').toContain(PKG);
   app.shot('02-home');
 });
