@@ -19,11 +19,29 @@ export class App {
 
   constructor(private readonly device: AndroidDevice) {}
 
-  get page(): Page {
-    if (!this.current) {
-      throw new Error('launch() first');
-    }
-    return this.current;
+  /** The running page, or a fresh start when nothing is attached. */
+  open(): Promise<Page> {
+    return this.current ? Promise.resolve(this.current) : this.launch();
+  }
+
+  /** Straight to a plugin in the Android project, past the app's own code. */
+  async native<T>(plugin: string, method: string, options: object = {}): Promise<T> {
+    const page = await this.open();
+    return page.evaluate(
+      ([p, m, o]) =>
+        (
+          globalThis as unknown as {
+            Capacitor: { nativePromise(p: string, m: string, o: object): Promise<T> };
+          }
+        ).Capacitor.nativePromise(p, m, o),
+      [plugin, method, options] as const,
+    ) as Promise<T>;
+  }
+
+  /** Every saved record of one kind, read from the database on the phone. */
+  async rows(store: string): Promise<{ id: string }[]> {
+    const { rows } = await this.native<{ rows: string[] }>('Records', 'getAll', { store });
+    return rows.map((row) => JSON.parse(row) as { id: string });
   }
 
   sh(command: string): string {
@@ -32,6 +50,7 @@ export class App {
 
   install(apk: string): void {
     execFileSync('adb', ['install', '-r', apk], { stdio: 'inherit' });
+    this.current = null;
   }
 
   uninstall(): void {
