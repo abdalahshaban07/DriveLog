@@ -39,6 +39,14 @@ test('Back on a page that opened first goes home instead of closing', async ({ a
   expect(app.inFront()).toContain(PKG);
 });
 
+test('the app starts again after every reload', async ({ app }) => {
+  const page = await app.open();
+  for (let i = 1; i <= 25; i++) {
+    await page.reload();
+    await expect(page.locator('nav.nav'), `reload ${i}`).toBeVisible();
+  }
+});
+
 test('moving between pages does not hold the screen', async ({ app }) => {
   const page = await app.launch();
   await page.goto(`${HOST}/`);

@@ -215,7 +215,11 @@ export class App {
       if (box) {
         const [x1, y1, x2, y2] = box.slice(1).map(Number) as [number, number, number, number];
         this.sh(`input tap ${Math.round((x1 + x2) / 2)} ${Math.round((y1 + y2) / 2)}`);
-        return;
+        await wait(1000);
+        // Android ignores a tap while its permission question is still sliding in.
+        if (!this.inFront().includes('permissioncontroller')) {
+          return;
+        }
       }
       await wait(1000);
     }
