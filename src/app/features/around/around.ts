@@ -4,6 +4,7 @@ import {
   geocodePlace,
   mapsSearchUrl,
   nearbyAround,
+  locationPermission,
   readCoords,
   stationsUpdated,
   type NearbyPoi,
@@ -265,10 +266,7 @@ export class AroundPage {
     if (!geo) {
       return;
     }
-    const state = await navigator.permissions
-      ?.query({ name: 'geolocation' })
-      .then((p) => p.state, () => undefined);
-    if (state === 'denied') {
+    if ((await locationPermission()) === 'denied') {
       this.gpsError.set(this.i18n.t('around.gpsDenied'));
       return;
     }

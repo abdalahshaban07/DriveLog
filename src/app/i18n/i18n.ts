@@ -1,4 +1,5 @@
 import { Injectable, computed, effect, signal } from '@angular/core';
+import { isNative } from '../core/platform';
 import { Db } from '../data/db';
 import type { Theme } from '../domain/models';
 import { DEFAULT_LOOK } from '../domain/models';
@@ -65,6 +66,12 @@ export class I18n {
   private readonly enTable = signal<Table | null>(enLoaded);
 
   readonly language = this.lang.asReadonly();
+  /** Colour and scheme of what surrounds the page: the browser's bar, or Android's own bars. */
+  readonly chrome = computed(() => {
+    this.systemDark();
+    return themeChrome(resolveTheme(this.db.settings().theme));
+  });
+  private readonly native = isNative();
   readonly dir = computed(() => (this.lang() === 'ar' ? 'rtl' : 'ltr'));
 
   constructor(private readonly db: Db) {
@@ -82,10 +89,9 @@ export class I18n {
     effect(() => {
       const pref = this.db.settings().theme;
       const look = this.db.settings().look ?? DEFAULT_LOOK;
-      this.systemDark();
+      const chrome = this.chrome();
       const resolved = resolveTheme(pref);
       const dir = this.dir();
-      const chrome = themeChrome(resolved);
       const root = document.documentElement;
       root.dir = dir;
       root.lang = this.lang();
@@ -105,7 +111,9 @@ export class I18n {
   t(key: MsgKey, params?: Record<string, string | number>): string {
     const en = this.enTable();
     const table = this.lang() === 'ar' ? (this.arTable() ?? en) : en;
-    let text: string = table?.[key] ?? en?.[key] ?? key;
+    // A browser and an app keep things in different places. `key.app` says it for the app.
+    const app = `${key}.app` as MsgKey;
+    let text: string = (this.native && table?.[app]) || (table?.[key] ?? en?.[key] ?? key);
     const resolved = params ? this.formatParams(params) : undefined;
     if (resolved) {
       for (const [k, v] of Object.entries(resolved)) {

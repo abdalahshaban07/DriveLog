@@ -1,4 +1,4 @@
-import { expect, PKG, test, type App } from './app';
+import { expect, PKG, test, wait, type App } from './app';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -65,8 +65,13 @@ test('removing the app keeps the copy, and it restores on a fresh install', asyn
   });
   await expect(page.locator('.restore__done')).toBeVisible();
   app.shot('05-restored');
+  // Android's question about notifications waits until this summary was read.
+  await wait(2000);
+  await expect(page.locator('.restore__done')).toBeVisible();
+  expect(app.inFront()).toContain(PKG);
   await page.locator('app-restore-backup .cta').click();
-  await expect(page.locator('nav.nav')).toBeVisible();
+  await app.tap(/^Allow$/);
+  await expect(page.locator('nav.nav')).toBeVisible({ timeout: 30_000 });
   expect(await everything(app)).toEqual(saved);
 });
 

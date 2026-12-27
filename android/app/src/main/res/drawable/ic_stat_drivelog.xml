@@ -1,22 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The fuel pump of the app icon, one colour: Android paints status bar icons itself. -->
+<!-- Status bar icon. Android paints it itself, so only the shape counts. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
+    android:viewportWidth="268"
+    android:viewportHeight="268">
     <group
-        android:translateX="-5.5"
-        android:translateY="-4.1">
+        android:translateX="-128"
+        android:translateY="-118.5">
         <path
             android:fillColor="#FFFFFFFF"
             android:fillType="evenOdd"
-            android:pathData="M10.8,6.5h5.9a2.8,2.8 0 0 1 2.8,2.8v10.9a2.8,2.8 0 0 1 -2.8,2.8h-5.9a2.8,2.8 0 0 1 -2.8,-2.8v-10.9a2.8,2.8 0 0 1 2.8,-2.8zM11.4,9a1.2,1.2 0 0 0 -1.2,1.2v2.6a1.2,1.2 0 0 0 1.2,1.2h4.6a1.2,1.2 0 0 0 1.2,-1.2v-2.6a1.2,1.2 0 0 0 -1.2,-1.2z" />
+            android:pathData="M186,137h93a28,28 0 0 1 28,28v184h-149v-184a28,28 0 0 1 28,-28zM189,155a14,14 0 0 0 -14,14v52a14,14 0 0 0 14,14h87a14,14 0 0 0 14,-14v-52a14,14 0 0 0 -14,-14z" />
         <path
-            android:fillColor="#FFFFFFFF"
-            android:pathData="M8.6,22.5h10.3a1.6,1.6 0 0 1 0,3.2h-10.3a1.6,1.6 0 0 1 0,-3.2z" />
+            android:pathData="M153,354h159"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeLineCap="round"
+            android:strokeWidth="28" />
         <path
-            android:fillColor="#FFFFFFFF"
-            android:pathData="M19.2,11.5h2.2c1.4,0 2.6,1.1 2.6,2.5v4.2c0,0.7 0.4,1.2 1.1,1.4l1.4,0.4c0.9,0.3 1.5,1.1 1.5,2.1v0.6c0,1 -0.8,1.8 -1.8,1.8h-1.1c-1,0 -1.8,-0.8 -1.8,-1.8v-5.2c0,-0.9 -0.7,-1.6 -1.6,-1.6h-1.5v-4.4z" />
+            android:pathData="M305,256h7a19.5,19.5 0 0 1 19.5,19.5v41a18.5,18.5 0 0 0 37,0v-64"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="17.5" />
+        <path
+            android:pathData="M325,162l49.5,46v44.5h-6l-33,-20v-27l10,-14l10,-1"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="17" />
     </group>
 </vector>

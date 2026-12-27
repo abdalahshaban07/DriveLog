@@ -18,6 +18,8 @@ export interface PriceWatchConfig {
 /** android/app/src/main/java/.../PhonePlugin.java. Import it lazily: Android only. */
 export interface PhonePlugin {
   openAppSettings(): Promise<void>;
+  /** Status and navigation bar: `color` behind them, light icons on a dark page. */
+  paintBars(options: { color: string; dark: boolean }): Promise<void>;
   /** Once a day, with the app closed, look for a new official price. */
   watchPrices(config: PriceWatchConfig): Promise<void>;
   /** Prices the daily check already told the user about. */

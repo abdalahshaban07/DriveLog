@@ -1718,6 +1718,20 @@ export const en = {
   'reminders.openSettings': 'Open the app settings on the phone',
   'reminders.batteryHint': 'If reminders come late or not at all: in the app settings open Battery and choose Unrestricted. On Xiaomi, Oppo, Realme and Huawei also turn on Autostart.',
   'reminders.blocked': 'Notifications are off in the phone settings, so no reminder can reach you.',
+  'shortcut.fillUp': 'Log a fill-up',
+  'shortcut.maintenance': 'Maintenance',
+  'shortcut.around': 'Stations nearby',
+  'settings.notificationsOn.app': 'Notifications are on',
+  'settings.notificationsOff.app': 'Notifications are off',
+  'settings.expiryHint.app': 'Reminds you about the license, registration, services and insurance, with the app closed and offline.',
+  'due.notificationsUnavailable.app': 'Notifications are off in the phone settings',
+  'around.gpsDenied.app': 'Location is off for the app. Allow it in the phone settings, or search by area.',
+  'features.shareTarget.body.app': 'Share a receipt photo into DriveLog from the gallery or any other app.',
+  'voice.denied.app': 'The microphone is off. Allow it in the phone settings.',
+  'about.localFirst.app': 'Local-first: fill-ups, maintenance, and settings live in a database on your phone.',
+  'help.s.data.1.app': 'Logs stay on this phone until you export them.',
+  'help.s.data.2.app': 'Clearing the app data removes them from the phone. The daily copies stay in Documents/DriveLog.',
+  'help.s.reset.2.app': 'Settings → Start from scratch clears the app data and returns you to setup.',
 } as const;
 
 export type MsgKey = keyof typeof en;

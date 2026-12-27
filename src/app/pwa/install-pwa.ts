@@ -1,6 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { SwUpdate, VersionReadyEvent } from '@angular/service-worker';
 import { filter } from 'rxjs';
+import { isNative } from '../core/platform';
 import { WhatsNew } from './whats-new';
 
 export const SW_RELOAD_KEY = 'drivelog.swReloaded';
@@ -147,7 +148,7 @@ export class InstallPwa {
     const iosStandalone = Boolean(
       (navigator as Navigator & { standalone?: boolean }).standalone,
     );
-    return standalone || iosStandalone;
+    return standalone || iosStandalone || isNative();
   }
 
   async promptInstall(): Promise<void> {

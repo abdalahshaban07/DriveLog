@@ -5,6 +5,12 @@
     <title>DriveLog</title>
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <script>
+      // In the phone app the page sits between Android's bars, on every WebView version.
+      if (window.Capacitor) {
+        document.querySelector('meta[name=viewport]').content = 'width=device-width, initial-scale=1';
+      }
+    </script>
     <meta name="theme-color" content="#e8ecf1" />
     <meta name="description" content="Fuel, maintenance &amp; reminders" />
     <link rel="icon" type="image/svg+xml" href="icons/drivelog.svg" />

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- For themed icons (Android 13 and newer). 512 is the 72dp in the middle. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="768"
+    android:viewportHeight="768">
+    <group
+        android:translateX="128"
+        android:translateY="128">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M186,137h93a28,28 0 0 1 28,28v184h-149v-184a28,28 0 0 1 28,-28zM189,155a14,14 0 0 0 -14,14v52a14,14 0 0 0 14,14h87a14,14 0 0 0 14,-14v-52a14,14 0 0 0 -14,-14z" />
+        <path
+            android:pathData="M153,354h159"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeLineCap="round"
+            android:strokeWidth="28" />
+        <path
+            android:pathData="M305,256h7a19.5,19.5 0 0 1 19.5,19.5v41a18.5,18.5 0 0 0 37,0v-64"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="17.5" />
+        <path
+            android:pathData="M325,162l49.5,46v44.5h-6l-33,-20v-27l10,-14l10,-1"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="17" />
+    </group>
+</vector>

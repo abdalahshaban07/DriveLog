@@ -114,8 +114,8 @@ export class Shell {
       void this.autoBackup.check();
       void this.pushSync.sync();
       if (isNative()) {
-        void import('../pwa/local-reminders').then(({ LocalReminders }) =>
-          this.injector.get(LocalReminders).start(),
+        void import('../pwa/native-shell').then(({ NativeShell }) =>
+          this.injector.get(NativeShell).start(),
         );
       }
       // A kept-open PWA can cross midnight or the weekly boundary without a cold start.

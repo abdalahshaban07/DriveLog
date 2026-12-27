@@ -1,8 +1,14 @@
 package io.github.abdalahshaban07.drivelog;
 
 import android.content.Intent;
+import android.content.res.Configuration;
+import android.graphics.Color;
 import android.net.Uri;
 import android.provider.Settings;
+import android.view.View;
+import android.view.Window;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -13,6 +19,39 @@ import org.json.JSONException;
 /** The native half of src/app/core/phone.ts. */
 @CapacitorPlugin(name = "Phone")
 public class PhonePlugin extends Plugin {
+
+    private Integer barColor;
+    private boolean darkPage;
+
+    @PluginMethod
+    public void paintBars(PluginCall call) {
+        int color = Color.parseColor(call.getString("color", "#0b0d10"));
+        boolean dark = call.getBoolean("dark", true);
+        getActivity().runOnUiThread(() -> {
+            barColor = color;
+            darkPage = dark;
+            paintBars();
+            call.resolve();
+        });
+    }
+
+    private void paintBars() {
+        Window window = getActivity().getWindow();
+        WindowInsetsControllerCompat bars = WindowCompat.getInsetsController(window, window.getDecorView());
+        bars.setAppearanceLightStatusBars(!darkPage);
+        bars.setAppearanceLightNavigationBars(!darkPage);
+        window.getDecorView().setBackgroundColor(barColor);
+    }
+
+    @Override
+    protected void handleOnConfigurationChanged(Configuration newConfig) {
+        super.handleOnConfigurationChanged(newConfig);
+        if (barColor != null) {
+            // Capacitor repaints in its own post(), so this one goes after it.
+            View view = getActivity().getWindow().getDecorView();
+            view.post(() -> view.post(this::paintBars));
+        }
+    }
 
     @PluginMethod
     public void openAppSettings(PluginCall call) {

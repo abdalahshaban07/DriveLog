@@ -1,5 +1,6 @@
 import { Injectable, InjectionToken, Injector, effect, inject } from '@angular/core';
-import { Router } from '@angular/router';
+import { NavigationEnd, Router } from '@angular/router';
+import { filter } from 'rxjs';
 import { Phone, type PriceWatchConfig } from '../core/phone';
 import { Db } from '../data/db';
 import { EG_FUEL_MIRRORS } from '../data/remote';
@@ -87,6 +88,14 @@ export class LocalReminders {
       },
       { injector: this.injector },
     );
+    // The permission question waits for the end of the setup, see askOnce().
+    this.router.events
+      .pipe(filter((e) => e instanceof NavigationEnd))
+      .subscribe(() => {
+        if (!read(ASKED_KEY, false)) {
+          this.syncSoon();
+        }
+      });
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') {
         void this.notify.refresh().then(() => this.syncSoon());
@@ -151,9 +160,17 @@ export class LocalReminders {
     );
   }
 
-  /** Android shows its question once, so it waits until there is a real car. */
+  /**
+   * Android shows its question once, so it waits until there is a real car. Not over
+   * the setup either: after a restore that page says what came back.
+   */
   private async askOnce(): Promise<void> {
-    if (!this.db.car() || this.db.settings().sampleMode || read(ASKED_KEY, false)) {
+    if (
+      !this.db.car() ||
+      this.db.settings().sampleMode ||
+      this.router.url.startsWith('/setup') ||
+      read(ASKED_KEY, false)
+    ) {
       return;
     }
     localStorage.setItem(ASKED_KEY, 'true');

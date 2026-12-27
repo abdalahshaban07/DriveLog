@@ -120,25 +120,57 @@ export class App {
     return [...new Set([...found].map((m) => Number(m[1])))];
   }
 
+  /** Activity that has the screen: ours, another app, or one of Android's questions. */
+  inFront(): string {
+    return /topResumedActivity=.*? (\S+\/\S+)/.exec(this.sh('dumpsys activity activities'))?.[1] ?? '';
+  }
+
+  /** Taps what Android itself shows, by its text. Waits until it is there. */
+  async tap(text: RegExp): Promise<void> {
+    let ui = '';
+    for (let i = 0; i < 20; i++) {
+      this.sh('uiautomator dump /sdcard/ui.xml || true');
+      ui = this.sh('cat /sdcard/ui.xml || true');
+      const node = ui.split('<node').find((n) => text.test(/ text="([^"]*)"/.exec(n)?.[1] ?? ''));
+      const box = /bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(node ?? '');
+      if (box) {
+        const [x1, y1, x2, y2] = box.slice(1).map(Number) as [number, number, number, number];
+        this.sh(`input tap ${Math.round((x1 + x2) / 2)} ${Math.round((y1 + y2) / 2)}`);
+        return;
+      }
+      await wait(1000);
+    }
+    this.shot('no-such-text');
+    throw new Error(`nothing on the screen says ${text}: ${ui.slice(0, 4000)}`);
+  }
+
+  /** Colours on the real screen, Android's bars included. */
+  pixels(points: readonly (readonly [number, number])[]): string[] {
+    const raw = execFileSync('adb', ['exec-out', 'screencap'], { maxBuffer: 64 * 1024 * 1024 });
+    const [width, height] = [raw.readUInt32LE(0), raw.readUInt32LE(4)];
+    const start = raw.length - width * height * 4;
+    return points.map(([x, y]) => {
+      const at = start + ((y < 0 ? height + y : y) * width + x) * 4;
+      return `#${raw.subarray(at, at + 3).toString('hex')}`;
+    });
+  }
+
   /** A picture of the open shade. With `tap`, opens the notification with that title. */
   async shade(name: string, tap?: string): Promise<void> {
     this.sh('cmd statusbar expand-notifications');
     await wait(2500);
     this.shot(name);
     if (tap) {
-      this.sh('uiautomator dump /sdcard/ui.xml');
-      const ui = this.sh('cat /sdcard/ui.xml');
-      const node = ui.split('<node').find((n) => n.includes(`text="${tap}"`));
-      const box = /bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(node ?? '');
-      if (!box) {
-        throw new Error(`no notification says "${tap}": ${ui.slice(0, 4000)}`);
-      }
-      const [x1, y1, x2, y2] = box.slice(1).map(Number) as [number, number, number, number];
-      this.sh(`input tap ${Math.round((x1 + x2) / 2)} ${Math.round((y1 + y2) / 2)}`);
+      await this.tap(new RegExp(`^${tap.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`));
     } else {
       this.sh('cmd statusbar collapse');
     }
     await wait(1000);
+  }
+
+  /** Where the emulator says the phone is. */
+  location({ lat, lon }: { lat: number; lon: number }): void {
+    execFileSync('adb', ['emu', 'geo', 'fix', String(lon), String(lat)], { stdio: 'ignore' });
   }
 
   /** Moves the phone's clock, so a reminder for next month can be seen today. */
