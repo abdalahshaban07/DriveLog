@@ -1741,6 +1741,11 @@ export const en = {
   'legal.privacy.p2.app': 'Some things go online by themselves: the weather on the home screen uses your approximate location (worked out from your internet address) and sends it to a weather service. When you first open the app it finds your country for the currency, and it fetches fuel prices, public holidays and the station list, and looks for a new version. The fuel price check also runs once a day with the app closed, and you can turn it off in Settings. Any service it contacts can see your internet address, like any website. There is no switch to turn the weather off right now. Your exact location (GPS) is asked for in Around, and sometimes for the weather if the city lookup fails. You can block it in the phone settings. Logging by voice uses the speech service on your phone, which may send your voice to the company behind it (such as Google).',
   'legal.privacy.p5.app': 'Your phone makes the reminders itself, even with the app closed. No dates and no kilometers are sent to anyone.',
   'fillUp.scanEngineFailed.app': 'The receipt reader did not start. Try again, or type the values.',
+  'features.ocr.body.app': 'Scan a pump receipt on the phone itself (Arabic and English), without internet. Review before save.',
+  'features.reminders.title.app': 'Reminders',
+  'features.reminders.body.app': 'Alerts by date and by km, even with the app closed.',
+  'help.a.backup.app': 'The app saves a copy every day in Documents/DriveLog and keeps the last 7. Once a week it reminds you to send one to Google Drive or anywhere else. Import lets you replace or merge.',
+  'help.s.backup.1.app': 'Settings → Export backup makes a JSON file you can save or send.',
 } as const;
 
 export type MsgKey = keyof typeof en;

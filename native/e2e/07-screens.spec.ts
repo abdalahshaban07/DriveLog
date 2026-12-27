@@ -1,4 +1,4 @@
-import { expect, test, type App } from './app';
+import { expect, PKG, test, type App } from './app';
 
 /** Every page on a real screen, twice: Arabic and light, then English, dark and offline. */
 
@@ -32,12 +32,15 @@ const PAGES = [
   '/welcome',
 ];
 /** True on the website, wrong in an app. The welcome page is about the website. */
-const WEB_WORDS = /browser|متصفح|\bPWA\b|Safari|Chrome|IndexedDB|site data|بيانات الموقع/i;
+const WEB_WORDS = /browser|home-screen|first scan|أول مسح|متصفح|\bPWA\b|Safari|Chrome|IndexedDB|site data|بيانات الموقع/i;
 
 const settings = (app: App, change: object): Promise<void> =>
   app.change('settings', 'settings', change);
 
 async function look(app: App, name: string): Promise<string[]> {
+  // Around asks for the location, and the question would cover every page after it.
+  app.sh(`pm grant ${PKG} android.permission.ACCESS_FINE_LOCATION`);
+  app.sh(`pm grant ${PKG} android.permission.ACCESS_COARSE_LOCATION`);
   const page = await app.open();
   const problems: string[] = [];
   for (const [i, path] of PAGES.entries()) {

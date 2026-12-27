@@ -124,6 +124,33 @@ export class App {
     await wait(1200);
   }
 
+  /** Times every change of page. Ask again later with the same call for what it saw. */
+  async pageChanges(): Promise<Record<string, number>[]> {
+    const page = await this.open();
+    return page.evaluate(() => {
+      type Row = Record<string, number>;
+      const w = globalThis as unknown as { pageChanges?: Row[] };
+      if (!w.pageChanges) {
+        const rows: Row[] = (w.pageChanges = []);
+        const start = document.startViewTransition.bind(document);
+        document.startViewTransition = ((update: () => Promise<void>) => {
+          const from = performance.now();
+          const change = start(update);
+          const row: Row = {};
+          rows.push(row);
+          const at = (name: string) => (): void => {
+            row[name] = Math.round(performance.now() - from);
+          };
+          change.updateCallbackDone.then(at('built'), at('buildFailed'));
+          change.ready.then(at('drawn'), at('skipped'));
+          change.finished.then(at('finished'), at('stopped'));
+          return change;
+        }) as typeof document.startViewTransition;
+      }
+      return w.pageChanges;
+    });
+  }
+
   pid(): number {
     try {
       return Number(this.sh(`pidof ${PKG}`).trim());

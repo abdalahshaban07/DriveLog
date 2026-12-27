@@ -22,6 +22,7 @@ test('the sample car opens the home screen', async ({ app }) => {
   const page = await app.open();
   await page.goto('https://localhost/setup');
   await app.settled();
+  await app.pageChanges();
   await page.getByRole('button', { name: /sample car|تجريبية/i }).click();
   const started = Date.now();
   await expect(page.locator('nav.nav')).toBeVisible();
@@ -32,6 +33,7 @@ test('the sample car opens the home screen', async ({ app }) => {
     .poll(() => parseInt(app.pixels([[545, -178]])[0]!.slice(1, 3), 16), { timeout: 30_000 })
     .toBeLessThan(0x50);
   console.log(`and on the screen after ${Date.now() - started} ms`);
+  console.log(`page change: ${JSON.stringify(await app.pageChanges())}`);
   await wait(3000);
   expect(app.inFront(), 'no question from Android on the first screen').toContain(PKG);
   app.shot('02-home');

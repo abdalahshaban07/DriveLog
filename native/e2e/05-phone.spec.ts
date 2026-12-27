@@ -39,6 +39,24 @@ test('Back on a page that opened first goes home instead of closing', async ({ a
   expect(app.inFront()).toContain(PKG);
 });
 
+test('moving between pages does not hold the screen', async ({ app }) => {
+  const page = await app.launch();
+  await page.goto(`${HOST}/`);
+  await app.settled();
+  await app.pageChanges();
+  for (const href of ['/fuel', '/maintenance', '/more', '/', '/fuel']) {
+    await page.locator(`nav.nav a[href="${href}"]`).click();
+    await expect.poll(() => path(page)).toBe(href);
+    await wait(3000);
+  }
+  const changes = await app.pageChanges();
+  console.log(`page changes: ${JSON.stringify(changes)}`);
+  // Four seconds is where the browser gives up and drops the change.
+  for (const change of changes) {
+    expect(change['built'], JSON.stringify(changes)).toBeLessThan(2000);
+  }
+});
+
 test("Android's bars continue the page in light and dark", async ({ app }) => {
   const page = await app.launch();
   const seen = new Set<string>();
