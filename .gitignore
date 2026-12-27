@@ -39,6 +39,7 @@ testem.log
 /typings
 __screenshots__/
 /test-results/
+/native/public/ocr/
 
 # System files
 .DS_Store

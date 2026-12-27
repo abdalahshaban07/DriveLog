@@ -10,7 +10,7 @@
     "test:coverage": "ng test --coverage",
     "e2e": "playwright test",
     "build:pages": "ng build --base-href /DriveLog/ && node scripts/ngsw-lazy-ocr.mjs",
-    "build:native": "ng build --configuration production,native",
+    "build:native": "node scripts/ocr-models.mjs && ng build --configuration production,native",
     "sync:native": "npm run build:native && cap sync android"
   },
   "private": true,
