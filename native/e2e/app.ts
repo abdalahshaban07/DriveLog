@@ -269,6 +269,14 @@ export class App {
 
   /** Everything that explains a failed test, saved next to the screenshots. */
   async evidence(name: string): Promise<void> {
+    try {
+      this.sh('true', 10_000);
+    } catch {
+      // Read by the workflow: this says nothing about the app, so it may try once more.
+      mkdirSync('test-results', { recursive: true });
+      writeFileSync('test-results/emulator-died', name);
+      return;
+    }
     const parts: string[] = [];
     const add = (title: string, get: () => string): void => {
       try {

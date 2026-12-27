@@ -91,8 +91,11 @@ jobs:
           # Each part starts from a fresh install. Two short runs: an emulator that
           # draws without a graphics card tends to die in a long one.
           - part: phone
+            gpu: swiftshader_indirect
             specs: 01-boot 02-storage 03-backup 04-reminders 05-phone 90-update 95-restart
+          # The older renderer crashes on the health page's ring, about every second time.
           - part: screens
+            gpu: swangle
             specs: 01-boot 06-capture 07-screens
     steps:
       - uses: actions/checkout@v4
@@ -110,7 +113,9 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - uses: reactivecircus/android-emulator-runner@v2
+      - id: first
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
         env:
           APK: apk/app.apk
           APK_NEXT: apk/app-next.apk
@@ -123,7 +128,29 @@ jobs:
           cores: 4
           ram-size: 4096M
           disable-animations: true
-          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated
+          emulator-options: -no-snapshot-save -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -camera-back emulated
+          script: |
+            adb shell dumpsys webviewupdate | head -20
+            npx playwright test -c native/playwright.config.ts ${{ matrix.specs }}
+      - name: A test failed
+        if: steps.first.outcome == 'failure' && hashFiles('test-results/emulator-died') == ''
+        run: exit 1
+      - name: Once more, because the emulator itself died
+        if: steps.first.outcome == 'failure' && hashFiles('test-results/emulator-died') != ''
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          APK: apk/app.apk
+          APK_NEXT: apk/app-next.apk
+          NEXT_CODE: '1001'
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          cores: 4
+          ram-size: 4096M
+          disable-animations: true
+          emulator-options: -no-snapshot-save -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -camera-back emulated
           script: |
             adb shell dumpsys webviewupdate | head -20
             npx playwright test -c native/playwright.config.ts ${{ matrix.specs }}
