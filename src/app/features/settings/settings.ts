@@ -1,5 +1,16 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  Injector,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { filter } from 'rxjs';
+import { isNative } from '../../core/platform';
 import { isAssistantOnline } from '../../data/assistant';
 import { Db } from '../../data/db';
 import { restCountryCurrencies } from '../../data/remote';
@@ -27,6 +38,7 @@ import { PageHeader } from '../../ui/page-header';
 import { groupKeys } from '../../ui/group-keys';
 import { SelectField } from '../../ui/select-field';
 import { TextField } from '../../ui/text-field';
+import { ReminderSettings } from './reminder-settings';
 
 type DestructiveAction = 'removeCar' | 'startFresh';
 
@@ -61,6 +73,7 @@ function snapSoonRatio(raw: number | undefined): number {
     RouterLink,
     TextField,
     NumericField,
+    ReminderSettings,
   ],
   templateUrl: './settings.html',
   styleUrl: './settings.scss',
@@ -80,6 +93,7 @@ export class SettingsPage {
   readonly router = inject(Router);
   readonly autoBackup = inject(AutoBackup);
 
+  readonly native = isNative();
   readonly remindersLbl = 'settings-reminders';
   readonly assistantOnlineLbl = 'settings-assistant-online';
   readonly theme = computed(() => this.db.settings().theme);
@@ -156,6 +170,19 @@ export class SettingsPage {
 
   constructor() {
     void this.loadRestCurrencies();
+    // The odometer reminder lands here, ready to type.
+    const injector = inject(Injector);
+    inject(ActivatedRoute)
+      .fragment.pipe(
+        filter((f) => f === 'odometer'),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() =>
+        afterNextRender(
+          () => document.querySelector<HTMLInputElement>('#odometer input')?.focus(),
+          { injector },
+        ),
+      );
   }
 
   async loadRestCurrencies(): Promise<void> {
@@ -194,6 +221,9 @@ export class SettingsPage {
   async onReminders(event: Event): Promise<void> {
     const on = (event.target as HTMLInputElement).checked;
     await this.db.updateSettings({ remindersEnabled: on });
+    if (on && this.native) {
+      await this.enableNotify();
+    }
     this.flashSettingsSaved();
   }
 

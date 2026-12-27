@@ -19,6 +19,7 @@ import { tankEconomyVsAvg, TANK_ECONOMY_FLAT_PCT } from '../../domain/economy';
 import { type DateWindow } from '../../domain/insights';
 import type { Car, ExpenseCategory, ExpensePeriod } from '../../domain/models';
 import { buildUpcoming, upcomingKmLabel, upcomingMeta, upcomingStatusLabel, upcomingTitle, type UpcomingItem } from '../../domain/upcoming';
+import { reminderLimits } from '../../domain/reminder-limits';
 import { SAMPLE_CAR_ID } from '../../domain/sample-data';
 import {
   buildSetupChecklist,
@@ -365,6 +366,7 @@ export class HomePage {
       odometer: car.currentOdometer,
       licenseExpiry: car.licenseExpiry,
       registrationExpiry: car.registrationExpiry,
+      limits: reminderLimits(this.db.settings()),
     });
   });
   /** Home shows the next three; the full list lives on /upcoming. */

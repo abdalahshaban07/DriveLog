@@ -1,0 +1,48 @@
+@if (blocked()) {
+  <p class="line line--hint" role="alert">{{ i18n.t('reminders.blocked') }}</p>
+} @else {
+  <p class="section-label">{{ i18n.t('reminders.title') }}</p>
+  <app-select-field
+    class="as-row"
+    [label]="i18n.t('reminders.hour')"
+    [options]="hourOptions()"
+    [value]="'' + limits().hour"
+    (valueChange)="set('hour', $event)"
+  />
+  <app-select-field
+    class="as-row"
+    [label]="i18n.t('reminders.soonDays')"
+    [options]="dayOptions()"
+    [value]="'' + limits().soonDays"
+    (valueChange)="set('soonDays', $event)"
+  />
+  <app-select-field
+    class="as-row"
+    [label]="i18n.t('reminders.soonKm')"
+    [options]="kmOptions()"
+    [value]="'' + limits().soonKm"
+    (valueChange)="set('soonKm', $event)"
+  />
+  <app-select-field
+    class="as-row"
+    [label]="i18n.t('reminders.askDays')"
+    [options]="askOptions()"
+    [value]="'' + limits().askDays"
+    (valueChange)="set('askDays', $event)"
+  />
+  <p class="line line--hint">{{ i18n.t('reminders.kmHint') }}</p>
+  <button type="button" class="line" id="try-reminder" (click)="tryOne()">
+    <span class="line__text">
+      <strong>{{ i18n.t('reminders.test') }}</strong>
+    </span>
+  </button>
+  @if (testSent()) {
+    <p class="line line--hint" role="status">{{ i18n.t('reminders.testHint') }}</p>
+  }
+}
+<button type="button" class="line" (click)="openSettings()">
+  <span class="line__text">
+    <strong>{{ i18n.t('reminders.openSettings') }}</strong>
+  </span>
+</button>
+<p class="line line--hint">{{ i18n.t('reminders.batteryHint') }}</p>

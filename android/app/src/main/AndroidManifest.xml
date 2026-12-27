@@ -32,6 +32,11 @@
 
         </activity>
 
+        <service
+            android:name=".PriceJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -44,6 +49,9 @@
     </application>
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- The daily fuel price check waits for a connection and survives a restart. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <!-- Documents/DriveLog needs these up to Android 10; later versions let an app write its own files. -->

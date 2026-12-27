@@ -1,4 +1,4 @@
-import { DUE_SOON_DAYS, DUE_SOON_KM } from '../core/config';
+import { DEFAULT_LIMITS, type ReminderLimits } from './reminder-limits';
 import { daysUntilExpiry } from './vehicle-docs';
 import { compareDateOnly, nextDueItem } from './dues';
 import { daysUntil } from './expense-period';
@@ -73,6 +73,7 @@ const PAIR_KM = 1500;
 const CADENCE_GAPS = 2;
 
 export interface PageLineBag {
+  limits?: Pick<ReminderLimits, 'soonDays' | 'soonKm'>;
   today: DateOnly;
   currency: string;
   fills: readonly FillUp[];
@@ -618,8 +619,9 @@ function urgentPair(bag: PageLineBag): [Maintenance, Maintenance] | null {
 }
 
 function isUrgent(row: Maintenance, bag: PageLineBag): boolean {
-  if (row.dueKm != null && bag.odometer + DUE_SOON_KM >= row.dueKm) return true;
-  return !!row.dueDate && daysUntil(row.dueDate, bag.today) <= DUE_SOON_DAYS;
+  const { soonDays, soonKm } = bag.limits ?? DEFAULT_LIMITS;
+  if (row.dueKm != null && bag.odometer + soonKm >= row.dueKm) return true;
+  return !!row.dueDate && daysUntil(row.dueDate, bag.today) <= soonDays;
 }
 
 function typeKey(row: Maintenance): string {

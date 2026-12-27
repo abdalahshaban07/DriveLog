@@ -112,6 +112,51 @@ export class App {
     execFileSync('bash', ['-c', `adb exec-out screencap -p > '${SHOTS}/${name}.png'`]);
   }
 
+  /** Ids of the app's notifications that are in the shade now. */
+  shown(): number[] {
+    const found = this.sh('dumpsys notification --noredact').matchAll(
+      new RegExp(`NotificationRecord\\(\\S+ pkg=${PKG} .*? id=(-?\\d+) `, 'g'),
+    );
+    return [...new Set([...found].map((m) => Number(m[1])))];
+  }
+
+  /** A picture of the open shade. With `tap`, opens the notification with that title. */
+  async shade(name: string, tap?: string): Promise<void> {
+    this.sh('cmd statusbar expand-notifications');
+    await wait(2500);
+    this.shot(name);
+    if (tap) {
+      this.sh('uiautomator dump /sdcard/ui.xml');
+      const ui = this.sh('cat /sdcard/ui.xml');
+      const node = ui.split('<node').find((n) => n.includes(`text="${tap}"`));
+      const box = /bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(node ?? '');
+      if (!box) {
+        throw new Error(`no notification says "${tap}": ${ui.slice(0, 4000)}`);
+      }
+      const [x1, y1, x2, y2] = box.slice(1).map(Number) as [number, number, number, number];
+      this.sh(`input tap ${Math.round((x1 + x2) / 2)} ${Math.round((y1 + y2) / 2)}`);
+    } else {
+      this.sh('cmd statusbar collapse');
+    }
+    await wait(1000);
+  }
+
+  /** Moves the phone's clock, so a reminder for next month can be seen today. */
+  async clockTo(ms: number): Promise<void> {
+    this.sh('settings put global auto_time 0');
+    this.sh(`su 0 date @${Math.floor(ms / 1000)}`);
+    await wait(1000);
+  }
+
+  /** A real restart. Nothing can attach to the page afterwards in this run. */
+  restart(): void {
+    this.current = null;
+    execFileSync('adb', ['reboot']);
+    execFileSync('adb', ['wait-for-disconnect'], { timeout: 60_000 });
+    execFileSync('adb', ['wait-for-device'], { timeout: 180_000 });
+    this.sh('while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done');
+  }
+
   crashes(): string {
     return execFileSync('adb', ['logcat', '-d', '-b', 'crash'], { encoding: 'utf8' })
       .split('\n')
@@ -128,7 +173,7 @@ export const test = base.extend<object, { app: App }>({
         throw new Error('No Android device. Start an emulator first.');
       }
       await use(new App(device));
-      await device.close();
+      await device.close().catch(() => undefined); // Gone after a restart.
     },
     { scope: 'worker', timeout: 120_000 },
   ],

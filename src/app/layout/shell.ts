@@ -5,11 +5,13 @@ import {
   afterNextRender,
   effect,
   inject,
+  Injector,
   signal,
 } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { toSignal, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter, fromEvent, map, merge, skip } from 'rxjs';
+import { isNative } from '../core/platform';
 import { Db } from '../data/db';
 import { I18n } from '../i18n/i18n';
 import { HolidayReminder } from '../pwa/holiday-reminder';
@@ -42,6 +44,7 @@ export class Shell {
   private readonly dueReminder = inject(DueReminder);
   private readonly pushSync = inject(PushSync);
   private readonly autoBackup = inject(AutoBackup);
+  private readonly injector = inject(Injector);
 
   /** ponytail: browser online flag only — no probe ping */
   readonly online = signal(typeof navigator === 'undefined' ? true : navigator.onLine);
@@ -110,6 +113,11 @@ export class Shell {
       runReminders();
       void this.autoBackup.check();
       void this.pushSync.sync();
+      if (isNative()) {
+        void import('../pwa/local-reminders').then(({ LocalReminders }) =>
+          this.injector.get(LocalReminders).start(),
+        );
+      }
       // A kept-open PWA can cross midnight or the weekly boundary without a cold start.
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') {

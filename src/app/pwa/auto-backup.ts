@@ -1,6 +1,7 @@
 import { Injectable, InjectionToken, computed, inject } from '@angular/core';
 import { Db } from '../data/db';
 import { encryptBackup } from '../domain/backup-crypto';
+import { downloadFile } from '../domain/export-history';
 import { isNative } from '../core/platform';
 import {
   BACKUP_KEEP,
@@ -190,6 +191,19 @@ export class AutoBackup {
     await this.db.updateBackupState(this.automatic ? { lastSharedAt: at } : { lastBackupAt: at });
   }
 
+  /** The weekly reminder's one tap: a fresh copy straight into the share sheet. */
+  async sendCopy(): Promise<boolean> {
+    const { payload, encrypted } = await this.copy();
+    const file = new File([payload], backupFileName(new Date(), encrypted), {
+      type: 'application/json',
+    });
+    if (!(await downloadFile(file))) {
+      return false;
+    }
+    await this.noteManualExport();
+    return true;
+  }
+
   /** What is on the phone now, next to the daily copies, before an import changes it. */
   async backUpBeforeImport(): Promise<boolean> {
     const now = new Date();
@@ -197,8 +211,15 @@ export class AutoBackup {
     return this.writeCopy(`${time}-before-import`);
   }
 
+  private async copy(): Promise<{ payload: string; encrypted: boolean }> {
+    const plain = JSON.stringify(this.db.exportBackup(), null, 2);
+    const passphrase = this.state()?.passphrase;
+    return passphrase
+      ? { payload: JSON.stringify(await encryptBackup(plain, passphrase), null, 2), encrypted: true }
+      : { payload: plain, encrypted: false };
+  }
+
   private async writeCopy(label = ''): Promise<boolean> {
-    const state = this.state();
     const dir = this.dir();
     if (!dir) {
       return false;
@@ -208,12 +229,8 @@ export class AutoBackup {
         return false;
       }
       const now = new Date();
-      const plain = JSON.stringify(this.db.exportBackup(), null, 2);
-      const passphrase = state?.passphrase;
-      const payload = passphrase
-        ? JSON.stringify(await encryptBackup(plain, passphrase), null, 2)
-        : plain;
-      const name = backupFileName(now, Boolean(passphrase), label);
+      const { payload, encrypted } = await this.copy();
+      const name = backupFileName(now, encrypted, label);
       const file = await dir.getFileHandle(name, { create: true });
       const writable = await file.createWritable();
       await writable.write(payload);

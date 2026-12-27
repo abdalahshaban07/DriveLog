@@ -50,6 +50,7 @@
       (valueChange)="onTankCapacity($event)"
     />
     <app-numeric-field
+      id="odometer"
       [label]="i18n.t('settings.correctOdometer')"
       [value]="correctOdometer()"
       [error]="odometerError()"
@@ -340,6 +341,9 @@
           <span class="switch__track" aria-hidden="true"></span>
         </span>
       </label>
+      @defer (when native) {
+        <app-reminder-settings />
+      }
       <div class="soon-block">
         <p class="soon-block__label" id="soon-threshold-label">
           {{ i18n.t('settings.soonThreshold') }}

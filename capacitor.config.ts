@@ -18,6 +18,10 @@ const config: CapacitorConfig = {
     webContentsDebuggingEnabled: process.env['DRIVELOG_E2E'] === '1',
   },
   plugins: {
+    LocalNotifications: {
+      smallIcon: 'ic_stat_drivelog',
+      iconColor: '#E8A317',
+    },
     SystemBars: {
       insetsHandling: 'native',
       initialViewportFitValueHint: 'cover',

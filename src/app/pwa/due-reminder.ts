@@ -1,4 +1,5 @@
 import { Injectable, inject } from '@angular/core';
+import { isNative } from '../core/platform';
 import { Db } from '../data/db';
 import { buildDueItems, todayDateOnly } from '../domain/dues';
 import type { MsgKey } from '../i18n/en';
@@ -21,6 +22,9 @@ export class DueReminder {
   private readonly i18n = inject(I18n);
 
   async check(): Promise<void> {
+    if (isNative()) {
+      return; // LocalReminders plans these ahead, for when the app is closed.
+    }
     const settings = this.db.settings();
     if (settings.remindersEnabled !== true || this.notify.permission() !== 'granted') {
       return;

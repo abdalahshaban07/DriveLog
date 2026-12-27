@@ -16,6 +16,7 @@ export interface SuggestedDue {
 export function suggestMaintenanceDues(
   maintenance: readonly Maintenance[],
   currentOdometer: number,
+  soonKm = DUE_SOON_KM,
 ): SuggestedDue[] {
   const byKey = new Map<string, Maintenance[]>();
   for (const m of maintenance) {
@@ -53,7 +54,7 @@ export function suggestMaintenanceDues(
     let status: DueStatus = 'future';
     if (currentOdometer >= dueKm) {
       status = 'overdue';
-    } else if (dueKm <= currentOdometer + DUE_SOON_KM) {
+    } else if (dueKm <= currentOdometer + soonKm) {
       status = 'dueSoon';
     }
     out.push({

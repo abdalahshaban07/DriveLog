@@ -439,7 +439,7 @@ function numOrNull(v: unknown): number | null {
  * jsDelivr is asked first; raw.githubusercontent is the freshness tie-breaker
  * because jsDelivr caches a branch ref for hours.
  */
-const EG_FUEL_MIRRORS = [
+export const EG_FUEL_MIRRORS = [
   'https://cdn.jsdelivr.net/gh/abdalahshaban07/DriveLog@main/fuel-eg.json',
   'https://raw.githubusercontent.com/abdalahshaban07/DriveLog/main/fuel-eg.json',
 ] as const;

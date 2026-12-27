@@ -1,4 +1,5 @@
 import { Injectable, inject } from '@angular/core';
+import { isNative } from '../core/platform';
 import { Db } from '../data/db';
 import {
   criticalDueCostSum,
@@ -16,6 +17,7 @@ import type { HealthStatus } from '../domain/models';
 import type { MsgKey } from '../i18n/en';
 import { I18n } from '../i18n/i18n';
 import { Notify } from './notify';
+import { ReminderSource } from './reminder-source';
 
 const ATTENTION: ReadonlySet<HealthStatus> = new Set([
   'critical',
@@ -30,6 +32,7 @@ export class HealthReminder {
   private readonly db = inject(Db);
   private readonly notify = inject(Notify);
   private readonly i18n = inject(I18n);
+  private readonly source = inject(ReminderSource);
 
   async check(): Promise<void> {
     const settings = this.db.settings();
@@ -121,6 +124,8 @@ export class HealthReminder {
     carId: string,
     items: readonly HealthItem[],
   ): Promise<void> {
+    // On the phone LocalReminders already says when these come due.
+    const scheduled = isNative() ? this.source.scheduledParts() : new Set<string>();
     for (const item of items) {
       const prev = this.db
         .healthNotificationState()
@@ -136,7 +141,9 @@ export class HealthReminder {
         continue;
       }
       if (prev.lastStatus === status) continue;
-      const shouldNotify = ATTENTION.has(status);
+      const covered =
+        (status === 'due' || status === 'overdue') && scheduled.has(item.partDefinitionId);
+      const shouldNotify = ATTENTION.has(status) && !covered;
       let shown = false;
       if (shouldNotify && prev.lastNotifiedStatus !== status) {
         shown = await this.notify.showGeneric(
