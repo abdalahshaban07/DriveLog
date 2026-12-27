@@ -21,7 +21,7 @@ export class App {
 
   /** The running page, or a fresh start when nothing is attached. */
   open(): Promise<Page> {
-    return this.current ? Promise.resolve(this.current) : this.launch();
+    return this.current && !this.current.isClosed() ? Promise.resolve(this.current) : this.launch();
   }
 
   /** Straight to a plugin in the Android project, past the app's own code. */

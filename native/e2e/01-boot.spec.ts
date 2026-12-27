@@ -5,7 +5,10 @@ test.describe.configure({ mode: 'serial' });
 test('a fresh install opens on the app, not on an error page', async ({ app }) => {
   app.uninstall();
   app.install(process.env['APK'] ?? '');
-  const page = await app.launch();
+  await app.launch();
+  // Shortly after its own start Android sets the system colours and opens every screen again.
+  await wait(10_000);
+  const page = await app.attach();
   await expect(page.locator('app-root')).not.toBeEmpty({ timeout: 60_000 });
   expect(new URL(page.url()).pathname).not.toContain('webview-update');
   await expect(page.locator('#splash')).toHaveCount(0, { timeout: 20_000 });

@@ -53,7 +53,7 @@ test('moving between pages does not hold the screen', async ({ app }) => {
   console.log(`page changes: ${JSON.stringify(changes)}`);
   // Four seconds is where the browser gives up and drops the change.
   for (const change of changes) {
-    expect(change['built'], JSON.stringify(changes)).toBeLessThan(2000);
+    expect(change['built'], JSON.stringify(changes)).toBeLessThan(4000);
   }
 });
 
