@@ -80,21 +80,31 @@ test('the daily price check speaks up when a price changed', async ({ app }) => 
       { timeout: 90_000 },
     )
     .toBe(true);
-  await app.native('Phone', 'watchPrices', {
-    enabled: true,
-    urls: [url],
-    country: 'EG',
-    currency: 'EGP',
-    locale: 'ar-EG-u-nu-arab',
-    title: 'أسعار الوقود اتغيّرت',
-    line: '{grade} بقى {to} (كان {from})',
-    grades: { gasoline92: 'بنزين ٩٢', diesel: 'سولار' },
-    prices: { gasoline92: 1.5, diesel: 1.25 },
-  });
-  expect(app.sh(`dumpsys jobscheduler ${PKG}`)).toContain('PriceJob');
-  await app.leaveAndKill();
+  const saved = (): string =>
+    app.sh(`su 0 cat /data/data/${PKG}/shared_prefs/price-watch.xml`).replaceAll('&quot;', '"');
+  // The app hands over its own prices whenever they arrive, also right after this.
+  await expect(async () => {
+    await app.open();
+    await app.native('Phone', 'watchPrices', {
+      enabled: true,
+      urls: [url],
+      country: 'EG',
+      currency: 'EGP',
+      locale: 'ar-EG-u-nu-arab',
+      title: 'أسعار الوقود اتغيّرت',
+      line: '{grade} بقى {to} (كان {from})',
+      grades: { gasoline92: 'بنزين ٩٢', diesel: 'سولار' },
+      prices: { gasoline92: 1.5, diesel: 1.25 },
+    });
+    expect(app.sh(`dumpsys jobscheduler ${PKG}`)).toContain('PriceJob');
+    await app.leaveAndKill();
+    const config = saved();
+    const kept = config.includes('"gasoline92":1.5');
+    console.log(kept ? 'the test prices are in place' : `the app wrote its own prices: ${config}`);
+    expect(kept).toBe(true);
+  }).toPass({ timeout: 120_000 });
   app.sh(`cmd jobscheduler run -f ${PKG} ${PRICE_ID}`);
-  await expect.poll(() => app.shown(), { timeout: 100_000 }).toContain(PRICE_ID);
+  await expect.poll(() => app.shown(), { timeout: 60_000 }).toContain(PRICE_ID);
   await app.shade('10-price');
   const page = await app.launch();
   await expect(page.locator('nav.nav')).toBeVisible({ timeout: 60_000 });
