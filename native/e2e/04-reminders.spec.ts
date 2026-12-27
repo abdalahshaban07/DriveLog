@@ -61,11 +61,28 @@ test('a planned reminder arrives closed and offline, and a tap opens its page', 
 });
 
 test('the daily price check speaks up when a price changed', async ({ app }) => {
-  await app.launch();
+  test.setTimeout(300_000);
+  const url = 'https://raw.githubusercontent.com/abdalahshaban07/DriveLog/main/fuel-eg.json';
+  const start = await app.launch();
   await wait(3000);
+  // The test before this one had the phone offline.
+  await expect
+    .poll(
+      () =>
+        start.evaluate(
+          (u) =>
+            fetch(u).then(
+              (r) => r.ok,
+              () => false,
+            ),
+          url,
+        ),
+      { timeout: 90_000 },
+    )
+    .toBe(true);
   await app.native('Phone', 'watchPrices', {
     enabled: true,
-    urls: ['https://raw.githubusercontent.com/abdalahshaban07/DriveLog/main/fuel-eg.json'],
+    urls: [url],
     country: 'EG',
     currency: 'EGP',
     locale: 'ar-EG-u-nu-arab',
@@ -77,7 +94,7 @@ test('the daily price check speaks up when a price changed', async ({ app }) => 
   expect(app.sh(`dumpsys jobscheduler ${PKG}`)).toContain('PriceJob');
   await app.leaveAndKill();
   app.sh(`cmd jobscheduler run -f ${PKG} ${PRICE_ID}`);
-  await expect.poll(() => app.shown(), { timeout: 60_000 }).toContain(PRICE_ID);
+  await expect.poll(() => app.shown(), { timeout: 100_000 }).toContain(PRICE_ID);
   await app.shade('10-price');
   const page = await app.launch();
   await expect(page.locator('nav.nav')).toBeVisible({ timeout: 60_000 });
@@ -95,9 +112,8 @@ async function waiting(app: App): Promise<Waiting[]> {
   await expect
     .poll(
       async () => {
-        list = (
-          await app.native<{ notifications: Waiting[] }>('LocalNotifications', 'getPending')
-        ).notifications;
+        list = (await app.native<{ notifications: Waiting[] }>('LocalNotifications', 'getPending'))
+          .notifications;
         return list.length;
       },
       { timeout: 30_000 },

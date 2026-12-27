@@ -201,7 +201,9 @@ export class App {
 
   /** Activity that has the screen: ours, another app, or one of Android's questions. */
   inFront(): string {
-    return /topResumedActivity=.*? (\S+\/\S+)/.exec(this.sh('dumpsys activity activities'))?.[1] ?? '';
+    return (
+      /topResumedActivity=.*? (\S+\/\S+)/.exec(this.sh('dumpsys activity activities'))?.[1] ?? ''
+    );
   }
 
   /** Taps what Android itself shows, by its text. Waits until it is there. */
@@ -304,6 +306,9 @@ export class App {
       wait(5000).then(() => 'the page does not answer'),
     ]).catch((e: unknown) => String(e));
     add('page', () => seen ?? 'none');
+    add('own log', () =>
+      this.sh('logcat -d -s PriceJob Capacitor Capacitor/Console chromium | tail -80'),
+    );
     add('log', () => this.sh('logcat -d -t 1500 | tail -700'));
     mkdirSync(SHOTS, { recursive: true });
     writeFileSync(`${SHOTS}/failed-${name}.txt`, parts.join('\n\n'));

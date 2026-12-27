@@ -73,13 +73,18 @@ public class PriceJob extends JobService {
     @Override
     public boolean onStartJob(JobParameters params) {
         worker = new Thread(() -> {
+            boolean again = false;
             try {
                 check();
-            } catch (IOException | JSONException | RuntimeException e) {
-                // No internet or a broken file: tomorrow's run tries again.
+            } catch (IOException e) {
+                // Weak internet: Android tries again soon, each time after a longer wait.
+                again = true;
                 Log.w(TAG, "price check failed", e);
+            } catch (JSONException | RuntimeException e) {
+                // A broken file: tomorrow's run looks again.
+                Log.w(TAG, "price file is broken", e);
             }
-            jobFinished(params, false);
+            jobFinished(params, again);
         });
         worker.start();
         return true;
