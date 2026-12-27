@@ -8,7 +8,7 @@
     autocomplete="off"
     spellcheck="false"
     [value]="display()"
-    (focus)="onFocus()"
+    (focus)="onFocus($event)"
     (blur)="onBlur($event)"
     [attr.aria-invalid]="!!error()"
     [attr.aria-describedby]="error() ? errorId : null"

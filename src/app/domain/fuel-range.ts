@@ -4,7 +4,7 @@ import type { Car, FillUp } from './models';
 export interface FuelRangeEstimate {
   /** Remaining range, rounded to 5 km — an estimate, not a promise. */
   kmLeft: number;
-  /** Unrounded days of driving left at the observed pace. */
+  /** Unrounded days of driving left at the observed pace, counted from the last reading. */
   daysLeft: number;
   litersLeft: number;
   /** 0..1 for the gauge. */
@@ -14,8 +14,8 @@ export interface FuelRangeEstimate {
   capacity: number;
   /** Days of history behind the pace. */
   basedOnDays: number;
-  /** True when the km since the last fill were projected from the pace, not read off the odometer. */
-  estimated: boolean;
+  /** No odometer reading since the last fill: the figures stand as of that fill, not today. */
+  atLastFill: boolean;
   low: boolean;
   empty: boolean;
 }
@@ -52,8 +52,8 @@ function todayDay(now: Date): string {
  * its liters, the km between them burn some, and the tank never goes below empty or above
  * capacity. What was in the tank before the first one is unknown and counts as nothing, so
  * the estimate leans low rather than promise km that may not be there.
- * When no odometer reading is newer than the last fill, the km since then are projected from
- * the observed pace and the estimate is flagged.
+ * Only km read off the odometer burn fuel. With no reading since the last fill the range stays
+ * as that fill left it and says so; the km driven since are unknown, so they are not guessed.
  */
 export function estimateFuelRange(
   car: Pick<Car, 'currentOdometer' | 'tankCapacityLiters'>,
@@ -113,11 +113,8 @@ export function estimateFuelRange(
     odometer = fill.odometer;
   }
 
-  // No reading past the last fill means the app cannot see the driving; project it from the pace.
-  const daysSinceLast = Math.max(0, daySpan(last.date, today));
-  const estimated = odometerAhead === 0 && daysSinceLast > 0;
-  const kmSince = odometerAhead === 0 ? kmPerDay * daysSinceLast : odometerAhead;
-  const remaining = Math.max(0, tank - burn(kmSince));
+  const atLastFill = odometerAhead <= 0 && daySpan(last.date, today) > 0;
+  const remaining = Math.max(0, tank - burn(odometerAhead));
 
   const rawKm = (remaining * 100) / l100;
   const kmLeft = Math.round(rawKm / 5) * 5;
@@ -131,8 +128,9 @@ export function estimateFuelRange(
     l100: Math.round(l100 * 10) / 10,
     capacity,
     basedOnDays: span,
-    estimated,
-    low: daysLeft <= RANGE_LOW_DAYS || kmLeft <= 0,
+    atLastFill,
+    // Days counted from an old fill say nothing about today, so they raise no alarm.
+    low: (!atLastFill && daysLeft <= RANGE_LOW_DAYS) || kmLeft <= 0,
     empty: kmLeft <= 0,
   };
 }

@@ -12,12 +12,13 @@
       <span class="fuel-range__km">
         ≈ <bdi>{{ kmLabel() }}</bdi>
         <span class="fuel-range__unit">{{ i18n.t('common.km') }}</span>
-        @if (est.estimated) {
-          <span class="fuel-range__est"> {{ i18n.t('fuelRange.estimated') }}</span>
-        }
       </span>
       <span class="fuel-range__sep" aria-hidden="true">·</span>
-      <span class="fuel-range__days">{{ daysLabel() }}</span>
+      @if (est.atLastFill) {
+        <span class="fuel-range__asof">{{ i18n.t('fuelRange.atLastFill') }}</span>
+      } @else {
+        <span class="fuel-range__days">{{ daysLabel() }}</span>
+      }
     </p>
     <div class="fuel-range__gauge-row">
       <div

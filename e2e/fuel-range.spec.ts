@@ -83,11 +83,13 @@ test.describe('Fuel range predictor', () => {
     const card = page.locator('app-fuel-range .fuel-range');
     await expect(card).toBeVisible();
     await expect(card.locator('.fuel-range__kicker')).toHaveText('Range left');
-    await expect(card.locator('.fuel-range__km')).toContainText('190');
-    await expect(card.locator('.fuel-range__days')).toContainText(/\d+ days/);
+    // No reading since the last fill: the range is that fill's, never a guess about today.
+    await expect(card.locator('.fuel-range__km')).toContainText('250');
+    await expect(card.locator('.fuel-range__asof')).toHaveText('at your last fill-up');
+    await expect(card.locator('.fuel-range__days')).toHaveCount(0);
     await expect(card.locator('.fuel-range__basis')).toContainText('km/day');
     const meter = card.getByRole('meter');
-    await expect(meter).toHaveAttribute('aria-valuenow', '59');
+    await expect(meter).toHaveAttribute('aria-valuenow', '78');
     await expect(card.locator('.fuel-range__nudge')).toHaveCount(0);
     const fits = await card.evaluate((el) => el.scrollWidth <= el.clientWidth + 1);
     expect(fits, 'range card overflows horizontally').toBe(true);
@@ -107,6 +109,8 @@ test.describe('Fuel range predictor', () => {
     await expect(card).toBeVisible();
     await expect(card).toHaveClass(/fuel-range--low/);
     await expect(card.locator('.fuel-range__km')).toContainText('50');
+    await expect(card.locator('.fuel-range__days')).toBeVisible();
+    await expect(card.locator('.fuel-range__asof')).toHaveCount(0);
     await expect(card.getByRole('meter')).toHaveAttribute('aria-valuenow', '10');
     const nudge = card.locator('.fuel-range__nudge');
     await expect(nudge).toBeVisible();
@@ -134,6 +138,33 @@ test.describe('Fuel range predictor', () => {
     await card.evaluate((el) => el.scrollIntoView({ block: 'center' }));
     await card.screenshot({ path: '.qa/fuel-range-empty.png' });
   });
+
+  // In Arabic the field swaps its digits on focus. The swap used to drop the selection, so the
+  // new reading was glued to the old one.
+  for (const how of ['double tap', 'tab in'] as const) {
+    test(`a new odometer reading replaces the old one and moves the range (${how})`, async ({ page }) => {
+      await ensureSampleCar(page);
+      await page.goto('/settings');
+      await dismissWhatsNewIfOpen(page);
+      await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+      const odometer = page.getByLabel('صحّح العداد');
+      await expect(odometer).toHaveValue('٤٥٥٤٠');
+      if (how === 'double tap') {
+        await odometer.dblclick();
+      } else {
+        // The tank size field sits right before it.
+        await page.getByLabel('سعة التنك').focus();
+        await page.keyboard.press('Tab');
+        await expect(odometer).toBeFocused();
+      }
+      await page.keyboard.type('45630', { delay: 30 });
+      await odometer.blur();
+      await expect(odometer).toHaveValue('٤٥٦٣٠');
+      await page.goto('/');
+      await dismissWhatsNewIfOpen(page);
+      await expect(page.locator('app-fuel-range .fuel-range__km')).toContainText('١٦٠');
+    });
+  }
 
   test('hidden until two fills exist', async ({ page }) => {
     await ensureSampleCar(page);
@@ -176,6 +207,7 @@ test.describe('Fuel range predictor', () => {
     await expect(card).toBeVisible({ timeout: 15_000 });
     await expect(card.locator('.fuel-range__kicker')).toHaveText('المدى المتبقي');
     await expect(card.locator('.fuel-range__basis')).toContainText('كم/يوم');
+    await expect(card.locator('.fuel-range__asof')).toHaveText('عند آخر تعبئة');
     const fits = await card.evaluate((el) => el.scrollWidth <= el.clientWidth + 1);
     expect(fits, 'RTL range card overflows horizontally').toBe(true);
     await card.evaluate((el) => el.scrollIntoView({ block: 'center' }));

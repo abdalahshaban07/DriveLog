@@ -1666,7 +1666,7 @@ export const en = {
   'fuelRange.today': 'today',
   'fuelRange.basis': '{kmPerDay} km/day · {l100}',
   'fuelRange.gauge': 'Estimated fuel left {pct}%',
-  'fuelRange.estimated': 'estimate',
+  'fuelRange.atLastFill': 'at your last fill-up',
   'fuelRange.lowTitle': 'Time to fill up',
   'fuelRange.lowBody': 'About {days} days of driving left.',
   'fuelRange.lowBodyOne': 'About a day of driving left.',

@@ -110,20 +110,44 @@ describe('estimateFuelRange', () => {
     expect(est.empty).toBe(false);
   });
 
-  it('projects the km since the last fill when no reading is newer, and says so', () => {
-    // The odometer stops at the last fill: 500 km over 20 days is 25 km/day, then 10 days pass.
-    const est = estimateFuelRange({ ...car, currentOdometer: 8500 }, baseFills(), NOW)!;
-    expect(est.estimated).toBe(true);
+  it('never guesses the km since the last fill when no reading is newer, and says so', () => {
+    // The odometer stops at the last fill, 10 days ago: 500 km over 20 days is 25 km/day.
+    const stalled = { ...car, currentOdometer: 8500 };
+    const est = estimateFuelRange(stalled, baseFills(), NOW)!;
+    expect(est.atLastFill).toBe(true);
     expect(est.kmPerDay).toBe(25);
     expect(est.basedOnDays).toBe(20);
-    // 25 km/day × 10 days = 250 km at 9 L/100 km → 22.5 L burned → 22.5 L left.
-    expect(est.litersLeft).toBe(22.5);
-    expect(est.kmLeft).toBe(250);
-    expect(est.daysLeft).toBeCloseTo(10, 1);
+    // The 45 L of that fill are all still counted: 45 L at 9 L/100 km → 500 km.
+    expect(est.litersLeft).toBe(45);
+    expect(est.kmLeft).toBe(500);
+    // Waiting changes nothing; only a reading does.
+    const later = new Date(NOW);
+    later.setDate(later.getDate() + 60);
+    expect(estimateFuelRange(stalled, baseFills(), later)).toEqual(est);
+    expect(estimateFuelRange(car, baseFills(), NOW)!.kmLeft).toBe(200);
   });
 
-  it('does not flag an estimate when the odometer has moved past the last fill', () => {
-    expect(estimateFuelRange(car, baseFills(), NOW)!.estimated).toBe(false);
+  it('speaks about today once the odometer moves past the last fill, or on the day of the fill', () => {
+    expect(estimateFuelRange(car, baseFills(), NOW)!.atLastFill).toBe(false);
+    const today = [
+      fill({ odometer: 8000, date: day(30) }),
+      fill({ odometer: 8500, liters: 45, date: day(0) }),
+    ];
+    expect(estimateFuelRange({ ...car, currentOdometer: 8500 }, today, NOW)!.atLastFill).toBe(false);
+  });
+
+  it('raises no low-fuel alarm from days counted off an old fill', () => {
+    // 500 km in 16 days at 9 L/100 km, and a 5 L tank: 55 km left, under two days.
+    const fills = (offset: number) => [
+      fill({ odometer: 8000, liters: 40, date: day(offset + 16) }),
+      fill({ odometer: 8500, liters: 45, date: day(offset) }),
+    ];
+    const small = { currentOdometer: 8500, tankCapacityLiters: 5 };
+    const old = estimateFuelRange(small, fills(5), NOW)!;
+    expect(old.daysLeft).toBeLessThanOrEqual(RANGE_LOW_DAYS);
+    expect(old.atLastFill).toBe(true);
+    expect(old.low).toBe(false);
+    expect(estimateFuelRange(small, fills(0), NOW)!.low).toBe(true);
   });
 
   it('adds a top-up to what was left in the tank', () => {
@@ -208,6 +232,7 @@ describe('estimateFuelRange', () => {
     const est = estimateFuelRange({ ...car, currentOdometer: 8400 }, baseFills(), NOW)!;
     expect(est.litersLeft).toBe(45);
     expect(est.empty).toBe(false);
+    expect(est.atLastFill).toBe(true);
   });
 
   it('sorts unsorted input by odometer', () => {
