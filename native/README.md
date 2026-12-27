@@ -18,7 +18,7 @@ the phone app lives on `fe-mobile-app` and publishes from there.
 
 There is no need for Android Studio. Every push to `fe-mobile-app` runs
 `.github/workflows/android.yml`: unit tests, an APK, and `native/e2e` on an emulator.
-Screenshots of every page are in the run's `emulator-shots`.
+Screenshots of every page are in the run's `emulator-shots-screens`.
 
 ## Publish
 

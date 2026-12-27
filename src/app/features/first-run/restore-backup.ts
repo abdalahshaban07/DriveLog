@@ -117,9 +117,7 @@ export class RestoreBackup {
     }
     await this.db.importReplace(backup);
     await this.i18n.setLanguage(this.db.settings().language);
-    // Someone who moves in from the website or an older phone has nothing to catch up on.
-    await this.whatsNew.load();
-    await this.whatsNew.dismiss();
+    await this.whatsNew.markSeen();
     this.restored.set(true);
   }
 

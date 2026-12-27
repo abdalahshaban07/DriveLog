@@ -111,11 +111,17 @@ export class App {
   /** The splash is gone, so a picture shows the page and not what covers it. */
   async settled(): Promise<void> {
     const page = await this.open();
-    await page.waitForFunction(() => {
-      const splash = document.getElementById('splash');
-      return !splash || splash.classList.contains('done');
-    });
-    await wait(1500);
+    await page.waitForFunction(() => !document.getElementById('splash'));
+    // Counted in real frames: the emulator draws far fewer of them than a phone.
+    await page.evaluate(
+      () =>
+        new Promise<void>((done) => {
+          let left = 12;
+          const frame = (): void => void (left-- ? requestAnimationFrame(frame) : done());
+          frame();
+        }),
+    );
+    await wait(1200);
   }
 
   pid(): number {

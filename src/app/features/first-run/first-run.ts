@@ -3,6 +3,7 @@ import { form, FormField, required, submit, validate } from '@angular/forms/sign
 import { Router } from '@angular/router';
 import { DEFAULT_CURRENCY, DEFAULT_THEME } from '../../core/config';
 import { isNative } from '../../core/platform';
+import { WhatsNew } from '../../pwa/whats-new';
 import { Db } from '../../data/db';
 import { detectCountryCurrency } from '../../data/remote';
 import { listCurrencyOptions, validCurrency } from '../../domain/currencies';
@@ -38,6 +39,7 @@ export class FirstRunPage {
   readonly i18n = inject(I18n);
   private readonly db = inject(Db);
   private readonly router = inject(Router);
+  private readonly whatsNew = inject(WhatsNew);
 
   readonly native = isNative();
   /** Records exist on the phone but could not be opened. */
@@ -156,7 +158,7 @@ export class FirstRunPage {
         registrationExpiry: this.registrationExpiry() || undefined,
         tankCapacityLiters: Number(tankCapacity),
       });
-      await this.router.navigateByUrl('/');
+      await this.startFresh();
     });
   }
 
@@ -175,6 +177,13 @@ export class FirstRunPage {
 
   async loadSample(): Promise<void> {
     await this.db.installSampleData(buildSampleDataset());
+    await this.startFresh();
+  }
+
+  private async startFresh(): Promise<void> {
+    if (isNative()) {
+      await this.whatsNew.markSeen();
+    }
     await this.router.navigateByUrl('/');
   }
 }

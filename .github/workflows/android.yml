@@ -80,10 +80,20 @@ jobs:
           retention-days: 7
 
   emulator:
-    name: Try it on an emulator
+    name: Try it on an emulator (${{ matrix.part }})
     needs: apk
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Each part starts from a fresh install. Two short runs: an emulator that
+          # draws without a graphics card tends to die in a long one.
+          - part: phone
+            specs: 01-boot 02-storage 03-backup 04-reminders 05-phone 90-update 95-restart
+          - part: screens
+            specs: 01-boot 06-capture 07-screens
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -110,15 +120,17 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_6
+          cores: 4
+          ram-size: 4096M
           disable-animations: true
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated
           script: |
             adb shell dumpsys webviewupdate | head -20
-            npx playwright test -c native/playwright.config.ts
+            npx playwright test -c native/playwright.config.ts ${{ matrix.specs }}
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: emulator-shots
+          name: emulator-shots-${{ matrix.part }}
           path: test-results/native-shots
           if-no-files-found: ignore
           retention-days: 14

@@ -34,6 +34,8 @@ test('the test reminder arrives with the app closed', async ({ app }) => {
 
 test('a planned reminder arrives closed and offline, and a tap opens its page', async ({ app }) => {
   await app.launch();
+  // The app plans again on every start. Changing the plan before that would not last.
+  await wait(8000);
   await app.native('LocalNotifications', 'removeAllDeliveredNotifications');
   const pending = await waiting(app);
   const ask = pending.find((n) => n.extra?.url === '/settings#odometer');
