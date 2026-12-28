@@ -63,6 +63,8 @@ export class QuickLog {
   readonly fuelPrices = signal<Awaited<ReturnType<typeof countryFuelPrices>>>(null);
   readonly pricesReady = signal(false);
   readonly manualUnitPrice = signal('');
+  /** What a liter really cost, from the spoken amount. Beats the board. */
+  readonly paidUnitPrice = signal<number | null>(null);
 
   readonly lastUnit = computed(() => lastFillUnitPriceFromHistory(this.db.fillUps()));
   readonly gradeOptions = computed(() => buildGradeOptions(this.fuelPrices(), GRADE_KEYS));
@@ -73,6 +75,10 @@ export class QuickLog {
     () => this.pricesReady() && this.fuelPrices() == null,
   );
   readonly unitPrice = computed(() => {
+    const paid = this.paidUnitPrice();
+    if (paid != null) {
+      return paid;
+    }
     const manual = Number(this.manualUnitPrice());
     return resolveUnitPrice(
       this.fuelGrade(),
@@ -106,10 +112,13 @@ export class QuickLog {
       }
       if (fill.fuelGrade) {
         this.fuelGrade.set(fill.fuelGrade);
+        this.paidUnitPrice.set(null);
       }
       // Spoken amount paid: derive the unit price so the saved cost is that amount.
       if (fill.cost != null && fill.liters != null && fill.liters > 0) {
-        this.manualUnitPrice.set(String(Math.round((fill.cost / fill.liters) * 10_000) / 10_000));
+        const paid = Math.round((fill.cost / fill.liters) * 10_000) / 10_000;
+        this.manualUnitPrice.set(String(paid));
+        this.paidUnitPrice.set(paid);
       }
     };
     void this.loadPrices();
@@ -168,6 +177,7 @@ export class QuickLog {
       });
       this.distanceKm.set('');
       this.liters.set('');
+      this.paidUnitPrice.set(null);
       this.saved.emit();
     } catch {
       this.error.set(this.i18n.t('home.quickAdd.error'));

@@ -124,6 +124,8 @@ export class FillUpPage {
   readonly distanceTouched = signal(false);
   readonly fuelPrices = signal<Awaited<ReturnType<typeof countryFuelPrices>>>(null);
   readonly manualUnitPrice = signal('');
+  /** What a liter really cost, from the receipt, the spoken amount or the saved record. Beats the board. */
+  readonly paidUnitPrice = signal('');
   readonly nextDueBanner = signal(false);
   readonly logMode = signal<LogMode>('fuel');
   readonly chargeOdo = signal('');
@@ -195,6 +197,10 @@ export class FillUpPage {
   readonly pricesUnavailable = computed(() => this.pricesReady() && this.fuelPrices() == null);
 
   readonly unitPrice = computed(() => {
+    const paid = Number(this.paidUnitPrice());
+    if (paid > 0) {
+      return paid;
+    }
     const manual = Number(this.manualUnitPrice());
     return resolveUnitPrice(
       this.fuelGrade(),
@@ -233,7 +239,7 @@ export class FillUpPage {
 
   readonly usingLastPaid = computed(() => {
     const grade = this.fuelGrade();
-    if (!grade) {
+    if (!grade || this.paidUnitPrice()) {
       return false;
     }
     const board = grade === 'custom' ? null : priceForGrade(this.fuelPrices(), grade);
@@ -322,6 +328,7 @@ export class FillUpPage {
         placeLabel: this.placeLabel,
         note: this.note,
         manualUnitPrice: this.manualUnitPrice,
+        paidUnitPrice: this.paidUnitPrice,
         logMode: this.logMode,
         chargeOdo: this.chargeOdo,
         chargeKWh: this.chargeKWh,
@@ -368,12 +375,13 @@ export class FillUpPage {
       }
       if (fill.fuelGrade) {
         this.fuelGrade.set(fill.fuelGrade);
+        this.paidUnitPrice.set('');
         changed.push('fuelGrade');
       }
       // Spoken amount paid: derive the unit price so the saved cost is that amount.
       if (fill.cost != null && fill.liters != null && fill.liters > 0) {
-        this.manualUnitPrice.set(String(Math.round((fill.cost / fill.liters) * 10_000) / 10_000));
-        changed.push('manualUnitPrice');
+        this.setPaidPrice(Math.round((fill.cost / fill.liters) * 10_000) / 10_000);
+        changed.push('manualUnitPrice', 'paidUnitPrice');
       }
       this.draft?.markChanged(...changed);
     };
@@ -434,20 +442,31 @@ export class FillUpPage {
     // cost lands on that total instead of on a board or last-fill price.
     const paid = pick.total != null && pick.liters != null && pick.liters > 0 ? pick.total : null;
     if (paid != null) {
-      this.manualUnitPrice.set(String(Math.round((paid / pick.liters!) * 10_000) / 10_000));
+      this.setPaidPrice(Math.round((paid / pick.liters!) * 10_000) / 10_000);
       if (!this.fuelGrade()) {
         this.fuelGrade.set('custom');
       }
-      this.draft?.markChanged('manualUnitPrice', 'fuelGrade');
+      this.draft?.markChanged('manualUnitPrice', 'paidUnitPrice', 'fuelGrade');
       return;
     }
     if (pick.unitPrice != null) {
-      this.manualUnitPrice.set(String(pick.unitPrice));
+      this.setPaidPrice(pick.unitPrice);
       if (!this.fuelGrade()) {
         this.fuelGrade.set('custom');
       }
-      this.draft?.markChanged('manualUnitPrice', 'fuelGrade');
+      this.draft?.markChanged('manualUnitPrice', 'paidUnitPrice', 'fuelGrade');
     }
+  }
+
+  private setPaidPrice(unit: number): void {
+    this.manualUnitPrice.set(String(unit));
+    this.paidUnitPrice.set(String(unit));
+  }
+
+  /** Another grade or a typed price: what was paid before no longer tells the price. */
+  onPriceChange(field: 'fuelGrade' | 'manualUnitPrice'): void {
+    this.paidUnitPrice.set('');
+    this.draft?.markChanged(field, 'paidUnitPrice');
   }
 
   /** Merge a confirmed odometer scan into the form — never auto-saves. */
@@ -534,6 +553,12 @@ export class FillUpPage {
     this.fuelGrade.set(existing.fuelGrade ?? 'custom');
     if (existing.unitPrice != null && existing.unitPrice > 0) {
       this.manualUnitPrice.set(String(existing.unitPrice));
+    }
+    // An old fill keeps the price of its day, whatever the board says now.
+    if (existing.cost > 0 && existing.liters > 0) {
+      const saved = existing.unitPrice ?? 0;
+      const fits = computeFillUpCost(existing.liters, saved) === existing.cost;
+      this.paidUnitPrice.set(String(fits ? saved : existing.cost / existing.liters));
     }
     this.date.set(existing.date);
     this.placeLabel.set(existing.placeLabel ?? '');
@@ -821,6 +846,7 @@ export class FillUpPage {
   private resetFormAfterFirstSave(): void {
     this.distanceKm.set('');
     this.liters.set('');
+    this.paidUnitPrice.set('');
     this.date.set(todayDateOnly());
     this.placeLabel.set('');
     this.note.set('');
