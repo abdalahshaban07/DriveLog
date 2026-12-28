@@ -26,7 +26,7 @@ import { linearScale } from './scale';
         [attr.aria-label]="label()"
       >
         @for (tick of yTicks(); track tick) {
-          <g class="bar-chart__tick">
+          <g>
             <line
               class="bar-chart__grid"
               [attr.x1]="plotLeft"
@@ -99,7 +99,6 @@ import { linearScale } from './scale';
     }
     .bar-chart--draw .bar-chart__bar {
       animation: bar-grow var(--motion-slow, 0.55s) var(--ease-out, ease-out) forwards;
-      animation-delay: calc(var(--i, 0) * 40ms);
     }
     @keyframes bar-grow {
       to {

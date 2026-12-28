@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseEgyptFuelFile } from './remote';
+import { readEgyptFuelFile } from './remote';
 
 const NOW = Date.parse('2026-12-10T12:00:00Z');
 
@@ -18,9 +18,11 @@ function mirror(overrides: Record<string, unknown> = {}): Record<string, unknown
   };
 }
 
-describe('parseEgyptFuelFile', () => {
+const boardOf = (raw: unknown, now: number) => readEgyptFuelFile(raw, now)?.board ?? null;
+
+describe('readEgyptFuelFile', () => {
   it('maps the repo mirror onto the Egypt board the price card reads', () => {
-    const board = parseEgyptFuelFile(mirror(), NOW);
+    const board = boardOf(mirror(), NOW);
     expect(board).toEqual({
       countryCode: 'EG',
       countryName: 'Egypt',
@@ -34,28 +36,28 @@ describe('parseEgyptFuelFile', () => {
   });
 
   it('falls back to diesel when the mirror has no solar figure', () => {
-    const board = parseEgyptFuelFile(mirror({ solar: null }), NOW);
+    const board = boardOf(mirror({ solar: null }), NOW);
     expect(board?.solar).toBe(22.5);
   });
 
   it('ignores a mirror older than seven days', () => {
     const stale = mirror({ fetchedAt: '2026-12-02T00:00:00Z' });
-    expect(parseEgyptFuelFile(stale, NOW)).toBeNull();
+    expect(boardOf(stale, NOW)).toBeNull();
   });
 
   it('rejects a mirror that is not Egypt', () => {
-    expect(parseEgyptFuelFile(mirror({ countryCode: 'SA' }), NOW)).toBeNull();
+    expect(boardOf(mirror({ countryCode: 'SA' }), NOW)).toBeNull();
   });
 
   it('rejects missing, zero and non-numeric prices', () => {
-    expect(parseEgyptFuelFile(mirror({ gasoline92: null }), NOW)).toBeNull();
-    expect(parseEgyptFuelFile(mirror({ gasoline95: 0 }), NOW)).toBeNull();
-    expect(parseEgyptFuelFile(mirror({ solar: 'n/a', diesel: 'n/a' }), NOW)).toBeNull();
+    expect(boardOf(mirror({ gasoline92: null }), NOW)).toBeNull();
+    expect(boardOf(mirror({ gasoline95: 0 }), NOW)).toBeNull();
+    expect(boardOf(mirror({ solar: 'n/a', diesel: 'n/a' }), NOW)).toBeNull();
   });
 
   it('rejects payloads without a usable fetchedAt', () => {
-    expect(parseEgyptFuelFile(mirror({ fetchedAt: undefined }), NOW)).toBeNull();
-    expect(parseEgyptFuelFile(mirror({ fetchedAt: 'yesterday' }), NOW)).toBeNull();
-    expect(parseEgyptFuelFile(null, NOW)).toBeNull();
+    expect(boardOf(mirror({ fetchedAt: undefined }), NOW)).toBeNull();
+    expect(boardOf(mirror({ fetchedAt: 'yesterday' }), NOW)).toBeNull();
+    expect(boardOf(null, NOW)).toBeNull();
   });
 });

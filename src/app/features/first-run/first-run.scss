@@ -34,7 +34,6 @@
   flex: 1;
 }
 
-
 :host .card {
   box-shadow: var(--shadow-soft);
 }
@@ -65,7 +64,6 @@
 .ghost-btn:disabled {
   opacity: 0.5;
 }
-
 
 @media (prefers-reduced-motion: reduce) {
   .ghost-btn:active {

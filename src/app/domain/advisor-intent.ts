@@ -1,6 +1,5 @@
 /** One local intent table for Ask DriveLog. Most specific rule wins. */
 
-import type { MsgKey } from '../i18n/en';
 
 export type AdvisorIntent =
   | 'RECOMMENDED_RESERVE'
@@ -215,13 +214,6 @@ const RULES: { intent: AdvisorIntent; patterns: RegExp[] }[] = [
     ],
   },
 ];
-
-const FAQ_INTENT: Partial<Record<MsgKey, AdvisorIntent>> = {
-  'assistant.faq.economy': 'FUEL_SPENDING',
-  'assistant.faq.period': 'SPENDING_TREND',
-  'assistant.faq.maintenance': 'MAINT_LOG',
-  'assistant.faq.breakdown': 'BREAKDOWN',
-};
 
 export function normalizeAdvisorText(raw: string): string {
   return raw
@@ -552,10 +544,6 @@ export function readAdvisor(raw: string, carry?: AdvisorRead | null): AdvisorRea
   return withExtras({ intent, part, window: window ?? defaultWindow(intent) });
 }
 
-export function detectAdvisorIntent(raw: string): AdvisorIntent {
-  return readAdvisor(raw).intent;
-}
-
 /** FAQ chips already chose the intent. Keep a part word from the chip text. */
 export function forcedAdvisorRead(raw: string, intent: AdvisorIntent): AdvisorRead {
   const text = normalizeAdvisorText(raw);
@@ -567,9 +555,4 @@ export function forcedAdvisorRead(raw: string, intent: AdvisorIntent): AdvisorRe
     range,
     count: intent === 'SERVICE_LIST' ? detectCount(text) : undefined,
   };
-}
-
-/** FAQ chips already name the intent; that hint wins over the regex. */
-export function intentFromFaqKey(key: MsgKey): AdvisorIntent | undefined {
-  return FAQ_INTENT[key];
 }

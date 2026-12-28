@@ -8,7 +8,6 @@ import {
   cooldownLeftSec,
   readAssistantRemoteDown,
   readCachedEntry,
-  readCachedReply,
   setCooldown,
   writeAssistantRemoteDown,
   writeCachedReply,
@@ -63,7 +62,6 @@ describe('free-llm-gateways', () => {
     const storage = fakeStorage();
     writeCachedReply(storage, 'k', 'hello', 1000, 'flm');
     expect(readCachedEntry(storage, 'k', 2000)).toEqual({ text: 'hello', provider: 'flm' });
-    expect(readCachedReply(storage, 'k', 2000)).toBe('hello');
     expect(readCachedEntry(storage, 'k', 1000 + REPLY_CACHE_TTL_MS + 1)).toBeNull();
   });
 

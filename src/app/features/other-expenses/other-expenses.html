@@ -49,7 +49,7 @@
     <ul class="record-list list-reveal">
       @for (row of list(); track row.id) {
         <li class="record-row">
-          <div class="record-row__main">
+          <div>
             <strong>{{ row.label }}</strong>
             <span class="record-row__meta">{{ i18n.formatDate(row.date) }}</span>
             @if (row.note) {

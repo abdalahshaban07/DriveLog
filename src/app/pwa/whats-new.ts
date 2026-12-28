@@ -64,10 +64,8 @@ export class WhatsNew {
   private readonly db = inject(Db);
   private readonly i18n = inject(I18n);
   private readonly _notes = signal<WhatsNewFile | null>(null);
-  private readonly _manualOpen = signal(false);
 
   readonly notes = this._notes.asReadonly();
-  readonly manualOpen = this._manualOpen.asReadonly();
   readonly displayVersion = whatsNewDisplayVersion();
 
   readonly visible = computed(() => {
@@ -85,16 +83,6 @@ export class WhatsNew {
     }
     const lang = this.i18n.language();
     return lang === 'ar' ? normalizeList(n.ar, n.en) : normalizeList(n.en, n.ar);
-  });
-
-  /** @deprecated use cards */
-  readonly lines = computed(() =>
-    this.cards().map((c) => (c.title ? `${c.title}: ${c.body}` : c.body)),
-  );
-
-  readonly summary = computed(() => {
-    const first = this.cards()[0];
-    return first ? first.title || first.body : '';
   });
 
   async load(): Promise<void> {
@@ -117,18 +105,6 @@ export class WhatsNew {
     }
   }
 
-  openManual(): void {
-    void this.load().then(() => {
-      if (this.notes()?.id) {
-        this._manualOpen.set(true);
-      }
-    });
-  }
-
-  closeManual(): void {
-    this._manualOpen.set(false);
-  }
-
   /** For someone who starts with this version: there is nothing to catch up on. */
   async markSeen(): Promise<void> {
     await this.load();
@@ -140,7 +116,6 @@ export class WhatsNew {
     if (!id) {
       return;
     }
-    this._manualOpen.set(false);
     await this.db.updateSettings({ lastSeenWhatsNewId: id });
   }
 }

@@ -197,11 +197,6 @@
   outline-offset: -2px;
 }
 
-:host.as-row .hint {
-  padding-inline: var(--space-4);
-  padding-block-end: var(--space-2);
-}
-
 .cal__nav {
   position: relative;
   z-index: 2;
@@ -267,10 +262,4 @@
   background: transparent;
   color: var(--muted);
   font-weight: 700;
-}
-
-.hint {
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.85rem;
 }

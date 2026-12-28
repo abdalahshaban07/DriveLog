@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { detectAdvisorIntent, readAdvisor, scoreAdvisorIntents } from './advisor-intent';
+import { readAdvisor, scoreAdvisorIntents, type AdvisorIntent } from './advisor-intent';
 import { ADVISOR_FAQ, type AdvisorFaqKey } from './advisor-card';
 import { localCoachAnswer } from './local-coach';
 import { coachLead, pickVariantKey, type AdvisorFacts, type CoachLogs } from './smart-advisor';
 import type { MsgKey } from '../i18n/en';
 
-const CORPUS: [string, ReturnType<typeof detectAdvisorIntent>][] = [
+const CORPUS: [string, AdvisorIntent][] = [
   // English — synonyms and natural phrasing.
   ['how much am I spending on petrol?', 'FUEL_SPENDING'],
   ['is my gas use going up?', 'FUEL_SPENDING'],
@@ -95,7 +95,7 @@ const CORPUS: [string, ReturnType<typeof detectAdvisorIntent>][] = [
 
 describe('advisor intent corpus', () => {
   it.each(CORPUS)('reads %s as %s', (question, intent) => {
-    expect(detectAdvisorIntent(question)).toBe(intent);
+    expect(readAdvisor(question).intent).toBe(intent);
   });
 
   it('combines part + spend + window in one question', () => {

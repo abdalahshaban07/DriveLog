@@ -72,11 +72,6 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }
 
-.history-filter__extra .chips {
-  flex-wrap: wrap;
-}
-
-
 .history-months {
   display: grid;
   gap: var(--space-4);
@@ -161,15 +156,9 @@
   font-variant-numeric: tabular-nums;
 }
 
-
 .history-ledger__place {
   font-size: 0.85rem;
   color: var(--muted);
-}
-
-
-.history-skeleton .skeleton--row + .skeleton--row {
-  margin-block-start: var(--space-1);
 }
 
 @keyframes list-in {

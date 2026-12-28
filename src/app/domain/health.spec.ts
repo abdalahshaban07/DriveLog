@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ar } from '../i18n/ar';
 import { en } from '../i18n/en';
-import { detectAdvisorIntent } from './advisor-intent';
+import { readAdvisor } from './advisor-intent';
 import { calcIntervalStatus, worseStatus, roundKm500 } from './maintenance-calc';
 import { estimateIntervalFromHistory } from './history-analyzer';
 import { measurementThresholdStatus } from './measurement-intel';
@@ -306,8 +306,8 @@ describe('health presentation', () => {
       /priorit|VIN/i,
     );
     expect(`${ar['health.insight.prompt']}\n${ar['health.insight.system']}`).not.toMatch(/اولوي|VIN/);
-    expect(detectAdvisorIntent(en['health.insight.prompt'])).toBe('UNSUPPORTED');
-    expect(detectAdvisorIntent(ar['health.insight.prompt'])).toBe('UNSUPPORTED');
+    expect(readAdvisor(en['health.insight.prompt']).intent).toBe('UNSUPPORTED');
+    expect(readAdvisor(ar['health.insight.prompt']).intent).toBe('UNSUPPORTED');
 
     const nextOnly = packHealthInsight({
       attention: [],

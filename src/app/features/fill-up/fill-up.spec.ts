@@ -8,7 +8,6 @@ import { VOICE_RECOGNITION, type VoiceResultEvent } from '../voice/voice-log-sta
 import { Db } from '../../data/db';
 import { I18n } from '../../i18n/i18n';
 import { routes } from '../../app.routes';
-import { TANK_FALLBACK } from '../../domain/fill-up-distance';
 
 describe('FillUpPage', () => {
   const fillUps = signal<
@@ -130,7 +129,7 @@ describe('FillUpPage', () => {
     }).compileComponents();
   });
 
-  it('uses tank capacity fallback when unset on car', async () => {
+  it('asks for the tank size when the car has none', async () => {
     TestBed.resetTestingModule();
     await TestBed.configureTestingModule({
       imports: [FillUpPage],
@@ -175,7 +174,7 @@ describe('FillUpPage', () => {
     }).compileComponents();
     const fixture = TestBed.createComponent(FillUpPage);
     fixture.detectChanges();
-    expect(fixture.componentInstance.tankCapacity()).toBe(TANK_FALLBACK);
+    expect(fixture.componentInstance.showTankHint()).toBe(true);
   });
 
   it('stays on fill-up with next-due banner after first real save', async () => {

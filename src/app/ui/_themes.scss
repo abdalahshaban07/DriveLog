@@ -35,7 +35,6 @@
   --fuel-ink: var(--fuel);
   --ok-ink: var(--mint);
   --warn-ink: var(--warn);
-  --petrol: #0e1014;
   --petrol-muted: #8a8278;
   --mint: #5cdba8;
   --mint-bright: #7aecc0;
@@ -69,7 +68,6 @@
   --input-border: color-mix(in srgb, var(--muted) 28%, transparent);
   --well-inset: inset 0 2px 10px color-mix(in srgb, #000 42%, transparent);
   --shadow-soft: 0 1px 2px color-mix(in srgb, #000 40%, transparent);
-  --metric-tint: color-mix(in srgb, var(--fuel) 12%, var(--surface));
   color-scheme: dark;
 }
 
@@ -77,7 +75,6 @@
 html[data-theme='light'] {
   @include paper-as-room(light);
   /* Night Receipt — warm paper room, ink, amber single accent */
-  --petrol: #2a2620;
   --petrol-muted: #5a5248;
   --mint: #3d9b72;
   --mint-bright: #4fb888;
@@ -95,9 +92,6 @@ html[data-theme='light'] {
   --paper: #fff9f0;
   --paper-text: #1a1814;
   --paper-muted: #5e564b;
-
-  /* Unified metric tint */
-  --metric-tint: color-mix(in srgb, var(--fuel) 10%, var(--surface));
 
   --radius: 10px;
   --page-head-gap: var(--space-4);
@@ -120,7 +114,6 @@ html[data-theme='light'] {
   --type-hero: clamp(2.75rem, 12vw, 3.75rem);
   --type-title: 1.75rem;
   --type-metric: 1.5rem;
-  --type-body: 1rem;
   --type-label: 0.75rem;
   --type-nav: 0.6875rem;
   --shell-wide: 48rem;
@@ -225,7 +218,6 @@ html[data-theme='system'] {
   --input-border: color-mix(in srgb, var(--muted) 40%, transparent);
   --well-inset: inset 0 2px 8px color-mix(in srgb, #1a1814 6%, transparent);
   --shadow-soft: 0 1px 3px color-mix(in srgb, #1a1814 10%, transparent);
-  --metric-tint: color-mix(in srgb, var(--fuel) 10%, var(--surface));
   color-scheme: light;
 }
 
@@ -244,7 +236,6 @@ html[data-theme='contrast'] {
   --fuel-ink: var(--fuel);
   --ok-ink: var(--mint);
   --warn-ink: var(--warn);
-  --petrol: #000000;
   --petrol-muted: #c8c8c8;
   --mint: #6eecc0;
   --mint-bright: #9af5dc;
@@ -277,7 +268,6 @@ html[data-theme='contrast'] {
   --elev-2: none;
   --panel-glow: none;
   --paper-edge: none;
-  --metric-tint: color-mix(in srgb, var(--fuel) 14%, var(--surface));
   color-scheme: dark;
 }
 
@@ -286,7 +276,6 @@ html[data-theme='dusk'] {
   --fuel-ink: var(--fuel);
   --ok-ink: var(--mint);
   --warn-ink: var(--warn);
-  --petrol: #141018;
   --petrol-muted: #9a9084;
   --mint: #5cdba8;
   --mint-bright: #7aecc0;
@@ -325,6 +314,5 @@ html[data-theme='dusk'] {
   --input-border: color-mix(in srgb, var(--muted) 28%, transparent);
   --well-inset: inset 0 2px 10px color-mix(in srgb, #000 42%, transparent);
   --shadow-soft: 0 1px 2px color-mix(in srgb, #000 35%, transparent);
-  --metric-tint: color-mix(in srgb, var(--fuel) 10%, var(--surface));
   color-scheme: dark;
 }

@@ -88,9 +88,6 @@
       </div>
     </div>
   </dialog>
-  @if (hint()) {
-    <span class="hint" [id]="hintId">{{ hint() }}</span>
-  }
   @if (error()) {
     <span class="err" [id]="errorId">{{ error() }}</span>
   }

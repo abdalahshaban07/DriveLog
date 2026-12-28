@@ -117,10 +117,6 @@ export class FuelPage {
     this.grade.set(value);
   }
 
-  gradeLabel(grade: FuelGrade): string {
-    return this.i18n.t(gradeLabelKey(grade));
-  }
-
   formatMoney(value: number): string {
     return this.i18n.formatMoney(value, this.db.settings().currency, 2);
   }

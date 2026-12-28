@@ -1,43 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  detectAdvisorIntent,
-  intentFromFaqKey,
   normalizeAdvisorText,
   readAdvisor,
 } from './advisor-intent';
-import { FUEL_TIP_KEYS, nextFuelTipKey } from './fuel-tips';
 import { buildCoachLogs, coachPrompt, coachSnapshot, type CoachSnapshot } from './local-coach';
 import type { Breakdown, Car, FillUp, Maintenance, PartDefinition } from './models';
 import { SYSTEM_BRAKE_DISCS_ID, SYSTEM_BRAKE_PADS_ID, SYSTEM_ENGINE_OIL_ID } from './part-catalog';
 import type { HealthItem } from './vehicle-health';
 import { askLocal, type AdvisorFacts, type CoachLogs } from './smart-advisor';
-import type { Db } from '../data/db';
 import type { MsgKey } from '../i18n/en';
-
-function mockDb(): Db {
-  const fills = [
-    {
-      id: 'f1',
-      odometer: 1000,
-      liters: 40,
-      cost: 50,
-      createdAt: '2026-01-01T00:00:00.000Z',
-      date: '2026-01-01',
-    },
-    {
-      id: 'f2',
-      odometer: 1100,
-      liters: 40,
-      cost: 50,
-      createdAt: '2026-02-01T00:00:00.000Z',
-      date: '2026-02-01',
-    },
-  ];
-  return {
-    car: () => ({ currentOdometer: 12000, id: 'c1', initialOdometer: 0, name: 'Test' }),
-    fillUps: () => fills as ReturnType<Db['fillUps']>,
-  } as unknown as Db;
-}
 
 function facts(over: Partial<AdvisorFacts> = {}): AdvisorFacts {
   return {
@@ -66,40 +37,25 @@ const logs: CoachLogs = {
 };
 
 const t = (key: MsgKey) => key;
+const intentOf = (question: string) => readAdvisor(question).intent;
 
-describe('nextFuelTipKey', () => {
-  it('returns a different key on consecutive calls', () => {
-    const db = mockDb();
-    const first = FUEL_TIP_KEYS[0]!;
-    const second = nextFuelTipKey(first, db);
-    expect(second).not.toBe(first);
-    const third = nextFuelTipKey(second, db);
-    expect(third).not.toBe(second);
-  });
-});
-
-describe('detectAdvisorIntent (Egyptian AR)', () => {
+describe('readAdvisor intent (Egyptian AR)', () => {
   it('normalizes tashkeel and ta marbuta', () => {
     expect(normalizeAdvisorText('الصِّيَانَة')).toContain('الصيانه');
   });
 
   it('maps FAQ-like and colloquial sentences', () => {
-    expect(detectAdvisorIntent('إزاي أحسّن استهلاك البنزين؟')).toBe('COACH_ADVICE');
-    expect(detectAdvisorIntent('ازاي احسن الاستهلاك')).toBe('COACH_ADVICE');
-    expect(detectAdvisorIntent('نصيحة')).toBe('COACH_ADVICE');
-    expect(detectAdvisorIntent('العربيه بتستهلك كتير اوي')).toBe('FUEL_SPENDING');
-    expect(detectAdvisorIntent('صرفت كام الفترة دي؟')).toBe('SPENDING_TREND');
-    expect(detectAdvisorIntent('الصرف')).toBe('SPENDING_TREND');
-    expect(detectAdvisorIntent('كام دفعت الشهر ده')).toBe('SPENDING_TREND');
-    expect(detectAdvisorIntent('عندي كام سجل صيانة؟')).toBe('MAINT_LOG');
-    expect(detectAdvisorIntent('محتاج اغير الزيت امتى')).toBe('MAINTENANCE_PRIORITY');
-    expect(detectAdvisorIntent('في أعطال متكررة؟')).toBe('BREAKDOWN');
-    expect(detectAdvisorIntent('العربيه خربانه تاني')).toBe('BREAKDOWN');
-  });
-
-  it('lets the FAQ chip name the intent', () => {
-    expect(intentFromFaqKey('assistant.faq.period')).toBe('SPENDING_TREND');
-    expect(intentFromFaqKey('app.name')).toBeUndefined();
+    expect(intentOf('إزاي أحسّن استهلاك البنزين؟')).toBe('COACH_ADVICE');
+    expect(intentOf('ازاي احسن الاستهلاك')).toBe('COACH_ADVICE');
+    expect(intentOf('نصيحة')).toBe('COACH_ADVICE');
+    expect(intentOf('العربيه بتستهلك كتير اوي')).toBe('FUEL_SPENDING');
+    expect(intentOf('صرفت كام الفترة دي؟')).toBe('SPENDING_TREND');
+    expect(intentOf('الصرف')).toBe('SPENDING_TREND');
+    expect(intentOf('كام دفعت الشهر ده')).toBe('SPENDING_TREND');
+    expect(intentOf('عندي كام سجل صيانة؟')).toBe('MAINT_LOG');
+    expect(intentOf('محتاج اغير الزيت امتى')).toBe('MAINTENANCE_PRIORITY');
+    expect(intentOf('في أعطال متكررة؟')).toBe('BREAKDOWN');
+    expect(intentOf('العربيه خربانه تاني')).toBe('BREAKDOWN');
   });
 
   it('keeps the part when a repair word is the same length', () => {
@@ -109,8 +65,8 @@ describe('detectAdvisorIntent (Egyptian AR)', () => {
   });
 
   it('reads Egyptian follow-ups and the short dialect lines', () => {
-    expect(detectAdvisorIntent('العربيه بتاكل')).toBe('FUEL_SPENDING');
-    expect(detectAdvisorIntent('الزيت خلص')).toBe('MAINTENANCE_PRIORITY');
+    expect(intentOf('العربيه بتاكل')).toBe('FUEL_SPENDING');
+    expect(intentOf('الزيت خلص')).toBe('MAINTENANCE_PRIORITY');
     const tires = readAdvisor('امتى اغير الكوتش');
     expect(tires.intent).toBe('MAINTENANCE_PRIORITY');
     expect(tires.part).toBe('tires');

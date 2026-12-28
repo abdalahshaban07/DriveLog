@@ -53,11 +53,6 @@ export class Notify {
     return this.show(title, body, tag);
   }
 
-  /** Deploy / new-version ping (tag = update so it replaces prior update toasts). */
-  notifyUpdate(title: string, body: string): Promise<boolean> {
-    return this.show(title, body, 'drivelog-update');
-  }
-
   private async show(title: string, body: string, tag: string): Promise<boolean> {
     if (this.permission() !== 'granted') {
       return false;

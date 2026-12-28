@@ -71,7 +71,6 @@ export class AutoBackup {
   readonly state = this.db.backupState;
   readonly connected = computed(() => this.automatic || this.state()?.directoryHandle != null);
   readonly folderName = computed(() => this.nativeDir?.name ?? this.state()?.directoryName);
-  readonly passphraseSet = computed(() => Boolean(this.state()?.passphrase));
   /** Folder linked and the weekly copy is due; drives in-app overdue warnings. */
   readonly overdue = computed(() => {
     const state = this.state();

@@ -104,7 +104,6 @@ export class DateField {
   readonly value = model('');
   readonly mode = input<DateFieldMode>('record');
   readonly error = input('');
-  readonly hint = input('');
 
   readonly opened = signal(false);
   readonly viewY = signal(new Date().getFullYear());
@@ -114,7 +113,6 @@ export class DateField {
   readonly inputId = `date-${this.uid}`;
   readonly calId = `date-cal-${this.uid}`;
   readonly errorId = `date-err-${this.uid}`;
-  readonly hintId = `date-hint-${this.uid}`;
 
   readonly locale = computed(() =>
     this.i18n.language() === 'ar' ? 'ar-EG-u-nu-arab' : 'en-US',
@@ -162,13 +160,7 @@ export class DateField {
     const d = new Date(Number(v.slice(0, 4)), Number(v.slice(5, 7)) - 1, Number(v.slice(8, 10)));
     return new Intl.DateTimeFormat(this.locale(), { dateStyle: 'medium' }).format(d);
   });
-  readonly describedBy = computed(() => {
-    const ids = [
-      this.hint() ? this.hintId : '',
-      this.error() ? this.errorId : '',
-    ].filter(Boolean);
-    return ids.length ? ids.join(' ') : null;
-  });
+  readonly describedBy = computed(() => (this.error() ? this.errorId : null));
 
   onInputClick(event: Event): void {
     event.preventDefault();

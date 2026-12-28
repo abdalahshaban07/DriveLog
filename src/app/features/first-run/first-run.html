@@ -68,7 +68,7 @@
     @if (!canContinue()) {
       <p class="save-hint" role="status">{{ i18n.t('common.completeFields') }}</p>
     }
-    <button type="button" class="ghost-btn setup__sample" (click)="loadSample()">
+    <button type="button" class="ghost-btn" (click)="loadSample()">
       {{ i18n.t('setup.sample') }}
     </button>
   } @else {

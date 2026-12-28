@@ -494,26 +494,6 @@ export function fuelUseCompare(
   };
 }
 
-export type FuelCostGlance = {
-  costPerKm: number | null;
-  currentMonth: number;
-  previousMonth: number;
-  deltaPct: number | null;
-};
-
-export function buildFuelCostGlance(
-  fillUps: readonly FillUp[],
-  now: Date = new Date(),
-): FuelCostGlance {
-  const compare = fuelMonthCompare(fillUps, now);
-  return {
-    costPerKm: rollingCostPerKm(fillUps, now),
-    currentMonth: compare?.current ?? 0,
-    previousMonth: compare?.previous ?? 0,
-    deltaPct: compare?.deltaPct ?? null,
-  };
-}
-
 /** Fills needed on each side before recent use is compared with usual. */
 export const COMPARE_MIN_FILLS = 3;
 /** Share of the recent fills that must lean the same way as their average. */

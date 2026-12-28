@@ -150,6 +150,5 @@ describe('I18n Arabic static copy', () => {
     expect(i18n.t('home.fuel95')).toBe('٩٥');
     expect(i18n.t('fillUp.grade.gasoline92')).toBe('٩٢');
     expect(i18n.t('common.lPer100')).toBe('ل/١٠٠ كم');
-    expect(i18n.t('charts.period30d')).toBe('آخر ٣٠ يوم');
   });
 });

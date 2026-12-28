@@ -26,12 +26,10 @@ html[data-theme='contrast'] .input {
   border-color: color-mix(in srgb, var(--text) 70%, transparent);
 }
 
-
 html[data-theme='contrast'] :focus-visible, html[data-theme='contrast'] .input:focus, html[data-theme='contrast'] .input:focus-visible {
   outline-width: 3px;
 }
 
-html[data-look='neo'] .pill,
 html[data-look='neo'] .chip {
   border-radius: var(--radius);
   border: var(--border-width) solid var(--ink);

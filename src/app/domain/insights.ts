@@ -23,13 +23,6 @@ export interface TrendPoint {
   date: string;
 }
 
-function byOdometer(a: FillUp, b: FillUp): number {
-  if (a.odometer !== b.odometer) {
-    return a.odometer - b.odometer;
-  }
-  return a.createdAt.localeCompare(b.createdAt);
-}
-
 /** One point per fill, distance from odometer readings only. */
 function trendSegments(
   fills: readonly FillUp[],
@@ -54,14 +47,6 @@ function toTrendPoints(
     value: Math.round(pick(segment) * factor) / factor,
     date: byId.get(segment.endId)?.date ?? '',
   }));
-}
-
-/** Cost/km per fill. Distance or odometer gap; a full tank is not required. */
-export function costPerKmTrend(
-  fills: readonly FillUp[],
-  window: DateWindow,
-): TrendPoint[] {
-  return toTrendPoints(fills, window, (segment) => segment.costPerKm, 2);
 }
 
 export interface MonthSpend {

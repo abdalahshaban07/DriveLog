@@ -473,7 +473,7 @@ const EG_FUEL_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
 type EgyptBoard = { board: CountryFuelPrices; fetchedAt: number };
 
-function readEgyptFuelFile(raw: unknown, now: number): EgyptBoard | null {
+export function readEgyptFuelFile(raw: unknown, now: number): EgyptBoard | null {
   if (!raw || typeof raw !== 'object') {
     return null;
   }
@@ -512,14 +512,6 @@ function readEgyptFuelFile(raw: unknown, now: number): EgyptBoard | null {
       gasoline: gasoline92,
     },
   };
-}
-
-/** Parsed Egypt mirror, or null when it is missing, malformed or too old. */
-export function parseEgyptFuelFile(
-  raw: unknown,
-  now = Date.now(),
-): CountryFuelPrices | null {
-  return readEgyptFuelFile(raw, now)?.board ?? null;
 }
 
 async function egyptFuelPrices(now = Date.now()): Promise<CountryFuelPrices | null> {
