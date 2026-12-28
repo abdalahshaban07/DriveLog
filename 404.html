@@ -5,6 +5,12 @@
     <title>DriveLog</title>
     <base href="/DriveLog/">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <script>
+      // In the phone app the page sits between Android's bars, on every WebView version.
+      if (window.Capacitor) {
+        document.querySelector('meta[name=viewport]').content = 'width=device-width, initial-scale=1';
+      }
+    </script>
     <meta name="theme-color" content="#e8ecf1">
     <meta name="description" content="Fuel, maintenance &amp; reminders">
     <link rel="icon" type="image/svg+xml" href="icons/drivelog.svg">
@@ -81,7 +87,8 @@
     <noscript>Please enable JavaScript to continue using this application.</noscript>
     <!-- Store audit tools (PWABuilder) only detect registrations in HTML; same URL as provideServiceWorker, so it is idempotent. -->
     <script>
-      if ('serviceWorker' in navigator) {
+      // The phone app ships its own files; a worker there would only serve stale ones.
+      if (!window.Capacitor && 'serviceWorker' in navigator) {
         navigator.serviceWorker.register('drivelog-sw.js').catch(() => {});
       }
     </script>
@@ -126,5 +133,5 @@
         }, 1000);
       })();
     </script>
-  <script src="main-IUONGMKF.js" type="module"></script><script>document.querySelectorAll('link[data-beasties-media]').forEach(function(l){l.media=l.getAttribute('data-beasties-media');l.removeAttribute('data-beasties-media')})</script></body>
+  <script src="main-3UP5QNDJ.js" type="module"></script><script>document.querySelectorAll('link[data-beasties-media]').forEach(function(l){l.media=l.getAttribute('data-beasties-media');l.removeAttribute('data-beasties-media')})</script></body>
 </html>

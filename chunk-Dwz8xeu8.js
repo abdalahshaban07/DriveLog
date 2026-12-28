@@ -1,0 +1,1 @@
+import{Lr as oe}from"./main-3UP5QNDJ.js";var a=class e{prefersReducedMotion(){return typeof matchMedia<`u`&&matchMedia(`(prefers-reduced-motion: reduce)`).matches}allowAnime(r){return!this.prefersReducedMotion()}static ɵfac=function(o){return new(o||e)};static ɵprov=oe({token:e,factory:e.ɵfac,providedIn:`root`})};export{a as t};
