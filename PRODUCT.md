@@ -28,4 +28,4 @@ Angular 22 standalone · signals · OnPush · SCSS tokens · Vitest · PWA · Gi
 
 **Banned:** Tailwind, Material, GSAP, Motion npm, React kits.
 
-**Allowed (lazy islands only):** Web Animations API for the bar chart draw-in and the receipt count-up; no animation library. High-frequency UI stays CSS/instant.
+**Allowed (lazy islands only):** Web Animations API for the bar chart draw-in and the receipt count-up; no animation library. `three` for the welcome tour, and nowhere else. High-frequency UI stays CSS/instant.

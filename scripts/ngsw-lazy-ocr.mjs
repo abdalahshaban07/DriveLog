@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
- * Move heavy on-demand engine chunks (PaddleOCR, pdfmake) out of the
+ * Move heavy on-demand engine chunks (PaddleOCR, pdfmake, three) out of the
  * service-worker prefetch group so install stays light; they cache on first use.
- * ponytail: matches file bytes (`cv.Mat`, `_OrtInit`, `PDFDocument`), not hashed names.
+ * ponytail: matches file bytes (`cv.Mat`, `_OrtInit`, `PDFDocument`, `THREE.WebGLRenderer`), not
+ * hashed names.
  * The marks have to be in the engines only: the fill-up page names the ONNX files it
  * asks for, and `ort-wasm` once kept that page out of the offline install.
  * Ceiling: a renamed engine build that drops its markers stays prefetched.
@@ -13,7 +14,9 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const MARKERS = [Buffer.from('cv.Mat'), Buffer.from('_OrtInit'), Buffer.from('PDFDocument')];
+const MARKERS = ['cv.Mat', '_OrtInit', 'PDFDocument', 'THREE.WebGLRenderer'].map((mark) =>
+  Buffer.from(mark),
+);
 
 export function lazyOcrUrls(ngsw, readFile) {
   const app = ngsw.assetGroups.find((g) => g.name === 'app');
@@ -36,7 +39,7 @@ export function lazyOcrUrls(ngsw, readFile) {
     if (already?.urls?.length) {
       return already.urls;
     }
-    throw new Error('no heavy engine chunks found (cv.Mat / _OrtInit / PDFDocument)');
+    throw new Error('no heavy engine chunks found (cv.Mat / _OrtInit / PDFDocument / three)');
   }
   app.urls = keep;
   const existing = ngsw.assetGroups.find((g) => g.name === 'engines');

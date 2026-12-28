@@ -20,7 +20,9 @@ const SHORTCUTS = [
 ] as const;
 
 /** Pages with nothing behind them: Back leaves the app, as it does in every Android app. */
-const ROOTS = ['/', '/setup', '/welcome'];
+export function isRoot(path: string, hasCar: boolean, broken: boolean): boolean {
+  return path === '/' || (path === '/welcome' && !hasCar) || (path === '/setup' && broken);
+}
 
 /** What a browser does around the page, done here for the phone app. Android only. */
 @Injectable({ providedIn: 'root' })
@@ -95,7 +97,8 @@ export class NativeShell {
     if (closeTopLayer(document)) {
       return;
     }
-    if (ROOTS.includes(this.router.url.split(/[?#]/)[0]!)) {
+    const path = this.router.url.split(/[?#]/)[0]!;
+    if (isRoot(path, !!this.db.car(), this.db.error() !== null)) {
       void App.minimizeApp();
       return;
     }

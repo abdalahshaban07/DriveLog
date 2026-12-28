@@ -22,6 +22,14 @@ test.describe('Welcome page', () => {
     const fits = await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
     expect(fits, 'welcome page scrolls sideways').toBe(true);
 
+    // Every step takes its turn, and the main button never leaves the screen.
+    for (const title of ['At the pump', 'Before something wears out', 'No surprise renewals', 'Yours only']) {
+      await page.getByRole('button', { name: 'See more' }).click();
+      await expect(page.locator('.step--on')).toContainText(title);
+      await expect(page.getByRole('link', { name: 'Add my car' })).toBeInViewport({ ratio: 1 });
+    }
+    await expect(page.getByRole('button', { name: 'See more' })).toHaveCount(0);
+
     await page.getByRole('link', { name: 'Add my car' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Add your car');
     await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');

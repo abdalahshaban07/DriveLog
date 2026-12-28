@@ -4,8 +4,8 @@ import { Db } from '../../data/db';
 import { isNative } from '../platform';
 
 /**
- * Redirects to /welcome when no car exists. Whoever installed the app has already
- * decided, so the phone app opens on setup, where a backup can be restored.
+ * Redirects to /welcome when no car exists. Records that are there but cannot be
+ * opened go to setup instead, where they can be tried again or restored.
  */
 export const setupGuard: CanActivateFn = () => {
   const db = inject(Db);
@@ -14,7 +14,7 @@ export const setupGuard: CanActivateFn = () => {
     return true;
   }
   if (!db.car()) {
-    return router.createUrlTree([isNative() ? '/setup' : '/welcome']);
+    return router.createUrlTree([isNative() && db.error() !== null ? '/setup' : '/welcome']);
   }
   return true;
 };

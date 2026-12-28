@@ -74,7 +74,7 @@
                   "ignore": [
                     "drivelog-sw.js",
                     "manifest.webmanifest",
-                    "screenshots/**",
+                    "screenshots/{narrow,wide}-*",
                     "icons/*.png"
                   ]
                 },
