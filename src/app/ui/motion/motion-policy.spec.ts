@@ -10,7 +10,7 @@ describe('MotionPolicy', () => {
       removeEventListener: () => undefined,
     }));
     const policy = new MotionPolicy();
-    expect(policy.allowAnime('ledger')).toBe(false);
+    expect(policy.allowAnime('barChart')).toBe(false);
     vi.unstubAllGlobals();
   });
 

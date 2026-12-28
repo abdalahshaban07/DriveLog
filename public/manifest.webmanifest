@@ -85,44 +85,44 @@
   ],
   "screenshots": [
     {
-      "src": "screenshots/narrow-home-ar.png",
+      "src": "screenshots/narrow-home-ar.webp",
       "sizes": "1080x1920",
-      "type": "image/png",
+      "type": "image/webp",
       "form_factor": "narrow",
       "label": "لوحة التحكم: البنزين والصيانة في نظرة واحدة"
     },
     {
-      "src": "screenshots/narrow-fillups-ar.png",
+      "src": "screenshots/narrow-fillups-ar.webp",
       "sizes": "1080x1920",
-      "type": "image/png",
+      "type": "image/webp",
       "form_factor": "narrow",
       "label": "سجل التعبئات بالشهر والتكلفة"
     },
     {
-      "src": "screenshots/narrow-charts-ar.png",
+      "src": "screenshots/narrow-charts-ar.webp",
       "sizes": "1080x1920",
-      "type": "image/png",
+      "type": "image/webp",
       "form_factor": "narrow",
       "label": "رسوم المصاريف الشهرية"
     },
     {
-      "src": "screenshots/narrow-maintenance-ar.png",
+      "src": "screenshots/narrow-maintenance-ar.webp",
       "sizes": "1080x1920",
-      "type": "image/png",
+      "type": "image/webp",
       "form_factor": "narrow",
       "label": "مواعيد الصيانة والتذكيرات"
     },
     {
-      "src": "screenshots/narrow-home-en.png",
+      "src": "screenshots/narrow-home-en.webp",
       "sizes": "1080x1920",
-      "type": "image/png",
+      "type": "image/webp",
       "form_factor": "narrow",
       "label": "Dashboard: fuel economy, costs and next service"
     },
     {
-      "src": "screenshots/wide-home.png",
+      "src": "screenshots/wide-home.webp",
       "sizes": "1920x1080",
-      "type": "image/png",
+      "type": "image/webp",
       "form_factor": "wide",
       "label": "DriveLog dashboard on desktop"
     }

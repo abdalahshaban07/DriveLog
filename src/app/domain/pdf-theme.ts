@@ -33,111 +33,6 @@ export function contentWidth(): number {
   return PAGE_W - MARGIN_X * 2;
 }
 
-type PdfMakeApi = {
-  addVirtualFileSystem?: (vfs: unknown) => void;
-  vfs?: unknown;
-  fonts?: Record<string, unknown>;
-  createPdf: (doc: unknown) => {
-    getBlob: () => Promise<Blob>;
-    getBuffer?: () => Promise<Uint8Array | ArrayBuffer>;
-  };
-};
-
-let pdfApiPromise: Promise<PdfMakeApi> | null = null;
-
-/**
- * Cairo from pdfmake's own VFS keeps the lam-alef ligature, and fontkit draws that
- * ligature in the wrong slot: السجلات prints as السجالت. These two files are the
- * same font with the lam-alef substitutions removed (scripts/pdf-fonts/README.md
- * has the exact steps), so fontkit emits alef + lam in visual order instead.
- */
-const SHAPED_FONTS = {
-  normal: 'assets/fonts/cairo-pdf-regular.ttf',
-  bold: 'assets/fonts/cairo-pdf-bold.ttf',
-} as const;
-
-async function fontBase64(url: string): Promise<string | null> {
-  try {
-    const res = await fetch(url);
-    if (!res.ok) {
-      return null;
-    }
-    const bytes = new Uint8Array(await res.arrayBuffer());
-    let binary = '';
-    for (const byte of bytes) {
-      binary += String.fromCharCode(byte);
-    }
-    return btoa(binary);
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Load the shaped Cairo into the VFS. Offline on a device that never exported
- * before, the fetch fails and we keep pdfmake's own Cairo: the ligature bug comes
- * back for that one export, but the export itself still works.
- */
-async function cairoFonts(vfs: Record<string, string>): Promise<{ normal: string; bold: string }> {
-  const [normal, bold] = await Promise.all([
-    fontBase64(SHAPED_FONTS.normal),
-    fontBase64(SHAPED_FONTS.bold),
-  ]);
-  if (normal && bold) {
-    vfs['Cairo-Shaped-Regular.ttf'] = normal;
-    vfs['Cairo-Shaped-Bold.ttf'] = bold;
-    return { normal: 'Cairo-Shaped-Regular.ttf', bold: 'Cairo-Shaped-Bold.ttf' };
-  }
-  return { normal: 'Cairo-Regular.ttf', bold: 'Cairo-Bold.ttf' };
-}
-
-/** pdfmake + font VFS stay off every page chunk until a PDF is actually built. */
-function loadPdfMake(): Promise<PdfMakeApi> {
-  if (!pdfApiPromise) {
-    pdfApiPromise = (async () => {
-      const { pdfMake, pdfVfs } = await import('./pdf-engine');
-      const pdf = pdfMake as unknown as PdfMakeApi;
-      const vfs = pdfVfs as unknown as Record<string, string>;
-      const cairo = await cairoFonts(vfs);
-      if (typeof pdf.addVirtualFileSystem === 'function') {
-        pdf.addVirtualFileSystem(vfs);
-      } else {
-        pdf.vfs = vfs;
-      }
-      pdf.fonts = {
-        Roboto: {
-          normal: 'Roboto-Regular.ttf',
-          bold: 'Roboto-Medium.ttf',
-          italics: 'Roboto-Italic.ttf',
-          bolditalics: 'Roboto-MediumItalic.ttf',
-        },
-        Cairo: {
-          normal: cairo.normal,
-          bold: cairo.bold,
-          italics: cairo.normal,
-          bolditalics: cairo.bold,
-        },
-      };
-      return pdf;
-    })().catch((err: unknown) => {
-      pdfApiPromise = null;
-      throw err;
-    });
-  }
-  return pdfApiPromise;
-}
-
-/** Bytes for one report. The worker runs this too, so it must not touch the DOM. */
-export async function pdfBytes(docDefinition: Record<string, unknown>): Promise<Uint8Array> {
-  const pdf = await loadPdfMake();
-  const doc = pdf.createPdf(docDefinition);
-  if (typeof doc.getBlob === 'function') {
-    return new Uint8Array(await (await doc.getBlob()).arrayBuffer());
-  }
-  const buffer = await doc.getBuffer!();
-  return buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
-}
-
 let jobId = 0;
 
 /**
@@ -171,19 +66,9 @@ function workerBytes(job: PdfJob): Promise<Uint8Array> {
   });
 }
 
-/**
- * Render a report off the main thread. Falls back to building it here when the
- * worker cannot start (old browser, blocked script); the file is the same.
- */
+/** Render a report off the main thread. */
 export async function pdfJobBlob(job: PdfJob): Promise<Blob> {
-  let bytes: Uint8Array;
-  try {
-    bytes = await workerBytes(job);
-  } catch {
-    const { pdfJobBytes } = await import('./pdf-job');
-    bytes = await pdfJobBytes(job);
-  }
-  return new Blob([bytes as BlobPart], { type: 'application/pdf' });
+  return new Blob([(await workerBytes(job)) as BlobPart], { type: 'application/pdf' });
 }
 
 export type PdfSpan = {

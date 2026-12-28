@@ -112,12 +112,13 @@ export class CarPassportPage {
     try {
       const next = nextExpiringDoc(this.db.vehicleDocuments());
       const currency = this.db.settings().currency;
+      const maintenance = this.db.maintenance();
       const blob = await carPassportToPdf(
         {
           car,
           fillUps: this.db.fillUps(),
           documents: this.db.vehicleDocuments(),
-          maintenance: this.db.maintenance(),
+          maintenance,
         },
         {
           title: this.i18n.t('passport.title'),
@@ -143,10 +144,14 @@ export class CarPassportPage {
           costPerKm: this.i18n.t('home.costPerKm'),
           daysLeft: this.i18n.t('home.license.days'),
           nextDocKind: next ? this.i18n.t(`vault.kind.${next.kind}` as MsgKey) : undefined,
-          typeLabel: (type, otherLabel) =>
-            maintenanceRecordLabel({ type, otherLabel }, this.db.catalog(), (key) =>
-              this.i18n.t(key as MsgKey),
-            ),
+          typeLabels: Object.fromEntries(
+            maintenance.map(({ id, type, otherLabel }) => [
+              id,
+              maintenanceRecordLabel({ type, otherLabel }, this.db.catalog(), (key) =>
+                this.i18n.t(key as MsgKey),
+              ),
+            ]),
+          ),
         },
         { rtl: this.i18n.dir() === 'rtl' },
       );

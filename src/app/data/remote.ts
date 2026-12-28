@@ -309,7 +309,7 @@ export async function geocodePlace(
 export async function locationPermission(): Promise<PermissionState | undefined> {
   try {
     if (isNative()) {
-      const { Geolocation } = await import('@capacitor/geolocation');
+      const { Geolocation } = await import('../core/geolocation');
       const { location, coarseLocation } = await Geolocation.checkPermissions();
       if (location === 'granted' || coarseLocation === 'granted') {
         return 'granted';

@@ -263,8 +263,12 @@ export class MaintenanceHistoryPage {
         },
         {
           rtl: this.i18n.dir() === 'rtl',
-          labelFor: (row) =>
-            maintenanceRecordLabel(row, this.db.catalog(), (key) => this.i18n.t(key as MsgKey)),
+          labels: Object.fromEntries(
+            rows.map((row) => [
+              row.id,
+              maintenanceRecordLabel(row, this.db.catalog(), (key) => this.i18n.t(key as MsgKey)),
+            ]),
+          ),
         },
       );
       const file = new File(

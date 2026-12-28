@@ -1,10 +1,14 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { currencyLabel, currencyWord, listCurrencyOptions, validCurrency } from './currencies';
 import { computeEconomySegments, knownOdometer } from './economy';
 import { runEconomySelfCheck } from './economy.check';
 import { runMaintenanceFieldsSelfCheck } from './maintenance-fields.check';
 import type { FillUp } from './models';
 import { buildDueItems, nextDueItem, todayDateOnly } from './dues';
+import { stubPdfWorker } from './pdf-worker.fixture';
+
+beforeAll(stubPdfWorker);
+afterAll(() => vi.unstubAllGlobals());
 
 function fill(
   partial: Partial<FillUp> & Pick<FillUp, 'id' | 'odometer' | 'liters' | 'cost'>,
@@ -673,7 +677,7 @@ describe('export history', () => {
           'المصنعية',
         ],
       },
-      { rtl: true, labelFor: () => 'العادم' },
+      { rtl: true, labels: { m1: 'العادم' } },
     );
     const json = JSON.stringify(doc);
     expect(doc['rtl']).toBeUndefined();

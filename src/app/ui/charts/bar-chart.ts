@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   computed,
   inject,
   input,
@@ -133,11 +134,12 @@ export class BarChart {
 
   private readonly i18n = inject(I18n);
   private readonly policy = inject(MotionPolicy);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   constructor() {
     afterNextRender(() => {
       if (this.policy.allowAnime('barChart')) {
-        void this.drawWithAnime();
+        this.growBars();
       } else {
         this.draw.set(true);
       }
@@ -194,19 +196,17 @@ export class BarChart {
     return this.i18n.formatNumber(value, { maximumFractionDigits: 0 });
   }
 
-  private async drawWithAnime(): Promise<void> {
-    try {
-      const { animate, stagger } = await import('animejs');
-      const bars = document.querySelectorAll('.bar-chart__bar');
-      animate(bars, {
-        scaleY: [0, 1],
-        delay: stagger(40),
-        duration: 480,
-        ease: 'out(3)',
-      });
-      this.draw.set(true);
-    } catch {
-      this.draw.set(true);
-    }
+  private growBars(): void {
+    this.host.nativeElement
+      .querySelectorAll('.bar-chart__bar')
+      .forEach((bar, i) =>
+        bar.animate?.([{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }], {
+          delay: i * 40,
+          duration: 480,
+          easing: 'cubic-bezier(0.215, 0.61, 0.355, 1)',
+          fill: 'backwards',
+        }),
+      );
+    this.draw.set(true);
   }
 }

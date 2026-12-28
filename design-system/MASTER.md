@@ -64,7 +64,7 @@ Glance hero + layered stat plates; fill-up paper receipt keeps ticket edges on a
 
 ## Motion (MOTION_INTENSITY 7)
 
-CSS + View Transitions; `animejs` islands only (charts draw-in, number morph, hero stagger). All islands debounced via `ui/motion/motion-policy.ts`. High-frequency UI stays CSS/instant. `prefers-reduced-motion` kills all transitions/animations (see `_layout.scss`).
+CSS + View Transitions; small Web Animations islands only (bar chart draw-in, receipt count-up), no animation library. All islands gated by `ui/motion/motion-policy.ts`. High-frequency UI stays CSS/instant. `prefers-reduced-motion` kills all transitions/animations (see `_layout.scss`).
 
 ## Accessibility
 

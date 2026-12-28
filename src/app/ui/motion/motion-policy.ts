@@ -1,13 +1,6 @@
 import { Injectable } from '@angular/core';
 
-export type AnimeSurface =
-  | 'barChart'
-  | 'lineChart'
-  | 'ledger'
-  | 'receipt'
-  | 'stackBar'
-  | 'fuelTank'
-  | 'updateModal';
+export type AnimeSurface = 'barChart' | 'receipt';
 
 @Injectable({ providedIn: 'root' })
 export class MotionPolicy {
