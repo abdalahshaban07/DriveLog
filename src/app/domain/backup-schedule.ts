@@ -18,10 +18,22 @@ export function isWeeklyDue(lastAt: string | null | undefined, now: Date): boole
   return now.getTime() - last >= BACKUP_INTERVAL_DAYS * DAY_MS;
 }
 
-/** One dated file per day; encrypted backups carry a distinct extension. */
-export function backupFileName(now: Date, encrypted: boolean): string {
+/** The phone app writes without asking, so it copies every day and keeps a week. */
+export const BACKUP_KEEP_DAILY = 7;
+
+/** True on the first call of each local day. */
+export function isDailyDue(lastAt: string | null | undefined, now: Date): boolean {
+  const last = lastAt ? new Date(lastAt) : null;
+  return !last || !Number.isFinite(last.getTime()) || last.toDateString() !== now.toDateString();
+}
+
+/**
+ * One dated file per day; encrypted backups carry a distinct extension.
+ * A label keeps a special copy apart from the day's own file.
+ */
+export function backupFileName(now: Date, encrypted: boolean, label = ''): string {
   const day = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-  return `${BACKUP_PREFIX}${day}${encrypted ? '.json.enc' : '.json'}`;
+  return `${BACKUP_PREFIX}${day}${label ? `-${label}` : ''}${encrypted ? '.json.enc' : '.json'}`;
 }
 
 /** Days a fresh install may go without any copy before the first nudge. */

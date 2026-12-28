@@ -1,5 +1,16 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  Injector,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { filter } from 'rxjs';
+import { isNative } from '../../core/platform';
 import { isAssistantOnline } from '../../data/assistant';
 import { Db } from '../../data/db';
 import { restCountryCurrencies } from '../../data/remote';
@@ -14,6 +25,7 @@ import {
 import { THEMES, LOOKS, type BackupFile, type Look, type Theme } from '../../domain/models';
 import { backupForCar, type ImportPlan } from '../../domain/backup-car';
 import type { MsgKey } from '../../i18n/en';
+import { downloadFile } from '../../domain/export-history';
 import { I18n } from '../../i18n/i18n';
 import { AutoBackup } from '../../pwa/auto-backup';
 import { InstallPwa } from '../../pwa/install-pwa';
@@ -26,6 +38,7 @@ import { PageHeader } from '../../ui/page-header';
 import { groupKeys } from '../../ui/group-keys';
 import { SelectField } from '../../ui/select-field';
 import { TextField } from '../../ui/text-field';
+import { ReminderSettings } from './reminder-settings';
 
 type DestructiveAction = 'removeCar' | 'startFresh';
 
@@ -60,6 +73,7 @@ function snapSoonRatio(raw: number | undefined): number {
     RouterLink,
     TextField,
     NumericField,
+    ReminderSettings,
   ],
   templateUrl: './settings.html',
   styleUrl: './settings.scss',
@@ -79,6 +93,7 @@ export class SettingsPage {
   readonly router = inject(Router);
   readonly autoBackup = inject(AutoBackup);
 
+  readonly native = isNative();
   readonly remindersLbl = 'settings-reminders';
   readonly assistantOnlineLbl = 'settings-assistant-online';
   readonly theme = computed(() => this.db.settings().theme);
@@ -155,6 +170,19 @@ export class SettingsPage {
 
   constructor() {
     void this.loadRestCurrencies();
+    // The odometer reminder lands here, ready to type.
+    const injector = inject(Injector);
+    inject(ActivatedRoute)
+      .fragment.pipe(
+        filter((f) => f === 'odometer'),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() =>
+        afterNextRender(
+          () => document.querySelector<HTMLInputElement>('#odometer input')?.focus(),
+          { injector },
+        ),
+      );
   }
 
   async loadRestCurrencies(): Promise<void> {
@@ -193,6 +221,9 @@ export class SettingsPage {
   async onReminders(event: Event): Promise<void> {
     const on = (event.target as HTMLInputElement).checked;
     await this.db.updateSettings({ remindersEnabled: on });
+    if (on && this.native) {
+      await this.enableNotify();
+    }
     this.flashSettingsSaved();
   }
 
@@ -284,28 +315,31 @@ export class SettingsPage {
     }
     const other = backupForCar(source, carId);
     const name = other.car?.nickname || carId;
-    this.saveJson(other, `drivelog-${name.replace(/\s+/g, '-')}`);
+    void this.saveJson(other, `drivelog-${name.replace(/\s+/g, '-')}`);
   }
 
-  exportBackup(prefix = 'drivelog-backup'): void {
-    this.saveJson(this.db.exportBackup(), prefix);
+  exportBackup(prefix = 'drivelog-backup'): Promise<void> {
+    return this.saveJson(this.db.exportBackup(), prefix);
   }
 
-  private saveJson(data: unknown, prefix: string): void {
-    const blob = new Blob([JSON.stringify(data, null, 2)], {
-      type: 'application/json',
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
+  private async saveJson(data: unknown, prefix: string): Promise<void> {
     const d = new Date();
     const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    a.download = `${prefix}-${day}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+    const file = new File([JSON.stringify(data, null, 2)], `${prefix}-${day}.json`, {
+      type: 'application/json',
+    });
+    try {
+      if (!(await downloadFile(file))) {
+        return;
+      }
+    } catch (err) {
+      console.error('backup export failed', err);
+      this.autoBackupError.set(this.i18n.t('backup.writeFailed'));
+      return;
+    }
     // A downloaded copy is a real backup: count it so the weekly nudge and the
     // "last backup" line tell the truth on browsers without folder access.
-    void this.autoBackup.noteManualExport();
+    await this.autoBackup.noteManualExport();
   }
 
   async onFile(event: Event): Promise<void> {
@@ -420,7 +454,11 @@ export class SettingsPage {
     try {
       // Safety copy of what is on the device now, before anything is changed.
       if (this.db.fillUps().length || this.db.maintenance().length || this.db.car()) {
-        this.exportBackup('drivelog-before-import');
+        if (this.autoBackup.automatic) {
+          await this.autoBackup.backUpBeforeImport();
+        } else {
+          await this.exportBackup('drivelog-before-import');
+        }
       }
       const report =
         mode === 'replace' ? await this.db.importReplace(backup) : await this.db.importMerge(backup);

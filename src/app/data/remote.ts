@@ -1,4 +1,7 @@
+import { isNative } from '../core/platform';
 import { parsePublicHolidays, type PublicHoliday } from '../domain/holidays';
+import { readDataFile, type DataFile } from './data-files';
+
 const TIMEOUT_MS = 8000;
 const PRICE_CACHE_KEY = 'drivelog.fuelPrices.v2';
 const PRICE_TTL_MS = 6 * 60 * 60 * 1000;
@@ -277,8 +280,13 @@ export function searchAreas(
 
 let areasFile: Promise<AreaRow[] | null> | null = null;
 
+function dataFile(name: DataFile): Promise<unknown | null> {
+  const get = (url: string) => fetchJson(url, undefined, DATA_TIMEOUT_MS);
+  return readDataFile(name, () => get(DATA_DIR + name), get);
+}
+
 function loadAreas(): Promise<AreaRow[] | null> {
-  areasFile ??= fetchJson(`${DATA_DIR}eg-areas.json`, undefined, DATA_TIMEOUT_MS).then((raw) => {
+  areasFile ??= dataFile('eg-areas.json').then((raw) => {
     const areas = (raw as { areas?: unknown } | null)?.areas;
     if (!Array.isArray(areas)) {
       areasFile = null;
@@ -295,6 +303,23 @@ export async function geocodePlace(
 ): Promise<GeocodedPlace | null> {
   const [areas, stations] = await Promise.all([loadAreas(), loadStations()]);
   return searchAreas(areas ?? [], stations, query, lang);
+}
+
+/** Whether the location question was answered. A WebView always says "prompt", so ask Android. */
+export async function locationPermission(): Promise<PermissionState | undefined> {
+  try {
+    if (isNative()) {
+      const { Geolocation } = await import('@capacitor/geolocation');
+      const { location, coarseLocation } = await Geolocation.checkPermissions();
+      if (location === 'granted' || coarseLocation === 'granted') {
+        return 'granted';
+      }
+      return location === 'denied' ? 'denied' : 'prompt';
+    }
+    return (await navigator.permissions?.query({ name: 'geolocation' }))?.state;
+  } catch {
+    return undefined;
+  }
 }
 
 export function getCoords(): Promise<Coords | null> {
@@ -439,7 +464,7 @@ function numOrNull(v: unknown): number | null {
  * jsDelivr is asked first; raw.githubusercontent is the freshness tie-breaker
  * because jsDelivr caches a branch ref for hours.
  */
-const EG_FUEL_MIRRORS = [
+export const EG_FUEL_MIRRORS = [
   'https://cdn.jsdelivr.net/gh/abdalahshaban07/DriveLog@main/fuel-eg.json',
   'https://raw.githubusercontent.com/abdalahshaban07/DriveLog/main/fuel-eg.json',
 ] as const;
@@ -575,7 +600,7 @@ export type StationsFile = {
 let stationsFile: Promise<StationsFile | null> | null = null;
 
 function loadStations(): Promise<StationsFile | null> {
-  stationsFile ??= fetchJson(`${DATA_DIR}eg-stations.json`, undefined, DATA_TIMEOUT_MS).then((raw) => {
+  stationsFile ??= dataFile('eg-stations.json').then((raw) => {
     const file = raw as Partial<StationsFile> | null;
     if (!file || !Array.isArray(file.fuel) || !Array.isArray(file.charge)) {
       stationsFile = null;

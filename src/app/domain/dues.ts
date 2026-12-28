@@ -1,5 +1,6 @@
 import { activeMaintenanceDueRecords } from './maintenance-lifecycle';
 import { DUE_SOON_DAYS, DUE_SOON_KM } from '../core/config';
+import { reminderLimits } from './reminder-limits';
 import type { Car, DateOnly, DueItem, DueStatus, Maintenance, Settings } from './models';
 
 function parseDateOnly(value: DateOnly): { y: number; m: number; d: number } {
@@ -34,23 +35,31 @@ export function addDays(date: DateOnly, days: number): DateOnly {
   return todayDateOnly(dt);
 }
 
-export function statusForDate(dueDate: DateOnly, today: DateOnly): DueStatus {
+export function statusForDate(
+  dueDate: DateOnly,
+  today: DateOnly,
+  soonDays = DUE_SOON_DAYS,
+): DueStatus {
   // The due date itself is still valid: a license expiring today is not late.
   if (compareDateOnly(today, dueDate) > 0) {
     return 'overdue';
   }
-  const soonLimit = addDays(today, DUE_SOON_DAYS);
+  const soonLimit = addDays(today, soonDays);
   if (compareDateOnly(dueDate, soonLimit) <= 0) {
     return 'dueSoon';
   }
   return 'future';
 }
 
-export function statusForKm(dueKm: number, currentOdometer: number): DueStatus {
+export function statusForKm(
+  dueKm: number,
+  currentOdometer: number,
+  soonKm = DUE_SOON_KM,
+): DueStatus {
   if (currentOdometer >= dueKm) {
     return 'overdue';
   }
-  if (dueKm <= currentOdometer + DUE_SOON_KM) {
+  if (dueKm <= currentOdometer + soonKm) {
     return 'dueSoon';
   }
   return 'future';
@@ -67,12 +76,13 @@ function buildFromDate(
   labelKey: string,
   dueDate: DateOnly,
   today: DateOnly,
+  soonDays: number,
 ): DueItem {
   return {
     id,
     source,
     labelKey,
-    status: statusForDate(dueDate, today),
+    status: statusForDate(dueDate, today, soonDays),
     dueDate,
   };
 }
@@ -85,6 +95,7 @@ export function buildDueItems(
   car?: Pick<Car, 'licenseExpiry' | 'registrationExpiry'> | null,
 ): DueItem[] {
   const items: DueItem[] = [];
+  const { soonDays, soonKm } = reminderLimits(settings);
 
   // ponytail: missing flag = off (normalizeSettings). Maintenance dues stay independent.
   // License/registration live on Car (v4); Settings fields are legacy import only.
@@ -92,11 +103,18 @@ export function buildDueItems(
     const license = car?.licenseExpiry ?? settings.licenseExpiry;
     const registration = car?.registrationExpiry ?? settings.registrationExpiry;
     if (license) {
-      items.push(buildFromDate('license', 'license', 'due.license', license, today));
+      items.push(buildFromDate('license', 'license', 'due.license', license, today, soonDays));
     }
     if (registration) {
       items.push(
-        buildFromDate('registration', 'registration', 'due.registration', registration, today),
+        buildFromDate(
+          'registration',
+          'registration',
+          'due.registration',
+          registration,
+          today,
+          soonDays,
+        ),
       );
     }
   }
@@ -107,10 +125,10 @@ export function buildDueItems(
     }
     let status: DueStatus | null = null;
     if (m.dueKm != null) {
-      status = statusForKm(m.dueKm, currentOdometer);
+      status = statusForKm(m.dueKm, currentOdometer, soonKm);
     }
     if (m.dueDate) {
-      const dateStatus = statusForDate(m.dueDate, today);
+      const dateStatus = statusForDate(m.dueDate, today, soonDays);
       status = status ? worseStatus(status, dateStatus) : dateStatus;
     }
     if (!status) {

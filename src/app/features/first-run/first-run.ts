@@ -2,6 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { form, FormField, required, submit, validate } from '@angular/forms/signals';
 import { Router } from '@angular/router';
 import { DEFAULT_CURRENCY, DEFAULT_THEME } from '../../core/config';
+import { isNative } from '../../core/platform';
+import { WhatsNew } from '../../pwa/whats-new';
 import { Db } from '../../data/db';
 import { detectCountryCurrency } from '../../data/remote';
 import { listCurrencyOptions, validCurrency } from '../../domain/currencies';
@@ -15,11 +17,21 @@ import { PageHeader } from '../../ui/page-header';
 import { PrimaryButton } from '../../ui/primary-button';
 import { SelectField } from '../../ui/select-field';
 import { TextField } from '../../ui/text-field';
+import { RestoreBackup } from './restore-backup';
 
 @Component({
   selector: 'app-first-run',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [PageHeader, PrimaryButton, NumericField, TextField, SelectField, FormField, DateField],
+  imports: [
+    PageHeader,
+    PrimaryButton,
+    NumericField,
+    TextField,
+    SelectField,
+    FormField,
+    DateField,
+    RestoreBackup,
+  ],
   templateUrl: './first-run.html',
   styleUrl: './first-run.scss',
 })
@@ -27,7 +39,13 @@ export class FirstRunPage {
   readonly i18n = inject(I18n);
   private readonly db = inject(Db);
   private readonly router = inject(Router);
+  private readonly whatsNew = inject(WhatsNew);
 
+  readonly native = isNative();
+  /** Records exist on the phone but could not be opened. */
+  readonly broken = computed(() => this.native && this.db.error() !== null);
+  /** A restore just finished: only its result stays on the page. */
+  readonly restored = computed(() => this.native && this.db.car() !== null);
   readonly step = signal<1 | 2>(1);
   readonly language = signal<'en' | 'ar'>(this.i18n.language());
   readonly theme = signal<Theme>(DEFAULT_THEME);
@@ -140,12 +158,32 @@ export class FirstRunPage {
         registrationExpiry: this.registrationExpiry() || undefined,
         tankCapacityLiters: Number(tankCapacity),
       });
-      await this.router.navigateByUrl('/');
+      await this.startFresh();
     });
+  }
+
+  async openApp(): Promise<void> {
+    await this.router.navigateByUrl('/');
+  }
+
+  retry(): void {
+    location.reload();
+  }
+
+  /** The old file is moved aside, not deleted. */
+  async startEmpty(): Promise<void> {
+    await this.db.resetStorage();
   }
 
   async loadSample(): Promise<void> {
     await this.db.installSampleData(buildSampleDataset());
+    await this.startFresh();
+  }
+
+  private async startFresh(): Promise<void> {
+    if (isNative()) {
+      await this.whatsNew.markSeen();
+    }
     await this.router.navigateByUrl('/');
   }
 }

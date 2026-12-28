@@ -1,4 +1,5 @@
 import { Injectable, computed, effect, signal } from '@angular/core';
+import { isNative } from '../core/platform';
 import { Db } from '../data/db';
 import type { Theme } from '../domain/models';
 import { DEFAULT_LOOK } from '../domain/models';
@@ -30,9 +31,9 @@ function systemPrefersDark(): boolean {
   return globalThis.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
 }
 
-function resolveTheme(theme: Theme): Exclude<Theme, 'system'> {
+function resolveTheme(theme: Theme, systemDark: boolean): Exclude<Theme, 'system'> {
   if (theme === 'system') {
-    return systemPrefersDark() ? 'dark' : 'light';
+    return systemDark ? 'dark' : 'light';
   }
   return theme;
 }
@@ -65,6 +66,11 @@ export class I18n {
   private readonly enTable = signal<Table | null>(enLoaded);
 
   readonly language = this.lang.asReadonly();
+  /** Colour and scheme of what surrounds the page: the browser's bar, or Android's own bars. */
+  readonly chrome = computed(() =>
+    themeChrome(resolveTheme(this.db.settings().theme, this.systemDark())),
+  );
+  private readonly native = isNative();
   readonly dir = computed(() => (this.lang() === 'ar' ? 'rtl' : 'ltr'));
 
   constructor(private readonly db: Db) {
@@ -75,6 +81,9 @@ export class I18n {
     globalThis.matchMedia?.('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
       this.systemDark.set(e.matches);
     });
+    if (this.native) {
+      void this.followPhone();
+    }
     effect(() => {
       const settings = this.db.settings();
       this.lang.set(settings.language);
@@ -82,14 +91,14 @@ export class I18n {
     effect(() => {
       const pref = this.db.settings().theme;
       const look = this.db.settings().look ?? DEFAULT_LOOK;
-      this.systemDark();
-      const resolved = resolveTheme(pref);
+      const chrome = this.chrome();
+      const resolved = resolveTheme(pref, this.systemDark());
       const dir = this.dir();
-      const chrome = themeChrome(resolved);
       const root = document.documentElement;
       root.dir = dir;
       root.lang = this.lang();
-      root.dataset['theme'] = pref === 'system' ? 'system' : resolved;
+      // 'system' leaves the choice to a media query, which the phone app cannot rely on.
+      root.dataset['theme'] = pref === 'system' && !this.native ? 'system' : resolved;
       root.dataset['look'] = look;
       if (pref === 'system') {
         root.dataset['resolvedTheme'] = resolved;
@@ -102,10 +111,18 @@ export class I18n {
     });
   }
 
+  private async followPhone(): Promise<void> {
+    const { Phone } = await import('../core/phone');
+    await Phone.addListener('nightMode', ({ on }) => this.systemDark.set(on));
+    this.systemDark.set((await Phone.nightMode()).on);
+  }
+
   t(key: MsgKey, params?: Record<string, string | number>): string {
     const en = this.enTable();
     const table = this.lang() === 'ar' ? (this.arTable() ?? en) : en;
-    let text: string = table?.[key] ?? en?.[key] ?? key;
+    // A browser and an app keep things in different places. `key.app` says it for the app.
+    const app = `${key}.app` as MsgKey;
+    let text: string = (this.native && table?.[app]) || (table?.[key] ?? en?.[key] ?? key);
     const resolved = params ? this.formatParams(params) : undefined;
     if (resolved) {
       for (const [k, v] of Object.entries(resolved)) {

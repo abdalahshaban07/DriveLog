@@ -10,6 +10,7 @@ import {
   type UpcomingItem,
 } from '../../domain/upcoming';
 import type { MsgKey } from '../../i18n/en';
+import { reminderLimits } from '../../domain/reminder-limits';
 import { I18n } from '../../i18n/i18n';
 import { DueRow } from '../../ui/due-row';
 import { PageHeader } from '../../ui/page-header';
@@ -38,6 +39,7 @@ export class UpcomingPage {
       odometer: car.currentOdometer,
       licenseExpiry: car.licenseExpiry,
       registrationExpiry: car.registrationExpiry,
+      limits: reminderLimits(this.db.settings()),
     });
   });
 

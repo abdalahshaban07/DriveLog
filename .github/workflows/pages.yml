@@ -14,6 +14,8 @@ concurrency:
 
 jobs:
   deploy:
+    # A manual run on another branch must not replace the live site.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

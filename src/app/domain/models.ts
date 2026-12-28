@@ -1,3 +1,5 @@
+import type { ReminderLimits } from './reminder-limits';
+
 export type Language = 'en' | 'ar';
 export type Theme = 'system' | 'dark' | 'light' | 'contrast' | 'dusk';
 export const THEMES: readonly Theme[] = ['system', 'light', 'dark', 'contrast', 'dusk'];
@@ -371,6 +373,8 @@ export interface Settings {
   notifyForecast?: boolean;
   /** Official fuel-price change notifications. Default on when undefined. */
   notifyFuelPrices?: boolean;
+  /** Phone app only: when to remind and what counts as soon. */
+  reminderLimits?: ReminderLimits;
   /** Change-event key the user dismissed on Home; a new event re-shows the card. */
   priceAlertDismissedKey?: string;
   /** Cached fuel tip text + day key. */
@@ -501,6 +505,10 @@ export interface BackupState {
   lastReminderAt?: string;
   /** Optional passphrase encrypting auto-backup files; stays on-device. */
   passphrase?: string;
+  /** Phone app: the build that last opened these records. */
+  appBuild?: string;
+  /** Phone app: ISO timestamp of the last copy that left the phone. */
+  lastSharedAt?: string;
 }
 
 export const MAINTENANCE_TYPES: readonly MaintenanceType[] = [

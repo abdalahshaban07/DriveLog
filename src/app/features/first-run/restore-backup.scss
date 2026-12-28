@@ -1,0 +1,47 @@
+:host {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.restore__pick {
+  position: relative;
+  display: grid;
+  gap: var(--space-1);
+  min-height: 56px;
+  align-content: center;
+  padding: var(--space-3) 14px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  color: var(--text);
+}
+
+.restore__pick:focus-within {
+  outline: 2px solid var(--fuel);
+  outline-offset: 2px;
+}
+
+.restore__pick--busy {
+  opacity: 0.6;
+}
+
+/* Kept in the layout, so the whole box opens the picker and it stays reachable. */
+.restore__input {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  opacity: 0;
+}
+
+.line__sub {
+  color: var(--muted);
+}
+
+.restore__done {
+  margin: 0;
+  font-weight: 600;
+}
+
+.error {
+  margin: 0;
+  color: var(--stop);
+}

@@ -3,13 +3,12 @@ import { maintenanceChanged, normalizeMaintenanceRevision, type MaintenanceRevis
 import {
   Injectable,
   computed,
+  inject,
   signal,
 } from '@angular/core';
 import {
   BACKUP_STATE_STORE,
   BACKUP_VERSION,
-  DB_NAME,
-  DB_VERSION,
   DEFAULT_CURRENCY,
   DEFAULT_LANGUAGE,
   DEFAULT_SOON_THRESHOLD,
@@ -17,6 +16,8 @@ import {
   DEFAULT_UNIT_SYSTEM,
   SCHEMA_STORES,
 } from '../core/config';
+import { RECORD_STORE, type StoreOp } from './record-store';
+import { UPGRADE_BACKUP } from './upgrade-backup';
 import type { CountryFuelPrices } from './remote';
 import { todayDateOnly } from '../domain/dues';
 import {
@@ -115,6 +116,18 @@ function defaultSettings(): Settings {
   };
 }
 
+const puts = (store: string, rows: readonly unknown[]): StoreOp[] =>
+  rows.map((value) => ({ kind: 'put', store, value }));
+
+const deletes = (store: string, rows: readonly { id: string }[]): StoreOp[] =>
+  rows.map((row) => ({ kind: 'delete', store, key: row.id }));
+
+/** The assistant key and its endpoint never leave the device. */
+function withoutAssistant(all: Settings): Settings {
+  const { assistantApiKey: _k, assistantBaseUrl: _b, assistantModel: _m, ...settings } = all;
+  return settings;
+}
+
 type DbSnapshot = {
   cars: Car[];
   car: Car | null;
@@ -211,11 +224,11 @@ export class Db {
 
   readonly hasCar = computed(() => this._car() !== null);
 
-  private dbPromise: Promise<IDBDatabase> | null = null;
+  private readonly records = inject(RECORD_STORE);
+  private readonly upgradeBackup = inject(UPGRADE_BACKUP);
 
   async init(): Promise<void> {
     try {
-      const db = await this.open();
       const [
         carsRaw,
         settingsRaw,
@@ -234,27 +247,57 @@ export class Db {
         priceHistoryRaw,
         backupStateRaw,
       ] = await Promise.all([
-        this.getAll<Car>(db, 'car'),
-        this.getAll<Settings & { id?: string }>(db, 'settings').then(
+        this.records.getAll<Car>('car'),
+        this.records.getAll<Settings & { id?: string }>('settings').then(
           (rows) => rows[0] ?? defaultSettings(),
         ),
-        this.getAll<FillUp>(db, 'fillUps'),
-        this.getAll<Maintenance>(db, 'maintenance'),
-        this.getAll<ExpensePeriod>(db, 'expensePeriods'),
-        this.getAll<Breakdown>(db, 'breakdowns'),
-        this.getAll<OtherExpense>(db, 'otherExpenses'),
-        this.getAll<MaintenanceMilestone>(db, 'milestones'),
-        this.getAll<PartDefinition>(db, 'parts'),
-        this.getAll<PartOverride>(db, 'partOverrides'),
-        this.getAll<HealthNotificationState>(db, 'healthNotificationState'),
-        this.getAll<VehicleDocument>(db, 'vehicleDocuments'),
-        this.getAll<PreTripCheck>(db, 'preTripChecks'),
-        this.getAll<ChargeSession>(db, 'chargeSessions'),
-        this.getAll<FuelPriceSnapshot>(db, 'fuelPriceHistory'),
-        this.getAll<BackupState>(db, BACKUP_STATE_STORE),
+        this.records.getAll<FillUp>('fillUps'),
+        this.records.getAll<Maintenance>('maintenance'),
+        this.records.getAll<ExpensePeriod>('expensePeriods'),
+        this.records.getAll<Breakdown>('breakdowns'),
+        this.records.getAll<OtherExpense>('otherExpenses'),
+        this.records.getAll<MaintenanceMilestone>('milestones'),
+        this.records.getAll<PartDefinition>('parts'),
+        this.records.getAll<PartOverride>('partOverrides'),
+        this.records.getAll<HealthNotificationState>('healthNotificationState'),
+        this.records.getAll<VehicleDocument>('vehicleDocuments'),
+        this.records.getAll<PreTripCheck>('preTripChecks'),
+        this.records.getAll<ChargeSession>('chargeSessions'),
+        this.records.getAll<FuelPriceSnapshot>('fuelPriceHistory'),
+        this.records.getAll<BackupState>(BACKUP_STATE_STORE),
       ]);
 
-      this._maintenanceRevisions.set((await this.getAll<MaintenanceRevision>(db, 'maintenanceRevisions')).map(normalizeMaintenanceRevision));
+      const revisionsRaw = await this.records.getAll<MaintenanceRevision>('maintenanceRevisions');
+      this._maintenanceRevisions.set(revisionsRaw.map(normalizeMaintenanceRevision));
+      let storedBackupState = backupStateRaw[0] ?? null;
+      const appBuild = await this.upgradeBackup?.(
+        {
+          version: BACKUP_VERSION,
+          exportedAt: nowIso(),
+          car: carsRaw[0] ?? null,
+          cars: carsRaw,
+          settings: withoutAssistant(settingsRaw),
+          fillUps,
+          maintenance,
+          maintenanceRevisions: revisionsRaw,
+          expensePeriods,
+          breakdowns,
+          otherExpenses,
+          milestones,
+          parts: partsRaw,
+          partOverrides: overridesRaw,
+          healthNotificationState: notifyRaw,
+          vehicleDocuments: vehicleDocsRaw,
+          preTripChecks: preTripRaw,
+          chargeSessions: chargeRaw,
+          fuelPriceHistory: priceHistoryRaw,
+        },
+        storedBackupState,
+      );
+      if (appBuild && storedBackupState?.firstRunAt && storedBackupState.appBuild !== appBuild) {
+        storedBackupState = { ...storedBackupState, appBuild };
+        await this.put(BACKUP_STATE_STORE, storedBackupState);
+      }
       let settings = normalizeSettings(settingsRaw);
       let cars = carsRaw.map(normalizeCar);
       const migrationTarget =
@@ -395,7 +438,6 @@ export class Db {
       this._preTripChecksAll.set(preTripRows);
       this._chargeSessionsAll.set(chargeRows);
       this._fuelPriceHistoryAll.set(priceHistoryRows);
-      const storedBackupState = backupStateRaw[0] ?? null;
       if (storedBackupState?.firstRunAt) {
         this._backupState.set(storedBackupState);
       } else {
@@ -409,6 +451,7 @@ export class Db {
         const seeded: BackupState = {
           ...(storedBackupState ?? { id: 'backupState' }),
           firstRunAt: oldestRecord ?? nowIso(),
+          ...(appBuild ? { appBuild } : {}),
           id: 'backupState',
         };
         await this.put(BACKUP_STATE_STORE, seeded);
@@ -425,6 +468,12 @@ export class Db {
     }
   }
 
+  /** Before a restore, when the saved records could not be opened. */
+  async resetStorage(): Promise<void> {
+    await this.records.reset?.();
+    this._error.set(null);
+  }
+
   private filterForActiveCar<T extends { carId?: string }>(
     rows: readonly T[],
     carId: string | undefined,
@@ -435,131 +484,38 @@ export class Db {
     return rows.filter((r) => r.carId == null || r.carId === carId);
   }
 
-  private open(): Promise<IDBDatabase> {
-    if (this.dbPromise) {
-      return this.dbPromise;
-    }
-    this.dbPromise = new Promise((resolve, reject) => {
-      const req = indexedDB.open(DB_NAME, DB_VERSION);
-      req.onupgradeneeded = () => {
-        const db = req.result;
-        for (const store of SCHEMA_STORES) {
-          if (!db.objectStoreNames.contains(store)) {
-            db.createObjectStore(store, { keyPath: 'id' });
-          }
-        }
-        // Meta store outside SCHEMA_STORES: import/wipe never clears the folder link.
-        if (!db.objectStoreNames.contains(BACKUP_STATE_STORE)) {
-          db.createObjectStore(BACKUP_STATE_STORE, { keyPath: 'id' });
-        }
-      };
-      req.onsuccess = () => {
-        const db = req.result;
-        // Another tab upgrading the schema must not hang on this connection.
-        db.onversionchange = () => {
-          db.close();
-          this.dbPromise = null;
-        };
-        resolve(db);
-      };
-      req.onerror = () => {
-        this.dbPromise = null;
-        reject(req.error);
-      };
-    });
-    return this.dbPromise;
-  }
-
-  private getAll<T>(db: IDBDatabase, store: string): Promise<T[]> {
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction(store, 'readonly');
-      const req = tx.objectStore(store).getAll();
-      req.onsuccess = () => resolve(req.result as T[]);
-      req.onerror = () => reject(req.error);
-    });
+  private write(ops: readonly StoreOp[]): Promise<void> {
+    return this.records.write(ops);
   }
 
   private put(store: string, value: unknown): Promise<void> {
-    return this.open().then(
-      (db) =>
-        new Promise((resolve, reject) => {
-          const tx = db.transaction(store, 'readwrite');
-          tx.objectStore(store).put(value);
-          tx.oncomplete = () => resolve();
-          tx.onerror = () => reject(tx.error);
-          tx.onabort = () => reject(tx.error ?? new DOMException('Transaction aborted', 'AbortError'));
-        }),
-    );
+    return this.write([{ kind: 'put', store, value }]);
   }
 
   private deleteKey(store: string, key: string): Promise<void> {
-    return this.open().then(
-      (db) =>
-        new Promise((resolve, reject) => {
-          const tx = db.transaction(store, 'readwrite');
-          tx.objectStore(store).delete(key);
-          tx.oncomplete = () => resolve();
-          tx.onerror = () => reject(tx.error);
-          tx.onabort = () => reject(tx.error ?? new DOMException('Transaction aborted', 'AbortError'));
-        }),
-    );
+    return this.write([{ kind: 'delete', store, key }]);
   }
 
   private async replaceAll(data: DbSnapshot): Promise<void> {
-    const db = await this.open();
-    await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction([...SCHEMA_STORES], 'readwrite');
-      for (const store of SCHEMA_STORES) {
-        tx.objectStore(store).clear();
-      }
-      for (const c of data.cars) {
-        tx.objectStore('car').put(c);
-      }
-      tx.objectStore('settings').put({ id: 'settings', ...data.settings });
-      for (const f of data.fillUps) {
-        tx.objectStore('fillUps').put(f);
-      }
-      for (const m of data.maintenance) {
-        tx.objectStore('maintenance').put(m);
-      }
-      for (const revision of data.maintenanceRevisions ?? []) tx.objectStore('maintenanceRevisions').put(revision);
-      for (const p of data.expensePeriods) {
-        tx.objectStore('expensePeriods').put(p);
-      }
-      for (const b of data.breakdowns) {
-        tx.objectStore('breakdowns').put(b);
-      }
-      for (const o of data.otherExpenses) {
-        tx.objectStore('otherExpenses').put(o);
-      }
-      for (const m of data.milestones) {
-        tx.objectStore('milestones').put(m);
-      }
-      for (const p of data.parts) {
-        tx.objectStore('parts').put(p);
-      }
-      for (const o of data.partOverrides) {
-        tx.objectStore('partOverrides').put(o);
-      }
-      for (const n of data.healthNotificationState) {
-        tx.objectStore('healthNotificationState').put(n);
-      }
-      for (const d of data.vehicleDocuments) {
-        tx.objectStore('vehicleDocuments').put(d);
-      }
-      for (const p of data.preTripChecks) {
-        tx.objectStore('preTripChecks').put(p);
-      }
-      for (const c of data.chargeSessions) {
-        tx.objectStore('chargeSessions').put(c);
-      }
-      for (const s of data.fuelPriceHistory) {
-        tx.objectStore('fuelPriceHistory').put(s);
-      }
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
-          tx.onabort = () => reject(tx.error ?? new DOMException('Transaction aborted', 'AbortError'));
-    });
+    await this.write([
+      ...SCHEMA_STORES.map((store): StoreOp => ({ kind: 'clear', store })),
+      ...puts('car', data.cars),
+      ...puts('settings', [{ id: 'settings', ...data.settings }]),
+      ...puts('fillUps', data.fillUps),
+      ...puts('maintenance', data.maintenance),
+      ...puts('maintenanceRevisions', data.maintenanceRevisions ?? []),
+      ...puts('expensePeriods', data.expensePeriods),
+      ...puts('breakdowns', data.breakdowns),
+      ...puts('otherExpenses', data.otherExpenses),
+      ...puts('milestones', data.milestones),
+      ...puts('parts', data.parts),
+      ...puts('partOverrides', data.partOverrides),
+      ...puts('healthNotificationState', data.healthNotificationState),
+      ...puts('vehicleDocuments', data.vehicleDocuments),
+      ...puts('preTripChecks', data.preTripChecks),
+      ...puts('chargeSessions', data.chargeSessions),
+      ...puts('fuelPriceHistory', data.fuelPriceHistory),
+    ]);
     this.applySnapshot(data);
     try { clearFormDrafts(); } catch { /* Ledger restore succeeds even when draft storage is blocked. */ }
   }
@@ -680,9 +636,12 @@ export class Db {
       updatedAt: ts,
     };
     const period = newOpenPeriod(car.id);
-    await Promise.all([this.put('car', car), this.put('expensePeriods', period)]);
     const settings: Settings = { ...this._settings(), activeCarId: car.id };
-    await this.put('settings', { id: 'settings', ...settings });
+    await this.write([
+      ...puts('car', [car]),
+      ...puts('expensePeriods', [period]),
+      ...puts('settings', [{ id: 'settings', ...settings }]),
+    ]);
     this._cars.set([...this._cars(), car]);
     this._car.set(car);
     this._settings.set(settings);
@@ -698,19 +657,19 @@ export class Db {
   }): Promise<void> {
     const period = newOpenPeriod(dataset.car.id);
     const overrides = dataset.partOverrides ?? [];
-    await Promise.all([
-      this.put('car', dataset.car),
-      ...dataset.fillUps.map((f) => this.put('fillUps', f)),
-      ...dataset.maintenance.map((m) => this.put('maintenance', m)),
-      ...overrides.map((o) => this.put('partOverrides', o)),
-      this.put('expensePeriods', period),
-    ]);
     const settings: Settings = {
       ...this._settings(),
       activeCarId: dataset.car.id,
       sampleMode: true,
     };
-    await this.put('settings', { id: 'settings', ...settings });
+    await this.write([
+      ...puts('car', [dataset.car]),
+      ...puts('fillUps', dataset.fillUps),
+      ...puts('maintenance', dataset.maintenance),
+      ...puts('partOverrides', overrides),
+      ...puts('expensePeriods', [period]),
+      ...puts('settings', [{ id: 'settings', ...settings }]),
+    ]);
     this._cars.set([...this._cars(), dataset.car]);
     this._car.set(dataset.car);
     this._settings.set(settings);
@@ -944,16 +903,10 @@ export class Db {
     const revision: MaintenanceRevision | undefined = existing && maintenanceChanged(existing, row)
       ? { id: crypto.randomUUID(), maintenanceId: existing.id, carId: existing.carId,
           savedAt: ts, snapshot: structuredClone(existing) } : undefined;
-    const db = await this.open();
-    await new Promise<void>((resolve,reject) => {
-      const tx = db.transaction(['maintenance', 'maintenanceRevisions'], 'readwrite');
-      if (revision) tx.objectStore('maintenanceRevisions').put(revision);
-      tx.objectStore('maintenance').put(row);
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
-          tx.onabort = () => reject(tx.error ?? new DOMException('Transaction aborted', 'AbortError'));
-      tx.onabort = () => reject(tx.error);
-    });
+    await this.write([
+      ...puts('maintenanceRevisions', revision ? [revision] : []),
+      ...puts('maintenance', [row]),
+    ]);
     if (revision) this._maintenanceRevisions.update(rows => [...rows,revision]);
     const list = this._maintenanceAll().filter((m) => m.id !== row.id).concat(row);
     this._maintenanceAll.set(list);
@@ -1346,12 +1299,7 @@ export class Db {
   }
 
   exportBackup(): BackupFile {
-    const {
-      assistantApiKey: _k,
-      assistantBaseUrl: _b,
-      assistantModel: _m,
-      ...settings
-    } = this._settings();
+    const settings = withoutAssistant(this._settings());
     return {
       version: BACKUP_VERSION,
       exportedAt: nowIso(),
@@ -1667,8 +1615,7 @@ export class Db {
    * Last car → wipeAll (settings reset too).
    */
   async removeCar(id: string): Promise<void> {
-    const db = await this.open();
-    const cars = await this.getAll<Car>(db, 'car');
+    const cars = await this.records.getAll<Car>('car');
     const remaining = cars.filter((c) => c.id !== id);
     if (remaining.length === 0) {
       await this.wipeAll();
@@ -1714,22 +1661,22 @@ export class Db {
       activeCarId: next.id,
     };
 
-    await this.deleteKey('car', id);
-    await Promise.all([
-      ...droppedFill.map((f) => this.deleteKey('fillUps', f.id)),
-      ...droppedMaint.map((m) => this.deleteKey('maintenance', m.id)),
-      ...droppedPeriods.map((p) => this.deleteKey('expensePeriods', p.id)),
-      ...droppedBreakdowns.map((b) => this.deleteKey('breakdowns', b.id)),
-      ...droppedOther.map((o) => this.deleteKey('otherExpenses', o.id)),
-      ...droppedMilestones.map((m) => this.deleteKey('milestones', m.id)),
-      ...droppedParts.map((p) => this.deleteKey('parts', p.id)),
-      ...droppedOverrides.map((o) => this.deleteKey('partOverrides', o.id)),
-      ...droppedNotify.map((n) => this.deleteKey('healthNotificationState', n.id)),
-      ...droppedDocs.map((d) => this.deleteKey('vehicleDocuments', d.id)),
-      ...droppedPreTrip.map((p) => this.deleteKey('preTripChecks', p.id)),
-      ...droppedCharge.map((c) => this.deleteKey('chargeSessions', c.id)),
+    await this.write([
+      { kind: 'delete', store: 'car', key: id },
+      ...deletes('fillUps', droppedFill),
+      ...deletes('maintenance', droppedMaint),
+      ...deletes('expensePeriods', droppedPeriods),
+      ...deletes('breakdowns', droppedBreakdowns),
+      ...deletes('otherExpenses', droppedOther),
+      ...deletes('milestones', droppedMilestones),
+      ...deletes('parts', droppedParts),
+      ...deletes('partOverrides', droppedOverrides),
+      ...deletes('healthNotificationState', droppedNotify),
+      ...deletes('vehicleDocuments', droppedDocs),
+      ...deletes('preTripChecks', droppedPreTrip),
+      ...deletes('chargeSessions', droppedCharge),
+      ...puts('settings', [{ id: 'settings', ...settings }]),
     ]);
-    await this.put('settings', { id: 'settings', ...settings });
 
     this._cars.set(remaining);
     this._car.set(next);

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shortcut: log a fill-up. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:fillColor="#FF0B0D10"
+        android:pathData="M24,2a22,22 0 1 1 0,44a22,22 0 1 1 0,-44z" />
+    <group
+        android:scaleX="1.05"
+        android:scaleY="1.05"
+        android:translateX="11.4"
+        android:translateY="11.4">
+        <path
+            android:pathData="M4,21V5a2,2 0 0 1 2,-2h6a2,2 0 0 1 2,2v16M2.5,21h13M7,7h4v4h-4zM14,12h2a2,2 0 0 1 2,2v3a1.7,1.7 0 0 0 3.4,0V9l-3,-3"
+            android:strokeColor="#FFE8A317"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="2.1" />
+    </group>
+</vector>

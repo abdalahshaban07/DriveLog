@@ -8,6 +8,7 @@ import {
   worseStatus,
 } from './dues';
 import { maintenanceRecordLabel, type NamedPart } from './part-name';
+import { DEFAULT_LIMITS, type ReminderLimits } from './reminder-limits';
 import { daysUntilExpiry } from './vehicle-docs';
 import type { DateOnly, DueStatus, Maintenance, VehicleDocKind, VehicleDocument } from './models';
 
@@ -31,8 +32,8 @@ function dateInHorizon(due: DateOnly, today: DateOnly): boolean {
   return compareDateOnly(due, addDays(today, UPCOMING_DAYS)) <= 0;
 }
 
-function kmInHorizon(dueKm: number, odometer: number): boolean {
-  return statusForKm(dueKm, odometer) !== 'future';
+function kmInHorizon(dueKm: number, odometer: number, soonKm: number): boolean {
+  return statusForKm(dueKm, odometer, soonKm) !== 'future';
 }
 
 function statusRank(status: DueStatus): number {
@@ -57,22 +58,24 @@ export function buildUpcoming(input: {
   licenseExpiry?: DateOnly;
   registrationExpiry?: DateOnly;
   today?: DateOnly;
+  limits?: Pick<ReminderLimits, 'soonDays' | 'soonKm'>;
 }): UpcomingItem[] {
   const today = input.today ?? todayDateOnly();
+  const { soonDays, soonKm } = input.limits ?? DEFAULT_LIMITS;
   const items: UpcomingItem[] = [];
 
   for (const row of activeMaintenanceDueRecords(input.maintenance)) {
     const dated = !!row.dueDate && dateInHorizon(row.dueDate, today);
-    const byKm = row.dueKm != null && kmInHorizon(row.dueKm, input.odometer);
+    const byKm = row.dueKm != null && kmInHorizon(row.dueKm, input.odometer, soonKm);
     if (!dated && !byKm) {
       continue;
     }
     let status: DueStatus = 'future';
     if (row.dueDate) {
-      status = statusForDate(row.dueDate, today);
+      status = statusForDate(row.dueDate, today, soonDays);
     }
     if (row.dueKm != null) {
-      const km = statusForKm(row.dueKm, input.odometer);
+      const km = statusForKm(row.dueKm, input.odometer, soonKm);
       status = row.dueDate ? worseStatus(status, km) : km;
     }
     items.push({
@@ -94,7 +97,7 @@ export function buildUpcoming(input: {
     items.push({
       id: `doc-${doc.id}`,
       route: '/vault',
-      status: statusForDate(doc.expiryDate, today),
+      status: statusForDate(doc.expiryDate, today, soonDays),
       dueDate: doc.expiryDate,
       kmOnly: false,
       docKind: doc.kind,
@@ -113,7 +116,7 @@ export function buildUpcoming(input: {
     items.push({
       id: `car-${paper.kind}`,
       route: '/vault',
-      status: statusForDate(paper.expiry, today),
+      status: statusForDate(paper.expiry, today, soonDays),
       dueDate: paper.expiry,
       kmOnly: false,
       docKind: paper.kind,

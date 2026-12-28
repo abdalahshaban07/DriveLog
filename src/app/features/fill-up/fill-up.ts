@@ -26,7 +26,13 @@ import { distinctPlaceLabels } from '../../domain/place-labels';
 import { isRealFillUp } from '../../domain/setup-checklist';
 import { I18n } from '../../i18n/i18n';
 import type { MsgKey } from '../../i18n/en';
-import { countryFuelPrices, getCoords, nearbyPoi, type NearbyPoi } from '../../data/remote';
+import {
+  countryFuelPrices,
+  getCoords,
+  locationPermission,
+  nearbyPoi,
+  type NearbyPoi,
+} from '../../data/remote';
 import { type ReceiptPick } from '../../domain/receipt-ocr';
 import { ConfirmBar } from '../../ui/confirm-bar';
 import { groupKeys } from '../../ui/group-keys';
@@ -392,12 +398,7 @@ export class FillUpPage {
       return;
     }
     try {
-      const perms = navigator.permissions;
-      if (!perms?.query) {
-        return;
-      }
-      const status = await perms.query({ name: 'geolocation' as PermissionName });
-      if (status.state !== 'granted') {
+      if ((await locationPermission()) !== 'granted') {
         return;
       }
       const coords = await getCoords();

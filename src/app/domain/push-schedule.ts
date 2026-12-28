@@ -78,18 +78,23 @@ const KIND_EN: Record<string, string> = {
   other: 'Document',
 };
 
-function daysAr(n: number): string {
+/** `num` writes the number the way the caller's screen does. */
+export function daysText(n: number, lang: string, num: (n: number) => string = String): string {
+  return lang === 'en' ? daysEn(n, num) : daysAr(n, num);
+}
+
+function daysAr(n: number, num: (n: number) => string): string {
   if (n === 1) {
     return 'يوم واحد';
   }
   if (n === 2) {
     return 'يومين';
   }
-  return n <= 10 ? `${n} أيام` : `${n} يوم`;
+  return n <= 10 ? `${num(n)} أيام` : `${num(n)} يوم`;
 }
 
-function daysEn(n: number): string {
-  return n === 1 ? '1 day' : `${n} days`;
+function daysEn(n: number, num: (n: number) => string): string {
+  return n === 1 ? '1 day' : `${num(n)} days`;
 }
 
 function daysBetween(from: string, to: string): number {
@@ -108,6 +113,7 @@ export function formatPush(
   r: PushReminder,
   today: string,
   lang: string,
+  num: (n: number) => string = String,
 ): { title: string; body: string } {
   const m = /^(.*)\.(?:soon|overdue)\.(\d{4}-\d{2}-\d{2})$/.exec(r.id);
   const due = r.due ?? m?.[2];
@@ -138,15 +144,15 @@ export function formatPush(
       n === 0
         ? `ميعادها النهاردة (${dateText})`
         : n > 0
-          ? `فاضل ${daysAr(abs)}، ميعادها ${dateText}`
-          : `فات ${daysAr(abs)}، كان ميعادها ${dateText}`;
+          ? `فاضل ${daysAr(abs, num)}، ميعادها ${dateText}`
+          : `فات ${daysAr(abs, num)}، كان ميعادها ${dateText}`;
   } else {
     line =
       n === 0
         ? `Due today (${dateText})`
         : n > 0
-          ? `${daysEn(abs)} left, due ${dateText}`
-          : `${daysEn(abs)} overdue, was due ${dateText}`;
+          ? `${daysEn(abs, num)} left, due ${dateText}`
+          : `${daysEn(abs, num)} overdue, was due ${dateText}`;
   }
   const status = overdue || n < 0 ? (ar ? 'عدّت ميعادها' : 'overdue') : ar ? 'قرّبت' : 'due soon';
   const title = `DriveLog · ${kind} ${status}`;

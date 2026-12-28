@@ -1,8 +1,19 @@
 import { Injectable, InjectionToken, computed, inject } from '@angular/core';
 import { Db } from '../data/db';
 import { encryptBackup } from '../domain/backup-crypto';
-import { backupFileName, isBackupOverdue, isWeeklyDue, pruneBackupNames } from '../domain/backup-schedule';
+import { downloadFile } from '../domain/export-history';
+import { isNative } from '../core/platform';
+import {
+  BACKUP_KEEP,
+  BACKUP_KEEP_DAILY,
+  backupFileName,
+  isBackupOverdue,
+  isDailyDue,
+  isWeeklyDue,
+  pruneBackupNames,
+} from '../domain/backup-schedule';
 import { I18n } from '../i18n/i18n';
+import { NativeBackupDir } from './native-backup-dir';
 import { Notify } from './notify';
 
 /** File System Access surface we use; lib.dom omits the permission methods. */
@@ -38,6 +49,12 @@ export const DIRECTORY_PICKER = new InjectionToken<DirectoryPicker | null>(
   },
 );
 
+/** The phone app's own folder. It needs no picker, so copies are daily and automatic. */
+export const NATIVE_BACKUP_DIR = new InjectionToken<BackupDirectoryHandle | null>(
+  'NATIVE_BACKUP_DIR',
+  { providedIn: 'root', factory: () => (isNative() ? new NativeBackupDir() : null) },
+);
+
 /** Weekly folder backup; falls back to a reminder when write access needs a gesture. */
 @Injectable({ providedIn: 'root' })
 export class AutoBackup {
@@ -45,11 +62,15 @@ export class AutoBackup {
   private readonly i18n = inject(I18n);
   private readonly notify = inject(Notify);
   private readonly picker = inject(DIRECTORY_PICKER);
+  private readonly nativeDir = inject(NATIVE_BACKUP_DIR);
   private inFlight: Promise<boolean> | null = null;
 
-  readonly supported = computed(() => this.picker !== null);
+  /** The folder is fixed and written daily: nothing to choose and nothing to unlink. */
+  readonly automatic = this.nativeDir !== null;
+  readonly supported = computed(() => this.automatic || this.picker !== null);
   readonly state = this.db.backupState;
-  readonly connected = computed(() => this.state()?.directoryHandle != null);
+  readonly connected = computed(() => this.automatic || this.state()?.directoryHandle != null);
+  readonly folderName = computed(() => this.nativeDir?.name ?? this.state()?.directoryName);
   readonly passphraseSet = computed(() => Boolean(this.state()?.passphrase));
   /** Folder linked and the weekly copy is due; drives in-app overdue warnings. */
   readonly overdue = computed(() => {
@@ -58,7 +79,7 @@ export class AutoBackup {
     // A linked folder that never produced a copy is a failure worth surfacing at
     // once; without a folder (manual exports only) a fresh install gets a grace
     // period first.
-    return state?.directoryHandle != null
+    return state?.directoryHandle != null && !this.automatic
       ? isWeeklyDue(state.lastBackupAt, now)
       : isBackupOverdue(state?.lastBackupAt, state?.firstRunAt, now);
   });
@@ -91,7 +112,11 @@ export class AutoBackup {
 
   /** Boot path: write when due and already granted, else nudge at most weekly. */
   async check(): Promise<void> {
-    const dir = this.dirOf(this.state()?.directoryHandle);
+    if (this.nativeDir) {
+      await this.checkDaily(this.nativeDir);
+      return;
+    }
+    const dir = this.dir();
     if (!dir) {
       await this.remindIfDue();
       return;
@@ -111,6 +136,24 @@ export class AutoBackup {
     }
     // Write access needs a gesture.
     await this.remindIfDue();
+  }
+
+  /** First open of each day. An empty app has nothing to copy over a good backup. */
+  private async checkDaily(dir: BackupDirectoryHandle): Promise<void> {
+    if (!this.db.car() || !isDailyDue(this.state()?.lastBackupAt, new Date())) {
+      return;
+    }
+    try {
+      // Android 10 and older ask once; later versions never do.
+      if ((await dir.queryPermission()) === 'prompt') {
+        await dir.requestPermission();
+      }
+    } catch {
+      return;
+    }
+    if (!(await this.backUpNow())) {
+      await this.remindIfDue();
+    }
   }
 
   /** Weekly nudge, counted only when it actually reached the user. */
@@ -143,12 +186,41 @@ export class AutoBackup {
 
   /** Count a downloaded export as a backup so the nudge stays honest. */
   async noteManualExport(): Promise<void> {
-    await this.db.updateBackupState({ lastBackupAt: new Date().toISOString() });
+    const at = new Date().toISOString();
+    // On the phone the daily copy runs on its own clock; this one left the phone.
+    await this.db.updateBackupState(this.automatic ? { lastSharedAt: at } : { lastBackupAt: at });
   }
 
-  private async writeCopy(): Promise<boolean> {
-    const state = this.state();
-    const dir = this.dirOf(state?.directoryHandle);
+  /** The weekly reminder's one tap: a fresh copy straight into the share sheet. */
+  async sendCopy(): Promise<boolean> {
+    const { payload, encrypted } = await this.copy();
+    const file = new File([payload], backupFileName(new Date(), encrypted), {
+      type: 'application/json',
+    });
+    if (!(await downloadFile(file))) {
+      return false;
+    }
+    await this.noteManualExport();
+    return true;
+  }
+
+  /** What is on the phone now, next to the daily copies, before an import changes it. */
+  async backUpBeforeImport(): Promise<boolean> {
+    const now = new Date();
+    const time = `${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}`;
+    return this.writeCopy(`${time}-before-import`);
+  }
+
+  private async copy(): Promise<{ payload: string; encrypted: boolean }> {
+    const plain = JSON.stringify(this.db.exportBackup(), null, 2);
+    const passphrase = this.state()?.passphrase;
+    return passphrase
+      ? { payload: JSON.stringify(await encryptBackup(plain, passphrase), null, 2), encrypted: true }
+      : { payload: plain, encrypted: false };
+  }
+
+  private async writeCopy(label = ''): Promise<boolean> {
+    const dir = this.dir();
     if (!dir) {
       return false;
     }
@@ -157,12 +229,8 @@ export class AutoBackup {
         return false;
       }
       const now = new Date();
-      const plain = JSON.stringify(this.db.exportBackup(), null, 2);
-      const passphrase = state?.passphrase;
-      const payload = passphrase
-        ? JSON.stringify(await encryptBackup(plain, passphrase), null, 2)
-        : plain;
-      const name = backupFileName(now, Boolean(passphrase));
+      const { payload, encrypted } = await this.copy();
+      const name = backupFileName(now, encrypted, label);
       const file = await dir.getFileHandle(name, { create: true });
       const writable = await file.createWritable();
       await writable.write(payload);
@@ -170,7 +238,7 @@ export class AutoBackup {
       if (!(await this.copyLanded(file, payload))) {
         // A short or empty file is worse than none: never leave it looking valid.
         try {
-          await dir.removeEntry(name);
+          await dir.removeEntry(file.name);
         } catch {
           // Locked or already gone; the next attempt overwrites the same day.
         }
@@ -200,7 +268,7 @@ export class AutoBackup {
 
   /** Settings button: re-ask permission inside the click gesture, then write. */
   async grantAndBackUp(): Promise<boolean> {
-    const dir = this.dirOf(this.state()?.directoryHandle);
+    const dir = this.dir();
     if (!dir) {
       return false;
     }
@@ -229,10 +297,9 @@ export class AutoBackup {
     });
   }
 
-  private dirOf(
-    handle: FileSystemDirectoryHandle | undefined,
-  ): BackupDirectoryHandle | null {
-    return (handle as unknown as BackupDirectoryHandle | undefined) ?? null;
+  private dir(): BackupDirectoryHandle | null {
+    const picked = this.state()?.directoryHandle as unknown as BackupDirectoryHandle | undefined;
+    return this.nativeDir ?? picked ?? null;
   }
 
   private async prune(dir: BackupDirectoryHandle): Promise<void> {
@@ -240,7 +307,8 @@ export class AutoBackup {
     for await (const entry of dir.values()) {
       names.push(entry.name);
     }
-    for (const name of pruneBackupNames(names)) {
+    const keep = this.automatic ? BACKUP_KEEP_DAILY : BACKUP_KEEP;
+    for (const name of pruneBackupNames(names, keep)) {
       try {
         await dir.removeEntry(name);
       } catch {

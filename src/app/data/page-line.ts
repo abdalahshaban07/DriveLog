@@ -1,4 +1,5 @@
 import { buildDueItems, todayDateOnly } from '../domain/dues';
+import { reminderLimits } from '../domain/reminder-limits';
 import { buildUpcoming, type UpcomingItem } from '../domain/upcoming';
 import { dueItemLabel, partDefinitionLabel } from '../domain/part-name';
 import { buildHealthItems } from '../domain/vehicle-health';
@@ -33,8 +34,10 @@ export function pageLineBag(
   const today = todayDateOnly();
   const license = vaultExpiryForKind(docs, 'license') ?? car?.licenseExpiry;
   const registration = vaultExpiryForKind(docs, 'registration') ?? car?.registrationExpiry;
+  const limits = reminderLimits(settings);
   return {
     today,
+    limits,
     currency: settings.currency,
     fills: db.fillUps(),
     maintenance,
@@ -60,6 +63,7 @@ export function pageLineBag(
           licenseExpiry: license,
           registrationExpiry: registration,
           today,
+          limits,
         }).map((item) => ({
           status: item.status,
           paper: !item.maintenanceId,

@@ -1,3 +1,4 @@
+import { normalizeLimits } from '../domain/reminder-limits';
 import {
   DEFAULT_CURRENCY,
   DEFAULT_SOON_THRESHOLD,
@@ -359,6 +360,7 @@ export function normalizeSettings(raw: unknown): Settings {
     notifyBudget: o.notifyBudget === false ? false : true,
     notifyForecast: o.notifyForecast === false ? false : true,
     notifyFuelPrices: o.notifyFuelPrices === false ? false : true,
+    reminderLimits: normalizeLimits(o.reminderLimits),
     priceAlertDismissedKey: o.priceAlertDismissedKey
       ? String(o.priceAlertDismissedKey)
       : undefined,

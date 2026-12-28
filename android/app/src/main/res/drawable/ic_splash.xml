@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The empty tank of the splash in src/index.html, same size, so the page only has to fill it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="288dp"
+    android:height="288dp"
+    android:viewportWidth="128"
+    android:viewportHeight="128">
+    <group
+        android:translateX="32"
+        android:translateY="32">
+        <path
+            android:pathData="M21,11h14a5,5 0 0 1 5,5v28a5,5 0 0 1 -5,5h-14a5,5 0 0 1 -5,-5v-28a5,5 0 0 1 5,-5zM40,30h4a4,4 0 0 1 4,4v9a3.5,3.5 0 0 0 7,0V24l-7,-7"
+            android:strokeColor="#FFE8A317"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="3" />
+        <path
+            android:pathData="M12,54h32"
+            android:strokeColor="#FFE8A317"
+            android:strokeLineCap="round"
+            android:strokeWidth="4" />
+    </group>
+</vector>

@@ -97,6 +97,12 @@
         [isUpdate]="false"
         (later)="dismissNotes()"
       />
+    } @else if (showNav() && appUpdate.offer()) {
+      <app-update-modal
+        [releaseId]="'v' + appUpdate.offer()!.version"
+        (updateNow)="appUpdate.download()"
+        (later)="appUpdate.later()"
+      />
     }
   </div>
 } @else {

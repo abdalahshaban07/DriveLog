@@ -54,6 +54,31 @@
               "outputHashing": "all",
               "serviceWorker": "ngsw-config.json"
             },
+            "native": {
+              "outputPath": "dist/native",
+              "serviceWorker": false,
+              "assets": [
+                {
+                  "glob": "**/*",
+                  "input": "public",
+                  "ignore": ["drivelog-sw.js", "manifest.webmanifest", "screenshots/**"]
+                },
+                {
+                  "glob": "**/*",
+                  "input": "src/assets",
+                  "output": "assets"
+                },
+                {
+                  "glob": "**/*",
+                  "input": "native/public"
+                },
+                {
+                  "glob": "ort-wasm-simd-threaded.{mjs,wasm}",
+                  "input": "node_modules/onnxruntime-web/dist",
+                  "output": "ocr"
+                }
+              ]
+            },
             "development": {
               "optimization": false,
               "extractLicenses": false,

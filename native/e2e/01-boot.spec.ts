@@ -1,0 +1,43 @@
+import { expect, PKG, test, wait } from './app';
+
+test.describe.configure({ mode: 'serial' });
+
+test('a fresh install opens on the app, not on an error page', async ({ app }) => {
+  app.uninstall();
+  app.install(process.env['APK'] ?? '');
+  app.start();
+  // Shortly after its own start Android sets the system colours and opens every screen again.
+  await wait(10_000);
+  const page = await app.attach();
+  await expect(page.locator('app-root')).not.toBeEmpty({ timeout: 60_000 });
+  expect(new URL(page.url()).pathname).not.toContain('webview-update');
+  await expect(page.locator('#splash')).toHaveCount(0, { timeout: 20_000 });
+  app.shot('01-first-open');
+  // No service worker inside the app: it would serve old files after an update.
+  expect(
+    await page.evaluate(
+      async () => (await navigator.serviceWorker?.getRegistrations())?.length ?? 0,
+    ),
+  ).toBe(0);
+});
+
+test('the sample car opens the home screen', async ({ app }) => {
+  const page = await app.open();
+  await page.goto('https://localhost/setup');
+  await app.settled();
+  await app.pageChanges();
+  await page.getByRole('button', { name: /sample car|تجريبية/i }).click();
+  const started = Date.now();
+  await expect(page.locator('nav.nav')).toBeVisible();
+  await expect.poll(() => new URL(page.url()).pathname).toBe('/');
+  console.log(`home is in the page after ${Date.now() - started} ms`);
+  // The dark + button of the bottom bar, on the real screen and not only in the page.
+  await expect
+    .poll(() => parseInt(app.pixels([[545, -178]])[0]!.slice(1, 3), 16), { timeout: 30_000 })
+    .toBeLessThan(0x50);
+  console.log(`and on the screen after ${Date.now() - started} ms`);
+  console.log(`page change: ${JSON.stringify(await app.pageChanges())}`);
+  await wait(3000);
+  expect(app.inFront(), 'no question from Android on the first screen').toContain(PKG);
+  app.shot('02-home');
+});

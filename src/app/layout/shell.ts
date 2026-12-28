@@ -5,17 +5,20 @@ import {
   afterNextRender,
   effect,
   inject,
+  Injector,
   signal,
 } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { toSignal, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter, fromEvent, map, merge, skip } from 'rxjs';
+import { isNative } from '../core/platform';
 import { Db } from '../data/db';
 import { I18n } from '../i18n/i18n';
 import { HolidayReminder } from '../pwa/holiday-reminder';
 import { DueReminder } from '../pwa/due-reminder';
 import { PushSync } from '../pwa/push-sync';
 import { HealthReminder } from '../pwa/health-reminder';
+import { AppUpdate } from '../pwa/app-update';
 import { AutoBackup } from '../pwa/auto-backup';
 import { InstallPwa } from '../pwa/install-pwa';
 import { WhatsNew } from '../pwa/whats-new';
@@ -35,6 +38,8 @@ export class Shell {
   readonly i18n = inject(I18n);
   readonly db = inject(Db);
   readonly whatsNew = inject(WhatsNew);
+  /** Phone app from outside Google Play: a newer one can be downloaded. */
+  readonly appUpdate = inject(AppUpdate);
   private readonly router = inject(Router);
   readonly install = inject(InstallPwa);
   private readonly holidayReminder = inject(HolidayReminder);
@@ -42,6 +47,7 @@ export class Shell {
   private readonly dueReminder = inject(DueReminder);
   private readonly pushSync = inject(PushSync);
   private readonly autoBackup = inject(AutoBackup);
+  private readonly injector = inject(Injector);
 
   /** ponytail: browser online flag only — no probe ping */
   readonly online = signal(typeof navigator === 'undefined' ? true : navigator.onLine);
@@ -110,11 +116,18 @@ export class Shell {
       runReminders();
       void this.autoBackup.check();
       void this.pushSync.sync();
+      if (isNative()) {
+        void this.appUpdate.check();
+        void import('../pwa/native-shell').then(({ NativeShell }) =>
+          this.injector.get(NativeShell).start(),
+        );
+      }
       // A kept-open PWA can cross midnight or the weekly boundary without a cold start.
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') {
           void this.autoBackup.check();
           void this.pushSync.sync();
+          void this.appUpdate.check();
           if (Date.now() - lastReminderRun > 60 * 60 * 1000) {
             lastReminderRun = Date.now();
             runReminders();

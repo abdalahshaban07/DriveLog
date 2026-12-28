@@ -129,6 +129,12 @@ export class WhatsNew {
     this._manualOpen.set(false);
   }
 
+  /** For someone who starts with this version: there is nothing to catch up on. */
+  async markSeen(): Promise<void> {
+    await this.load();
+    await this.dismiss();
+  }
+
   async dismiss(): Promise<void> {
     const id = this._notes()?.id;
     if (!id) {

@@ -9,8 +9,15 @@ import {
   viewChild,
 } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { isNative } from '../../core/platform';
 import { Db } from '../../data/db';
-import { coarseCoords, currentWeather, getCoords, type WeatherNow } from '../../data/remote';
+import {
+  coarseCoords,
+  currentWeather,
+  getCoords,
+  locationPermission,
+  type WeatherNow,
+} from '../../data/remote';
 import { todayDateOnly } from '../../domain/dues';
 import { nextExpiringDoc, vaultExpiryForKind } from '../../domain/vehicle-docs';
 import { daysUntil, inActivePeriod, periodTotals } from '../../domain/expense-period';
@@ -19,6 +26,7 @@ import { tankEconomyVsAvg, TANK_ECONOMY_FLAT_PCT } from '../../domain/economy';
 import { type DateWindow } from '../../domain/insights';
 import type { Car, ExpenseCategory, ExpensePeriod } from '../../domain/models';
 import { buildUpcoming, upcomingKmLabel, upcomingMeta, upcomingStatusLabel, upcomingTitle, type UpcomingItem } from '../../domain/upcoming';
+import { reminderLimits } from '../../domain/reminder-limits';
 import { SAMPLE_CAR_ID } from '../../domain/sample-data';
 import {
   buildSetupChecklist,
@@ -365,6 +373,7 @@ export class HomePage {
       odometer: car.currentOdometer,
       licenseExpiry: car.licenseExpiry,
       registrationExpiry: car.registrationExpiry,
+      limits: reminderLimits(this.db.settings()),
     });
   });
   /** Home shows the next three; the full list lives on /upcoming. */
@@ -439,7 +448,11 @@ export class HomePage {
     this.weatherBusy.set(true);
     try {
       // GPS often stays blank (denied, or the prompt never finishes). City weather does not need it.
-      const coords = (await coarseCoords()) ?? (await getCoords());
+      let coords = await coarseCoords();
+      // Weather alone is no reason for Android's location question on the first screen.
+      if (!coords && (!isNative() || (await locationPermission()) === 'granted')) {
+        coords = await getCoords();
+      }
       if (!coords) {
         return;
       }
