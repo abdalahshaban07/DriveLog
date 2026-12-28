@@ -13,6 +13,7 @@ const car = signal<object | null>(null);
 const error = signal<string | null>(null);
 const installSampleData = vi.fn(async () => undefined);
 const setLanguage = vi.fn(async () => undefined);
+const pageInk = signal<string | null>(null);
 
 async function render(): Promise<HTMLElement> {
   const fixture = TestBed.createComponent(WelcomePage);
@@ -37,6 +38,7 @@ describe('WelcomePage', () => {
           useValue: {
             t: (key: string) => key,
             language: () => 'ar',
+            pageInk,
             setLanguage,
             formatNumber: (n: number) => n.toFixed(2),
           },
@@ -66,6 +68,13 @@ describe('WelcomePage', () => {
     expect(open()).toBe('/welcome');
     error.set('persist.initFailed');
     expect(open()).toBe('/setup');
+  });
+
+  it('colours what surrounds it, and gives the colour back when it closes', () => {
+    const fixture = TestBed.createComponent(WelcomePage);
+    expect(pageInk()).toBe('#1c1a17');
+    fixture.destroy();
+    expect(pageInk()).toBeNull();
   });
 
   it('shows the phone app the tour alone until there is a car', async () => {

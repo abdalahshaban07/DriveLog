@@ -22,6 +22,10 @@ test('a fresh install opens on the app, not on an error page', async ({ app }) =
   await expect(page.locator('.step--on h2')).toBeVisible();
   await wait(3000);
   app.shot('01-tour-pump');
+  expect(app.pixels([[4, 4], [4, -4]]), "Android's bars continue the tour").toEqual([
+    '#1c1a17',
+    '#1c1a17',
+  ]);
   await page.locator('a.second').click();
   await expect(page.locator('#restore-file')).toBeAttached();
   app.sh('input keyevent KEYCODE_BACK');

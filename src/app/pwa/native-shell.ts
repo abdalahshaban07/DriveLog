@@ -69,9 +69,13 @@ export class NativeShell {
     effect(
       () => {
         const { color, colorScheme } = this.i18n.chrome();
+        const ink = this.i18n.pageInk();
         this.db.settings().look;
         void splashGone().then(() =>
-          Phone.paintBars({ color: pageColor(document) ?? color, dark: colorScheme === 'dark' }),
+          Phone.paintBars({
+            color: ink ?? pageColor(document) ?? color,
+            dark: ink !== null || colorScheme === 'dark',
+          }),
         );
       },
       { injector: this.injector },

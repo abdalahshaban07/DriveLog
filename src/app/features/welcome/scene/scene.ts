@@ -330,7 +330,7 @@ export async function createScene(
     if (at !== goal) quiet = 0;
     draw();
     // Fewer pixels on phones that cannot keep up, then no movement but the reader's own.
-    slow = step > 0.024 ? slow + 1 : Math.max(0, slow - 0.5);
+    slow = step > 0.024 ? slow + (step > 0.09 ? 4 : 1) : Math.max(0, slow - 0.5);
     if (slow > 24) {
       slow = 0;
       if (ratio > 1) {

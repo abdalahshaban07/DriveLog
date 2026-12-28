@@ -21,6 +21,8 @@ import type { MsgKey } from '../../i18n/en';
 import { WhatsNew } from '../../pwa/whats-new';
 import type { Room, SceneCopy, WelcomeScene } from './scene/scene';
 
+/** The colour of the tour in every look, as in welcome.scss and the splash. */
+const INK = '#1c1a17';
 /** The example month on the receipt. The page labels it as an example. */
 const EXAMPLE_KM = 640;
 const EXAMPLE_LITERS = 97;
@@ -93,6 +95,7 @@ export class WelcomePage {
 
   constructor() {
     const destroyed = inject(DestroyRef);
+    this.i18n.pageInk.set(INK);
     afterNextRender(() => {
       this.flat.set(!canDraw3d());
       this.follow(destroyed);
@@ -107,6 +110,7 @@ export class WelcomePage {
     });
     destroyed.onDestroy(() => {
       this.gone = true;
+      this.i18n.pageInk.set(null);
       this.view?.dispose(true);
     });
   }

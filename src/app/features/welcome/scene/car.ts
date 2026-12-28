@@ -117,7 +117,7 @@ function bodyField() {
     for (const axle of [WHEEL.front, WHEEL.rear]) {
       const round = Math.hypot(y - WHEEL.radius, z - axle);
       if (round > 0.75) continue;
-      const flare = overlap(overlap(round - ARCH - 0.05, side - 0.905, 0.05), 0.4 - side, 0.02);
+      const flare = overlap(overlap(round - ARCH - 0.08, side - 0.91, 0.085), 0.4 - side, 0.02);
       d = join(d, overlap(flare, 0.3 - y, 0.05), 0.1);
       d = overlap(d, -overlap(round - ARCH, 0.5 - side, 0.04), 0.05);
     }
@@ -127,28 +127,30 @@ function bodyField() {
   };
 }
 
-const vec2 = (points: Points) =>
-  points.map(([x, y]) => `vec2(${x.toFixed(3)},${y.toFixed(3)})`).join(',');
+const vec2 = ([x, y]: readonly [number, number]) => `vec2(${x.toFixed(3)},${y.toFixed(3)})`;
 
-const PANE = soften(GLASS, 1);
+/** The side windows, one line of code for each edge: old phone drivers get lists and loops wrong. */
+const PANE = soften(GLASS, 1)
+  .map((a, i, all) => {
+    const b = all.at(i - 1)!;
+    const slope = (b[0] - a[0]) / (b[1] - a[1] || 1e-6);
+    return `d = min(d, seg(p, ${vec2(a)}, ${vec2(b)}));
+  side *= 1. - 2. * abs(step(p.y, ${a[1].toFixed(3)}) - step(p.y, ${b[1].toFixed(3)})) * step(p.x, ${a[0].toFixed(3)} + (p.y - ${a[1].toFixed(3)}) * (${slope.toFixed(4)}));`;
+  })
+  .join('\n  ');
 
 const SHAPES = /* glsl */ `
 varying vec3 vPart;
 varying vec3 vFace;
 uniform float uLamps;
-const vec2 PANE[${PANE.length}] = vec2[](${vec2(PANE)});
 float seg(vec2 p, vec2 a, vec2 b) {
   vec2 e = b - a, w = p - a;
-  return length(w - e * clamp(dot(w, e) / dot(e, e), 0., 1.));
+  return length(w - e * clamp(dot(w, e) / max(dot(e, e), 1e-8), 0., 1.));
 }
 float glassSide(vec2 p) {
-  float d = 1e3; bool inside = false;
-  for (int i = 0, j = ${PANE.length - 1}; i < ${PANE.length}; j = i++) {
-    vec2 a = PANE[i], b = PANE[j];
-    d = min(d, seg(p, a, b));
-    if ((a.y > p.y) != (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x) inside = !inside;
-  }
-  return (inside ? -d : d) - .012;
+  float d = 1e3, side = 1.;
+  ${PANE}
+  return d * side - .012;
 }
 float box(vec2 p, vec2 b, float r) {
   vec2 q = abs(p) - b + r;
