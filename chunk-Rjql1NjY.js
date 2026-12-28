@@ -1,0 +1,1 @@
+import{n as Q}from"./chunk-OFKWW9QY.js";import{Dt as Gt,Ot as Ht,jt as Mt}from"./main-WA54OWVQ.js";function s(p){switch(p.kind){case`fillUps`:return Ht(p.rows,p.copy,p.opts);case`maintenance`:return Gt(p.rows,p.copy,p.opts);case`passport`:return Q(p.data,p.copy,p.opts)}}function c(p){return Mt(s(p))}export{c as pdfJobBytes};
