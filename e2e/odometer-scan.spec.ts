@@ -65,7 +65,10 @@ test.describe('Odometer photo scan', () => {
     const held: Route[] = [];
     await page.route('**/*', (route) => {
       const url = route.request().url();
-      if (url.includes('127.0.0.1') || url.includes('localhost')) {
+      const local = url.includes('127.0.0.1') || url.includes('localhost');
+      // The reader itself is held too: on the development server it cannot start, and the
+      // scan would be over before anyone could cancel it.
+      if (local && !url.includes('paddleocr')) {
         void route.continue();
       } else {
         held.push(route);
