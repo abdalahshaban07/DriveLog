@@ -188,14 +188,6 @@ export function replyCacheKey(
   return `${lang}:${(hash >>> 0).toString(36)}:${joined.length}`;
 }
 
-export function readCachedReply(
-  storage: Storage | null,
-  key: string,
-  now = Date.now(),
-): string | null {
-  return readCachedEntry(storage, key, now)?.text ?? null;
-}
-
 export function readCachedEntry(
   storage: Storage | null,
   key: string,

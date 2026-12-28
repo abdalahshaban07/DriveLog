@@ -74,7 +74,7 @@
     </div>
 
     @if (menuOpen() && (menuGroups().length || showFreeAsk())) {
-      <div class="ask-menu" id="assistant-menu">
+      <div id="assistant-menu">
         @if (browsing() && faqGroups().length > 1) {
           <div class="ask-pills">
             @for (group of faqGroups(); track group.id) {
@@ -139,7 +139,7 @@
           <p class="reply__note">{{ card.note }}</p>
         }
       } @else {
-        <p class="reply__text">{{ answer.content }}</p>
+        <p>{{ answer.content }}</p>
       }
       @if (answer.suggestions?.length) {
         <div class="reply__suggest">

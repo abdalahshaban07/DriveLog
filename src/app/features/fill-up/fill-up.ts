@@ -14,7 +14,6 @@ import { countryFromCurrency } from '../../domain/country';
 import { todayDateOnly } from '../../domain/dues';
 import { computeEconomySegments, recentEconomy } from '../../domain/economy';
 import {
-  TANK_FALLBACK,
   baseOdometerForDistance,
   computeOdometerFromDistance,
   previousFillForCar,
@@ -185,8 +184,6 @@ export class FillUpPage {
       : this.i18n.t('fillUp.distanceKm'),
   );
 
-  readonly tankCapacity = computed(() => this.db.car()?.tankCapacityLiters ?? TANK_FALLBACK);
-
   readonly showTankHint = computed(() => this.db.car()?.tankCapacityLiters == null);
 
   readonly gradeOptions = computed(() => buildGradeOptions(this.fuelPrices(), GRADE_KEYS));
@@ -232,15 +229,6 @@ export class FillUpPage {
       totalCost: 0,
     };
     return recentEconomy([...(at < 0 ? segments : segments.slice(0, at)), typed])!.l100;
-  });
-
-  readonly computedCost = computed(() => {
-    const liters = this.litersNum();
-    const unit = this.unitPrice();
-    if (!Number.isFinite(liters) || unit == null) {
-      return 0;
-    }
-    return computeFillUpCost(liters, unit);
   });
 
   readonly usingLastPaid = computed(() => {

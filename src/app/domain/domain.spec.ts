@@ -54,7 +54,7 @@ describe('economy', () => {
   });
 
   it('rollingCostPerKm aggregates per-fill segments in the window', async () => {
-    const { rollingCostPerKm, fuelMonthCompare, buildFuelCostGlance } = await import('./economy');
+    const { rollingCostPerKm, fuelMonthCompare } = await import('./economy');
     const now = new Date(2026, 2, 20); // Mar 20 2026
     const fills = [
       fill({
@@ -90,10 +90,6 @@ describe('economy', () => {
     expect(cmp?.current).toBe(300);
     expect(cmp?.previous).toBe(0);
     expect(cmp?.deltaPct).toBeNull();
-
-    const glance = buildFuelCostGlance(fills, now);
-    expect(glance.costPerKm).toBeCloseTo(0.75, 5);
-    expect(glance.currentMonth).toBe(300);
   });
 
   it('fuelMonthCompare returns null when both months empty', async () => {
@@ -485,18 +481,18 @@ describe('currencies', () => {
 describe('pdf lines', () => {
   it('keeps dates, signs, and latin codes in one left-to-right run', async () => {
     const { lineSpans } = await import('./pdf-theme');
-    expect(lineSpans('الفترة: 2026-01-01 - 2026-10-05', true).map((s) => s.text)).toEqual([
+    expect(lineSpans('الفترة: 2026-01-01 - 2026-10-05').map((s) => s.text)).toEqual([
       'الفترة: ',
       '01/01/2026 - 05/10/2026',
     ]);
-    expect(lineSpans('زيت 5W-30', true).map((s) => s.text)).toEqual(['زيت ', '5W-30']);
-    expect(lineSpans('حساس O2', true).map((s) => s.text)).toEqual(['حساس ', 'O2']);
-    expect(lineSpans('0.00 ج.م  -100%', true).map((s) => s.text)).toEqual([
+    expect(lineSpans('زيت 5W-30').map((s) => s.text)).toEqual(['زيت ', '5W-30']);
+    expect(lineSpans('حساس O2').map((s) => s.text)).toEqual(['حساس ', 'O2']);
+    expect(lineSpans('0.00 ج.م  -100%').map((s) => s.text)).toEqual([
       '0.00',
       ' ج.م  ',
       '-100%',
     ]);
-    expect(lineSpans('اتعمل ٥\u200f/١٠\u200f/٢٠٢٦', true).map((s) => s.text)).toEqual([
+    expect(lineSpans('اتعمل ٥\u200f/١٠\u200f/٢٠٢٦').map((s) => s.text)).toEqual([
       'اتعمل ',
       '05/10/2026',
     ]);
@@ -903,7 +899,7 @@ describe('holidays', () => {
 
 describe('insights series', () => {
   it('builds economy trend from odometer gaps without a full tank', async () => {
-    const { costPerKmTrend, economyTrend } = await import('./insights');
+    const { economyTrend } = await import('./insights');
     const fills = [
       fill({ id: 'a', odometer: 1000, liters: 40, cost: 80, date: '2026-01-02' }),
       fill({ id: 'b', odometer: 1200, liters: 30, cost: 60, date: '2026-02-02' }),
@@ -913,10 +909,6 @@ describe('insights series', () => {
       { value: 15, date: '2026-02-02' },
       // (30 + 36) L over 500 km: the average so far, not the last fill alone.
       { value: 13.2, date: '2026-03-02' },
-    ]);
-    expect(costPerKmTrend(fills, {})).toEqual([
-      { value: 0.3, date: '2026-02-02' },
-      { value: 0.3, date: '2026-03-02' },
     ]);
   });
 
@@ -932,8 +924,8 @@ describe('insights series', () => {
     expect(trend).toEqual([{ value: 22.5, date: '2026-01-01' }]);
   });
 
-  it('builds economy and cost trends from distance without a full tank', async () => {
-    const { costPerKmTrend, economyTrend } = await import('./insights');
+  it('builds economy trend from distance without a full tank', async () => {
+    const { economyTrend } = await import('./insights');
     const fills = [
       fill({
         id: 'a',
@@ -955,10 +947,6 @@ describe('insights series', () => {
     expect(economyTrend(fills, {})).toEqual([
       { value: 20, date: '2026-01-04' },
       { value: 15.6, date: '2026-02-04' },
-    ]);
-    expect(costPerKmTrend(fills, {})).toEqual([
-      { value: 0.5, date: '2026-01-04' },
-      { value: 0.36, date: '2026-02-04' },
     ]);
   });
 
@@ -1070,7 +1058,7 @@ describe('maintenance fields', () => {
 });
 
 describe('phase2', () => {
-  it('country, weather, openvan, overpass, intervals', async () => {
+  it('country, weather, openvan, nearby stations', async () => {
     const { runPhase2SelfCheck } = await import('./phase2.check');
     runPhase2SelfCheck();
   });

@@ -1,9 +1,6 @@
 import { countryFromCurrency } from './country';
-import { suggestMaintenanceDues } from './interval';
 import { weatherKind } from './weather';
-import type { Maintenance } from './models';
 import { parseCountryFuelPrices, parseWeather, stationsNear } from '../data/remote';
-import { isOpenNow } from './opening-hours';
 
 function assert(cond: unknown, msg: string): void {
   if (!cond) {
@@ -83,38 +80,4 @@ export function runPhase2SelfCheck(): void {
   assert(pois.length === 2 && pois[0]!.kind === 'charge', 'stations near, nearest first');
   assert(pois[0]!.name === 'Infinity EV' && pois[0]!.detail === '60 kW', 'charger network + kW');
   assert(pois[1]!.brand === 'Shell', 'fuel brand');
-
-  assert(isOpenNow('24/7') === true, 'opening 24/7');
-  assert(isOpenNow('Mo-Fr 08:00-12:00,13:00-18:00') === null, 'opening complex');
-
-  const maint: Maintenance[] = [
-    {
-      id: '1',
-      type: 'oil',
-      odometer: 10000,
-      cost: 500,
-      date: '2025-01-01',
-      createdAt: '2025-01-01T00:00:00.000Z',
-      updatedAt: '2025-01-01T00:00:00.000Z',
-    },
-    {
-      id: '2',
-      type: 'oil',
-      odometer: 15000,
-      cost: 500,
-      date: '2025-06-01',
-      createdAt: '2025-06-01T00:00:00.000Z',
-      updatedAt: '2025-06-01T00:00:00.000Z',
-    },
-  ];
-  const sug = suggestMaintenanceDues(maint, 19600);
-  assert(sug.length === 1 && sug[0]!.dueKm === 20000, 'interval suggest');
-  assert(sug[0]!.status === 'dueSoon', 'interval dueSoon');
-  assert(suggestMaintenanceDues(maint, 21000)[0]!.status === 'overdue', 'interval overdue');
-
-  const withDue: Maintenance[] = [
-    { ...maint[0]!, dueKm: 16000 },
-    { ...maint[1]!, dueKm: 21000 },
-  ];
-  assert(suggestMaintenanceDues(withDue, 19000).length === 0, 'skip explicit dues');
 }

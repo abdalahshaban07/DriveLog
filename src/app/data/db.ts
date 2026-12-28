@@ -31,17 +31,8 @@ import {
   resolveOdometer,
   roundOdometerKm,
 } from '../domain/odometer';
-import {
-  activePeriod,
-  newOpenPeriod,
-  startNewPeriod as rollExpensePeriod,
-} from '../domain/expense-period';
-import {
-  addCustomMaintenanceType,
-  maintenanceDetailFields,
-  normalizeCustomTypes,
-  type AddCustomTypeResult,
-} from '../domain/maintenance-fields';
+import { activePeriod, newOpenPeriod } from '../domain/expense-period';
+import { maintenanceDetailFields, normalizeCustomTypes } from '../domain/maintenance-fields';
 import {
   migrateHealthV5,
 } from '../domain/health-migration';
@@ -86,7 +77,6 @@ import {
   normalizeExpensePeriod,
   normalizeBreakdown,
   normalizeOtherExpense,
-  normalizeMaintenanceTask,
   normalizeMilestone,
   normalizeSettings,
   normalizePartDefinition,
@@ -183,17 +173,11 @@ export class Db {
   readonly maintenance = computed(() =>
     this.filterForActiveCar(this._maintenanceAll(), this._car()?.id),
   );
-  readonly expensePeriods = computed(() =>
-    this.filterForActiveCar(this._expensePeriodsAll(), this._car()?.id),
-  );
   readonly breakdowns = computed(() =>
     this.filterForActiveCar(this._breakdownsAll(), this._car()?.id),
   );
   readonly otherExpenses = computed(() =>
     this.filterForActiveCar(this._otherExpensesAll(), this._car()?.id),
-  );
-  readonly milestones = computed(() =>
-    this.filterForActiveCar(this._milestonesAll(), this._car()?.id),
   );
   readonly parts = computed(() => {
     const carId = this._car()?.id;
@@ -552,38 +536,6 @@ export class Db {
     );
   }
 
-  /** Effective part = system/custom + override for active car. */
-  resolveEffectivePart(partDefinitionId: string): PartDefinition | null {
-    const base =
-      this._partsAll().find((p) => p.id === partDefinitionId) ??
-      systemPartById(partDefinitionId);
-    if (!base) {
-      return null;
-    }
-    const carId = this._car()?.id;
-    if (!carId) {
-      return base;
-    }
-    const ov = this._partOverridesAll().find(
-      (o) => o.carId === carId && o.partDefinitionId === partDefinitionId,
-    );
-    if (!ov) {
-      return base;
-    }
-    return {
-      ...base,
-      manufacturerIntervalKm: ov.manufacturerIntervalKm ?? base.manufacturerIntervalKm,
-      manufacturerIntervalMonths:
-        ov.manufacturerIntervalMonths ?? base.manufacturerIntervalMonths,
-      userIntervalKm: ov.userIntervalKm ?? base.userIntervalKm,
-      userIntervalMonths: ov.userIntervalMonths ?? base.userIntervalMonths,
-      measurementRules: ov.measurementRules ?? base.measurementRules,
-      expectedCost: ov.expectedCost ?? base.expectedCost,
-      expectedCostCurrency: ov.expectedCostCurrency ?? base.expectedCostCurrency,
-      active: ov.active === false ? false : base.active,
-    };
-  }
-
   recalcOdometer(): void {
     const car = this._car();
     if (!car) {
@@ -795,27 +747,6 @@ export class Db {
     return latestChanges(fresh, board.countryCode, day);
   }
 
-  async addCustomType(name: string): Promise<AddCustomTypeResult> {
-    const result = addCustomMaintenanceType(
-      this._settings().customMaintenanceTypes ?? [],
-      name,
-    );
-    if (result.ok) {
-      await this.updateSettings({ customMaintenanceTypes: result.list });
-      this.flashSaved();
-    }
-    return result;
-  }
-
-  async removeCustomType(name: string): Promise<void> {
-    const key = name.toLowerCase();
-    await this.updateSettings({
-      customMaintenanceTypes: (this._settings().customMaintenanceTypes ?? []).filter(
-        (x) => x.toLowerCase() !== key,
-      ),
-    });
-  }
-
   async saveFillUp(
     input: Omit<FillUp, 'id' | 'createdAt' | 'updatedAt'> & { id?: string },
   ): Promise<void> {
@@ -1003,21 +934,6 @@ export class Db {
     });
   }
 
-  async restorePart(partDefinitionId: string): Promise<void> {
-    const carId = this._car()?.id;
-    if (!carId) return;
-    const custom = this._partsAll().find((p) => p.id === partDefinitionId);
-    if (custom?.source === 'custom') {
-      await this.savePart({ ...custom, active: true });
-      return;
-    }
-    await this.savePartOverride({
-      carId,
-      partDefinitionId,
-      active: true,
-    });
-  }
-
   async saveHealthNotificationState(
     input: Omit<HealthNotificationState, 'id' | 'updatedAt'> & { id?: string },
   ): Promise<void> {
@@ -1194,11 +1110,6 @@ export class Db {
     this.flashSaved();
   }
 
-  async deletePreTripCheck(id: string): Promise<void> {
-    await this.deleteKey('preTripChecks', id);
-    this._preTripChecksAll.set(this._preTripChecksAll().filter((p) => p.id !== id));
-  }
-
   async saveChargeSession(
     input: Omit<ChargeSession, 'id' | 'carId' | 'createdAt' | 'updatedAt'> & {
       id?: string;
@@ -1237,65 +1148,6 @@ export class Db {
     await this.deleteKey('chargeSessions', id);
     this._chargeSessionsAll.set(this._chargeSessionsAll().filter((c) => c.id !== id));
     this.recalcOdometer();
-  }
-
-  async setActiveTireSet(set: 'A' | 'B', swappedAt?: string): Promise<void> {
-    await this.updateCar({
-      activeTireSet: set,
-      tireSetSwappedAt: swappedAt,
-    });
-  }
-
-  async saveMilestone(input: MaintenanceMilestone & { id?: string }): Promise<void> {
-    const car = this._car();
-    if (!car) {
-      throw new Error('persist.noCar');
-    }
-    const existing = input.id
-      ? this._milestonesAll().find((m) => m.id === input.id)
-      : undefined;
-    const row: MaintenanceMilestone = {
-      id: existing?.id ?? input.id ?? crypto.randomUUID(),
-      carId: existing?.carId ?? car.id,
-      targetKm: input.targetKm,
-      scheduledDate: input.scheduledDate,
-      tasks: input.tasks.map(normalizeMaintenanceTask),
-    };
-    await this.put('milestones', row);
-    const list = this._milestonesAll().filter((m) => m.id !== row.id).concat(row);
-    this._milestonesAll.set(list);
-    this.flashSaved();
-  }
-
-  async deleteMilestone(id: string): Promise<void> {
-    await this.deleteKey('milestones', id);
-    this._milestonesAll.set(this._milestonesAll().filter((m) => m.id !== id));
-  }
-
-  async startNewPeriod(
-    carId: string,
-    newStartDate: string,
-    closeDate?: string,
-  ): Promise<void> {
-    const next = rollExpensePeriod(
-      this._expensePeriodsAll(),
-      carId,
-      newStartDate,
-      // Undefined keeps the domain default: the old period closes the day before.
-      closeDate ?? undefined,
-    );
-    const added = next.filter(
-      (p) => !this._expensePeriodsAll().some((existing) => existing.id === p.id),
-    );
-    const updated = next.filter((p) =>
-      this._expensePeriodsAll().some((existing) => existing.id === p.id),
-    );
-    await Promise.all([
-      ...updated.map((p) => this.put('expensePeriods', p)),
-      ...added.map((p) => this.put('expensePeriods', p)),
-    ]);
-    this._expensePeriodsAll.set(next);
-    this.flashSaved();
   }
 
   exportBackup(): BackupFile {

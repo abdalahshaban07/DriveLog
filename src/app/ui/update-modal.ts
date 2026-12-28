@@ -45,7 +45,6 @@ export class UpdateModal {
   readonly i18n = inject(I18n);
 
   readonly title = input('');
-  readonly lines = input<string[]>([]);
   readonly cards = input<WhatsNewCard[]>([]);
   readonly releaseId = input('');
   readonly isUpdate = input(true);

@@ -16,7 +16,7 @@ import { linearScale } from './scale';
         [attr.aria-label]="label()"
       >
         @for (tick of yTicks(); track tick) {
-          <g class="line-chart__tick">
+          <g>
             <line
               class="line-chart__grid"
               [attr.x1]="plotLeft"

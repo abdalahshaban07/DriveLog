@@ -186,10 +186,6 @@ export async function pdfJobBlob(job: PdfJob): Promise<Blob> {
   return new Blob([bytes as BlobPart], { type: 'application/pdf' });
 }
 
-export async function pdfBlob(docDefinition: Record<string, unknown>): Promise<Blob> {
-  return new Blob([(await pdfBytes(docDefinition)) as BlobPart], { type: 'application/pdf' });
-}
-
 export type PdfSpan = {
   text: string;
   font: 'Roboto' | 'Cairo';
@@ -326,7 +322,7 @@ function mergeRuns(spans: PdfSpan[]): PdfSpan[] {
 }
 
 /** Split a mixed line so digits never share a Cairo run with Arabic letters. */
-export function lineSpans(text: string, rtl: boolean, extra?: SpanStyle): PdfSpan[] {
+export function lineSpans(text: string, extra?: SpanStyle): PdfSpan[] {
   const source = westernDigits(text);
   const out: PdfSpan[] = [];
   const token = new RegExp(PDF_TOKEN.source, 'g');
@@ -360,7 +356,7 @@ function flowText(
   rtl: boolean,
   extra?: SpanStyle & { margin?: number[] },
 ): Record<string, unknown> {
-  return { text: lineSpans(text, rtl, extra), alignment: alignOf(rtl), margin: extra?.margin };
+  return { text: lineSpans(text, extra), alignment: alignOf(rtl), margin: extra?.margin };
 }
 
 function alignOf(rtl: boolean): 'right' | 'left' {
@@ -726,7 +722,7 @@ function paintCell(
   const digits = /\d/.test(text);
   const color = text === '—' ? PDF.muted : header ? PDF.ink : PDF.text;
   return {
-    text: lineSpans(text, rtl, { fontSize: size, bold: header, color }),
+    text: lineSpans(text, { fontSize: size, bold: header, color }),
     fillColor: fill,
     alignment: alignOf(rtl),
     noWrap: !header && !arabic && (digits || text === '—'),

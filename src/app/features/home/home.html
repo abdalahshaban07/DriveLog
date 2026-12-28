@@ -39,7 +39,7 @@
 
   @if (view() === 'dashboard') {
     <section
-      class="home-panel home-panel--dashboard list-reveal"
+      class="home-panel--dashboard list-reveal"
       role="tabpanel"
       id="home-panel-dashboard"
       aria-labelledby="home-tab-dashboard"
@@ -313,7 +313,7 @@
 
   @if (view() === 'reports') {
     <section
-      class="home-panel reports-panel list-reveal"
+      class="reports-panel list-reveal"
       role="tabpanel"
       id="home-panel-reports"
       aria-labelledby="home-tab-reports"
@@ -334,7 +334,7 @@
         </div>
       } @else {
         <article class="report-hero on-paper" [attr.aria-label]="i18n.t('reports.glance.spend')">
-          <header class="report-hero__head">
+          <header>
             <p class="report-hero__kicker">{{ reportSince() }}</p>
             <p class="report-hero__total" [class.metric--ghost]="totals().total <= 0">
               @if (totals().total > 0) {
@@ -450,7 +450,7 @@
 
   @if (view() === 'charts') {
     <section
-      class="home-panel charts-panel list-reveal"
+      class="charts-panel list-reveal"
       role="tabpanel"
       [attr.aria-label]="i18n.t('home.tab.charts')"
     >

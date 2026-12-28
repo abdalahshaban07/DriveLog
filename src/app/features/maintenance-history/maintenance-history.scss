@@ -7,12 +7,6 @@
   gap: var(--space-3);
 }
 
-.history-filter__dates {
-  display: grid;
-  gap: var(--space-3);
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-}
-
 .history-sheet {
   padding: var(--space-4);
   border: 1px solid var(--hairline);
@@ -233,7 +227,6 @@
   font-weight: 700;
   text-decoration: none;
 }
-
 
 @media (prefers-reduced-motion: reduce) {
   .icon-action:active {

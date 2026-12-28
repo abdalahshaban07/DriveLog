@@ -9,7 +9,7 @@
   <div class="update-sheet__panel" role="document">
     <div class="update-sheet__grab" aria-hidden="true"></div>
     <header class="update-sheet__head">
-      <div class="update-sheet__titles">
+      <div>
         @if (releaseId()) {
           <p class="update-sheet__kicker">{{ i18n.t('update.release') }} · {{ releaseId() }}</p>
         }
@@ -55,12 +55,6 @@
           }
         </ol>
       </section>
-    } @else if (lines().length) {
-      <ul class="note__facts">
-        @for (line of lines(); track line) {
-          <li>{{ line }}</li>
-        }
-      </ul>
     } @else {
       <p class="update-sheet__body">{{ i18n.t('update.notifyBody') }}</p>
     }

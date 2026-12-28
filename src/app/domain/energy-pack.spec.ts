@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { kWhPer100Km } from './charge-economy';
 import { mergeEnergyHistory } from './energy-history';
-import { latestTireTreadMm, tireReminders } from './tire-set';
-import type { Car, ChargeSession, FillUp, Maintenance } from './models';
+import type { ChargeSession, FillUp } from './models';
 
 describe('kWhPer100Km', () => {
   it('returns null without distance', () => {
@@ -45,35 +44,5 @@ describe('mergeEnergyHistory', () => {
   it('filters by kind', () => {
     expect(mergeEnergyHistory([fill], [charge], 'fuel')).toHaveLength(1);
     expect(mergeEnergyHistory([fill], [charge], 'charge')[0]!.kind).toBe('charge');
-  });
-});
-
-describe('tireReminders', () => {
-  const car = {
-    id: 'c',
-    nickname: 'X',
-    initialOdometer: 0,
-    currentOdometer: 1000,
-    activeTireSet: 'A',
-    tireSetSwappedAt: '2026-01-01',
-    createdAt: '',
-    updatedAt: '',
-  } as Car;
-
-  it('flags old swap and low tread', () => {
-    const maint = [
-      {
-        id: 'm',
-        type: 'tires',
-        odometer: 1000,
-        date: '2026-09-01',
-        measurements: [{ type: 'tireTreadMm', value: 2.5, unit: 'mm' }],
-        createdAt: '',
-        updatedAt: '',
-      },
-    ] as Maintenance[];
-    expect(latestTireTreadMm(maint)).toBe(2.5);
-    const recs = tireReminders(car, maint, '2026-09-22');
-    expect(recs.map((r) => r.id)).toEqual(['tire-swap', 'tire-tread']);
   });
 });

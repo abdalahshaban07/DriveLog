@@ -3,7 +3,6 @@ import type { Breakdown, Car, FillUp, Maintenance } from './models';
 export const TANK_MIN = 1;
 export const TANK_MAX = 300;
 export const DISTANCE_WARN = 5000;
-export const TANK_FALLBACK = 50;
 
 export type FillDistanceValidation = {
   ok: boolean;

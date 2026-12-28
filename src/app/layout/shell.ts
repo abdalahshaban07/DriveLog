@@ -70,9 +70,7 @@ export class Shell {
   /** Bottom-nav section for pages reached through in-section tabs. */
   readonly section = computed(() => navSection(this.url() ?? '/'));
   /** Notes wait until this build is running, so Later does not open the same sheet again. */
-  readonly showNotes = computed(
-    () => this.showNav() && (this.whatsNew.visible() || this.whatsNew.manualOpen()),
-  );
+  readonly showNotes = computed(() => this.showNav() && this.whatsNew.visible());
   readonly notesTitle = computed(() => this.i18n.t('update.whatsNew'));
   readonly releaseId = computed(() => this.whatsNew.displayVersion);
 
