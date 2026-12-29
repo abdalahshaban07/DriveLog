@@ -1,1 +1,0 @@
-import{t as s}from"./chunk-C-7EDNqg.js";import{t as D}from"./chunk-C8ushXBh.js";import"./main-WA54OWVQ.js";var r=D(`Geolocation`,{web:()=>import(`./chunk-CAxnNSSn.js`).then(o=>new o.GeolocationWeb)});import(`./chunk-CDqQo7wq.js`).then(o=>o.registerLocationButtonElement(r));s();export{r as Geolocation};

@@ -1,1 +1,0 @@
-import{n as E}from"./chunk-C8ushXBh.js";import"./main-WA54OWVQ.js";var e=class extends E{async getPluginVersion(){return{version:`web`}}};export{e as CapacitorShareTargetWeb};
