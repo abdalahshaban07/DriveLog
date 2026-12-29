@@ -1,55 +1,55 @@
 {
-  "id": "notes-2ffacd0e",
+  "id": "notes-b85505d3",
   "en": [
     {
       "icon": "sparkle",
-      "kicker": "Everywhere",
-      "title": "Add anything in two taps",
-      "body": "The + button in the bottom bar opens a fill-up, service, expense, breakdown or document."
+      "kicker": "Welcome",
+      "title": "A tour in 3D",
+      "body": "Your car, the pump, the parts and your papers, in a moving first page. Open it any time from About."
     },
     {
       "icon": "fuel",
-      "kicker": "Home",
-      "title": "Quick log is right at the top",
-      "body": "Log a fill-up from Home by typing or by voice, just under your fuel use."
+      "kicker": "Fill-up",
+      "title": "What you paid stays as it is",
+      "body": "The total on your receipt, or the one you say, is saved without changes. Editing an old fill-up keeps its price."
     },
     {
-      "icon": "palette",
-      "kicker": "More",
-      "title": "A tidier app",
-      "body": "More fits on one screen, save buttons stay within reach, and text is easier to read in every theme."
+      "icon": "wrench",
+      "kicker": "Maintenance",
+      "title": "The next service fits the part",
+      "body": "Pick another part and the suggested next service changes with it."
     },
     {
-      "icon": "sparkle",
-      "kicker": "AI",
-      "title": "AI only when you want it",
-      "body": "AI answers are off until you turn them on. Importing a backup never changes your choice."
+      "icon": "chart",
+      "kicker": "Everywhere",
+      "title": "Smaller and quicker",
+      "body": "The app takes less space, and fuel prices and the weather show up sooner."
     }
   ],
   "ar": [
     {
       "icon": "sparkle",
-      "kicker": "في كل مكان",
-      "title": "ضيف أي حاجة بضغطتين",
-      "body": "زرار + في الشريط اللي تحت بيفتح تعبئة أو صيانة أو مصروف أو عطل أو مستند."
+      "kicker": "البداية",
+      "title": "جولة بالـ 3D",
+      "body": "عربيتك والبنزينة والقطع وورقك في أول صفحة بتتحرك. افتحها في أي وقت من صفحة عن التطبيق."
     },
     {
       "icon": "fuel",
-      "kicker": "الرئيسية",
-      "title": "التسجيل السريع بقى فوق",
-      "body": "سجّل التعبئة من الرئيسية بالكتابة أو بصوتك، تحت استهلاكك على طول."
+      "kicker": "التعبئة",
+      "title": "اللي دفعته بيفضل زي ما هو",
+      "body": "المبلغ اللي في الفاتورة أو اللي بتقوله بيتحفظ من غير تغيير، وتعديل تعبئة قديمة مش بيغيّر سعرها."
     },
     {
-      "icon": "palette",
-      "kicker": "المزيد",
-      "title": "تطبيق مترتب أكتر",
-      "body": "صفحة المزيد بقت شاشة واحدة، وزراير الحفظ قريبة من إيدك، والكلام أوضح في كل المظاهر."
+      "icon": "wrench",
+      "kicker": "الصيانة",
+      "title": "الميعاد الجاي على قد القطعة",
+      "body": "لما تغيّر القطعة، اقتراح الصيانة الجاية بيتغيّر معاها."
     },
     {
-      "icon": "sparkle",
-      "kicker": "الذكاء الاصطناعي",
-      "title": "الذكاء الاصطناعي بمزاجك",
-      "body": "الإجابات مقفولة لحد ما تشغّلها، واستيراد نسخة احتياطية مش بيغيّر اختيارك."
+      "icon": "chart",
+      "kicker": "في كل مكان",
+      "title": "أصغر وأسرع",
+      "body": "التطبيق بياخد مساحة أقل، وأسعار البنزين والطقس بيظهروا أسرع."
     }
   ]
 }
