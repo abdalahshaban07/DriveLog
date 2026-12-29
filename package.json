@@ -4,13 +4,13 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
-    "build": "ng build && node scripts/ngsw-lazy-ocr.mjs",
+    "build": "node scripts/opencv-wasm.mjs && ng build && node scripts/ngsw-lazy-ocr.mjs",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "test:coverage": "ng test --coverage",
     "e2e": "playwright test",
-    "build:pages": "ng build --base-href /DriveLog/ && node scripts/ngsw-lazy-ocr.mjs",
-    "build:native": "node scripts/ocr-models.mjs && ng build --configuration production,native",
+    "build:pages": "node scripts/opencv-wasm.mjs && ng build --base-href /DriveLog/ && node scripts/ngsw-lazy-ocr.mjs",
+    "build:native": "node scripts/ocr-models.mjs && node scripts/opencv-wasm.mjs && ng build --configuration production,native",
     "sync:native": "npm run build:native && cap sync android"
   },
   "private": true,
@@ -33,9 +33,9 @@
     "@capawesome/capacitor-app-shortcuts": "9.0.0",
     "@capgo/capacitor-share-target": "9.0.0",
     "@paddleocr/paddleocr-js": "^0.4.2",
-    "animejs": "^4.5.0",
     "pdfmake-rtl": "^2.1.2",
     "rxjs": "~7.8.0",
+    "three": "^0.188.0",
     "tslib": "^2.3.0"
   },
   "devDependencies": {
@@ -44,6 +44,7 @@
     "@angular/compiler-cli": "^22.3.0",
     "@capacitor/cli": "9.2.1",
     "@playwright/test": "^1.62.1",
+    "@types/three": "^0.188.0",
     "@vitest/coverage-v8": "^4.1.11",
     "fake-indexeddb": "6.2.9",
     "jsdom": "^28.0.0",

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   buildPassportView,
   carPassportDoc,
@@ -8,6 +8,7 @@ import {
   unitAscii,
 } from './car-passport';
 import type { Car, Maintenance, VehicleDocument } from './models';
+import { stubPdfWorker } from './pdf-worker.fixture';
 
 function baseCar(partial: Partial<Car> = {}): Car {
   return {
@@ -31,6 +32,9 @@ describe('passport PDF number helpers', () => {
 });
 
 describe('carPassportToPdf Arabic', () => {
+  beforeAll(stubPdfWorker);
+  afterAll(() => vi.unstubAllGlobals());
+
   it('builds a PDF blob without throwing', async () => {
     const car: Car = {
       id: 'c1',
@@ -68,7 +72,7 @@ describe('carPassportToPdf Arabic', () => {
         currencyLabel: 'ج.م',
         maintenance: 'سجل الصيانة',
         maintEmpty: 'فارغ',
-        typeLabel: (t) => t,
+        typeLabels: { m1: 'تغيير زيت' },
       },
       { rtl: true },
     );
@@ -92,7 +96,7 @@ describe('carPassportToPdf Arabic', () => {
         maintenance: 'سجل الصيانة',
         maintEmpty: 'فارغ',
         costPerKm: 'تكلفة / كم',
-        typeLabel: (t) => t,
+        typeLabels: {},
       },
       { rtl: true },
     );

@@ -55,6 +55,7 @@ test('removing the app keeps the copy, and it restores on a fresh install', asyn
   expect(backups(app).length).toBeGreaterThan(0);
   app.install(process.env['APK'] ?? '');
   const page = await app.launch();
+  await page.locator('.dock a.second').click({ timeout: 60_000 });
   await expect(page.locator('#restore-file')).toBeAttached({ timeout: 60_000 });
   expect(new URL(page.url()).pathname).toBe('/setup');
   app.shot('04-restore-first');

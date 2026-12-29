@@ -103,6 +103,8 @@ export class ReceiptPreview {
   });
 
   private debounceTimer = 0;
+  /** Goes up with every new count, so an older one stops. */
+  private run = 0;
 
   constructor() {
     afterNextRender(() => {
@@ -112,12 +114,12 @@ export class ReceiptPreview {
       const next = this.total();
       window.clearTimeout(this.debounceTimer);
       this.debounceTimer = window.setTimeout(() => {
-        void this.animateTotal(next);
+        this.animateTotal(next);
       }, 300);
     });
   }
 
-  private async animateTotal(target: number): Promise<void> {
+  private animateTotal(target: number): void {
     if (!this.policy.allowAnime('receipt')) {
       this.displayTotal.set(target);
       return;
@@ -128,19 +130,20 @@ export class ReceiptPreview {
     }
     this.flash.set(true);
     window.setTimeout(() => this.flash.set(false), 220);
-    try {
-      const { animate } = await import('animejs');
-      const state = { value: from };
-      animate(state, {
-        value: target,
-        duration: 420,
-        ease: 'out(3)',
-        onUpdate: () => this.displayTotal.set(Math.round(state.value * 100) / 100),
-        onComplete: () => this.displayTotal.set(target),
-      });
-    } catch {
-      this.displayTotal.set(target);
-    }
+    const run = ++this.run;
+    const start = performance.now();
+    const step = (now: number): void => {
+      if (run !== this.run) {
+        return;
+      }
+      const t = Math.min(1, Math.max(0, now - start) / 420);
+      const value = from + (target - from) * (1 - (1 - t) ** 3);
+      this.displayTotal.set(t < 1 ? Math.round(value * 100) / 100 : target);
+      if (t < 1) {
+        requestAnimationFrame(step);
+      }
+    };
+    requestAnimationFrame(step);
   }
 
   formatMoney(value: number): string {

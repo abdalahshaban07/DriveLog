@@ -1,6 +1,10 @@
 :host {
   --page: 68rem;
   --edge: max(var(--space-4), calc((100% - var(--page)) / 2));
+  /* Ink and paper whatever the look: the scene is drawn in these, and the splash runs into it. */
+  --ink: #1c1a17;
+  --paper: #fff9f0;
+  --dock: calc(11.5rem + env(safe-area-inset-bottom, 0px));
 
   display: block;
 }
@@ -14,19 +18,68 @@ figure {
   margin: 0;
 }
 
-/* Ink in every theme, so the splash runs straight into it. */
-.hero {
-  padding: max(var(--space-4), env(safe-area-inset-top, 0px)) var(--edge) var(--space-6);
-  background:
-    radial-gradient(70% 55% at 50% 100%, rgb(232 163 23 / 20%), transparent 70%),
-    var(--card-dark);
-  color: var(--card-dark-text);
+/* One view that stays put while the steps scroll over it. */
+.tour {
+  display: grid;
+  background: var(--ink);
+  color: var(--paper);
 }
 
-.hero__bar {
+.tour > * {
+  grid-area: 1 / 1;
+  min-inline-size: 0;
+}
+
+.stage {
+  position: sticky;
+  inset-block-start: 0;
+  block-size: 100svh;
+  overflow: hidden;
+  background:
+    radial-gradient(70% 45% at 50% 62%, rgb(232 163 23 / 16%), transparent 70%),
+    var(--ink);
+}
+
+.view {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  opacity: 0;
+  transition: opacity 0.45s linear;
+}
+
+.view--on {
+  opacity: 1;
+}
+
+/* Keeps the words readable over the paper: ink under the buttons, and a fade that starts with
+   the words of each step, wherever a small phone or a long language puts them. */
+.stage::after,
+.step__text::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, var(--ink) calc(var(--dock) - 1rem), transparent calc(var(--dock) + 5rem));
+  pointer-events: none;
+}
+
+.step__text::before {
+  z-index: -1;
+  inset: -4.5rem calc(var(--edge) * -1) calc(var(--dock) * -1);
+  background: linear-gradient(transparent, rgb(28 26 23 / 80%) 4.5rem, var(--ink) 9rem);
+}
+
+.bar {
+  position: sticky;
+  z-index: 2;
+  inset-block-start: 0;
+  align-self: start;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  padding: calc(var(--space-3) + env(safe-area-inset-top, 0px)) var(--edge) var(--space-5);
+  background: linear-gradient(rgb(28 26 23 / 92%), rgb(28 26 23 / 60%) 55%, transparent);
 }
 
 .brand {
@@ -42,10 +95,11 @@ figure {
 }
 
 .lang,
-.hero__sample {
+.more,
+.second {
   min-block-size: 48px;
   padding-inline: var(--space-4);
-  border: 1px solid color-mix(in srgb, var(--card-dark-text) 32%, transparent);
+  border: 0;
   border-radius: var(--radius);
   background: transparent;
   color: inherit;
@@ -54,64 +108,162 @@ figure {
   cursor: pointer;
 }
 
-.lang {
-  border-color: transparent;
+.steps {
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
 }
 
-.hero__body {
+.step {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  block-size: 100svh;
+  padding: 0 var(--edge) var(--dock);
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+.step__text {
+  position: relative;
   display: grid;
-  gap: var(--space-6);
-  padding-block-start: var(--space-6);
+  gap: var(--space-3);
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 0.35s var(--ease-out),
+    transform 0.5s var(--ease-out);
 }
 
-.hero__copy {
-  display: grid;
-  gap: var(--space-4);
-  align-content: center;
+.step--on .step__text {
+  opacity: 1;
+  transform: none;
 }
 
-h1 {
-  font-size: clamp(2.5rem, 10.5vw, 4.25rem);
+h1,
+h2 {
   font-weight: 700;
-  letter-spacing: -0.035em;
-  line-height: 1.04;
+  letter-spacing: -0.03em;
+  line-height: 1.08;
   text-wrap: balance;
 }
 
-:host-context([dir='rtl']) h1 {
+h1 {
+  font-size: clamp(1.75rem, min(9vw, 4.7svh), 3.5rem);
+}
+
+h2 {
+  font-size: clamp(1.6rem, min(8vw, 4.2svh), 3rem);
+}
+
+:host-context([dir='rtl']) :is(h1, h2) {
   letter-spacing: 0;
-  line-height: 1.25;
+  line-height: 1.3;
 }
 
-.hero__lead {
-  max-inline-size: 34ch;
-  color: color-mix(in srgb, var(--card-dark-text) 82%, transparent);
-  font-size: 1.125rem;
-  line-height: 1.55;
+.step p {
+  max-inline-size: 36ch;
+  color: rgb(255 249 240 / 84%);
+  font-size: 1.0625rem;
+  line-height: 1.5;
 }
 
-.hero__actions {
-  display: grid;
-  gap: var(--space-3);
-}
-
-.hero__actions .cta {
-  padding-inline: var(--space-5);
-  font-size: 1.1rem;
-}
-
-.hero__sample {
-  min-block-size: var(--tap);
-}
-
-.hero__facts {
-  color: color-mix(in srgb, var(--card-dark-text) 72%, transparent);
+.step .step__facts {
+  color: rgb(255 249 240 / 72%);
   font-size: 0.9rem;
 }
 
-/* The receipt: feeds out of the slot line by line, once. */
+.dock {
+  position: sticky;
+  z-index: 2;
+  inset-block-end: 0;
+  align-self: end;
+  display: grid;
+  align-content: end;
+  gap: var(--space-2);
+  block-size: var(--dock);
+  padding: 0 var(--edge) calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
+}
+
+.dock > * {
+  max-inline-size: 32rem;
+}
+
+.dock__way {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-block-size: 48px;
+}
+
+.dots {
+  display: flex;
+  gap: 6px;
+}
+
+.dots i {
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 4px;
+  background: rgb(255 249 240 / 34%);
+  transition:
+    inline-size 0.3s var(--ease-out),
+    background 0.3s linear;
+}
+
+.dots .on {
+  inline-size: 26px;
+  background: var(--fuel);
+}
+
+.more {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding-inline: var(--space-2);
+  font-size: 0.95rem;
+}
+
+.more svg {
+  inline-size: 22px;
+  block-size: 22px;
+  fill: none;
+  stroke: var(--fuel);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  animation: nudge 1.8s ease-in-out infinite;
+}
+
+@keyframes nudge {
+  50% {
+    transform: translateY(4px);
+  }
+}
+
+.dock .cta {
+  font-size: 1.1rem;
+}
+
+/* Readable over the paper too. */
+.lang {
+  background: rgb(28 26 23 / 72%);
+}
+
+.second {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  text-decoration: none;
+}
+
+/* Without 3D the example receipt feeds out of the slot, line by line, once. */
 .printer {
-  inline-size: min(100%, 22rem);
+  position: absolute;
+  inset-block-start: calc(4.6rem + env(safe-area-inset-top, 0px));
+  inset-inline: 0;
+  inline-size: min(100% - 2rem, 20rem);
   margin-inline: auto;
 }
 
@@ -147,10 +299,11 @@ h1 {
   --tooth: 14px;
 
   display: grid;
-  gap: var(--space-4);
-  padding: var(--space-6) var(--space-4) calc(var(--space-4) + var(--tooth));
-  background: #fff9f0;
+  gap: var(--space-3);
+  padding: var(--space-5) var(--space-4) calc(var(--space-3) + var(--tooth));
+  background: var(--paper);
   color: #1a1814;
+  font-size: 0.95rem;
   mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% /
     var(--tooth) 100%;
   animation: print 1.5s steps(14, end) 0.5s both;
@@ -169,7 +322,7 @@ h1 {
 
 .slip__rows {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--space-2);
   font-variant-numeric: tabular-nums;
 }
 
@@ -185,9 +338,9 @@ h1 {
 }
 
 .slip__total {
-  padding-block: var(--space-3);
+  padding-block: var(--space-2);
   border-block: 1px dashed #8a8072;
-  font-size: 1.35rem;
+  font-size: 1.3rem;
   font-weight: 700;
 }
 
@@ -196,77 +349,17 @@ h1 {
 }
 
 .slip__next {
-  padding: var(--space-3);
+  padding: var(--space-2);
   border-radius: 8px;
   background: #f7dfa9;
   font-weight: 600;
   text-align: center;
 }
 
-h2 {
-  font-size: clamp(1.75rem, 6vw, 2.5rem);
-  font-weight: 700;
-  letter-spacing: -0.025em;
-  line-height: 1.15;
-  text-wrap: balance;
-}
-
-:host-context([dir='rtl']) h2 {
-  letter-spacing: 0;
-  line-height: 1.35;
-}
-
-.band {
-  display: grid;
-  gap: var(--space-6);
-  padding: clamp(3rem, 9vw, 6rem) var(--edge);
-}
-
-.shot {
-  justify-self: center;
-  inline-size: min(100%, 17rem);
-  max-block-size: 28rem;
-  overflow: hidden;
-  border: 8px solid var(--card-dark);
-  border-block-end: 0;
-  outline: 1px solid var(--hairline);
-  border-radius: 34px 34px 0 0;
-  mask: linear-gradient(#000 78%, #0000);
-}
-
-.shot img {
-  display: block;
-  inline-size: 100%;
-  block-size: auto;
-}
-
-.points {
-  display: grid;
-  margin-block-start: var(--space-5);
-}
-
-.points > div {
-  display: grid;
-  gap: var(--space-1);
-  padding-block: var(--space-4);
-  border-block-start: 1px solid var(--hairline);
-}
-
-.points dt {
-  font-size: 1.15rem;
-  font-weight: 700;
-}
-
-.points dd {
-  max-inline-size: 52ch;
-  color: var(--muted);
-  line-height: 1.6;
-}
-
 .releases {
   display: grid;
   gap: var(--space-5);
-  margin-inline: var(--edge);
+  margin: clamp(2rem, 7vw, 4rem) var(--edge) 0;
   padding: clamp(1.5rem, 5vw, 3rem);
   border: var(--border-width) solid var(--hairline);
   border-radius: calc(var(--radius) + 10px);
@@ -321,39 +414,108 @@ h2 {
   color: var(--muted);
 }
 
-.lang:focus-visible,
-.hero__sample:focus-visible,
+button:focus-visible,
 a:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 3px;
 }
 
-@media (min-width: 560px) {
-  .hero__actions {
-    display: flex;
-    flex-wrap: wrap;
-  }
+.tour :is(button, a):focus-visible {
+  outline-color: var(--fuel);
+}
 
+@media (min-width: 560px) {
   .releases__notes {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-@media (min-width: 860px) {
-  .hero__body {
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-    align-items: center;
-    padding-block: clamp(3rem, 8vh, 6rem);
+/* Wide windows: the words take one side and the scene the other, as scene.ts expects. */
+@media (min-aspect-ratio: 1 / 1) {
+  :host {
+    --page: 78rem;
+    --column: min(42%, 30rem);
+    --dock: calc(min(13rem, 46svh) + env(safe-area-inset-bottom, 0px));
   }
 
-  .band {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
-    align-items: center;
+  .stage::after {
+    background: linear-gradient(to right, var(--ink) 22%, rgb(28 26 23 / 70%) 40%, transparent 54%);
+  }
+
+  :host-context([dir='rtl']) .stage::after {
+    background: linear-gradient(to left, var(--ink) 22%, rgb(28 26 23 / 70%) 40%, transparent 54%);
+  }
+
+  .step__text::before {
+    content: none;
+  }
+
+  .bar {
+    background: none;
+  }
+
+  .step__text,
+  .dock > * {
+    inline-size: var(--column);
+  }
+
+  .step {
+    justify-content: center;
+    padding-block-end: calc(var(--dock) - 6svh);
+  }
+
+  h1 {
+    font-size: clamp(1.6rem, min(4.4vw, 9svh), 4rem);
+  }
+
+  h2 {
+    font-size: clamp(1.5rem, min(3.8vw, 8svh), 3.25rem);
+  }
+
+  .step p {
+    font-size: clamp(1rem, 1.35vw, 1.2rem);
+  }
+
+  .printer {
+    display: grid;
+    inset-block: 0;
+    inset-inline: auto 9%;
+    align-content: center;
+  }
+}
+
+/* A phone held sideways: only the words that matter fit. */
+@media (min-aspect-ratio: 1 / 1) and (max-height: 480px) {
+  :host {
+    --dock: calc(5rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .step .step__facts,
+  .dock__way {
+    display: none;
+  }
+
+  .dock {
+    grid-template-columns: auto auto;
+    justify-content: start;
+    align-items: end;
+  }
+
+  .dock > * {
+    inline-size: auto;
+    padding-inline: var(--space-5);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .slip {
+  .slip,
+  .more svg {
     animation: none;
+  }
+
+  .step__text,
+  .view,
+  .dots i {
+    transition: none;
   }
 }

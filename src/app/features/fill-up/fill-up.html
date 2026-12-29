@@ -209,13 +209,13 @@
             [fallbackPrice]="lastUnit()"
             [options]="gradeOptions()"
             [(value)]="fuelGrade"
-            (valueChange)="draft?.markChanged('fuelGrade')"
+            (valueChange)="onPriceChange('fuelGrade')"
           />
           @if (needsManualPrice()) {
             <app-numeric-field
               [label]="i18n.t('fillUp.unitPrice')"
               [(value)]="manualUnitPrice"
-              (valueChange)="draft?.markChanged('manualUnitPrice')"
+              (valueChange)="onPriceChange('manualUnitPrice')"
             />
           }
         }

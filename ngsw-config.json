@@ -25,6 +25,14 @@
       }
     },
     {
+      "name": "receipt-reader",
+      "installMode": "lazy",
+      "updateMode": "lazy",
+      "resources": {
+        "files": ["/ocr/*.wasm"]
+      }
+    },
+    {
       "name": "station-data",
       "installMode": "lazy",
       "updateMode": "prefetch",

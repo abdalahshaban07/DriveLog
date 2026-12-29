@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { closeTopLayer } from './native-shell';
+import { closeTopLayer, isRoot } from './native-shell';
 
 describe('Back on the phone', () => {
   afterEach(() => (document.body.innerHTML = ''));
@@ -49,5 +49,17 @@ describe('Back on the phone', () => {
     document.addEventListener('keydown', onKey, { once: true });
     expect(closeTopLayer(document)).toBe(true);
     expect(onKey).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('isRoot', () => {
+  it('lets Back leave the app only where nothing is behind the page', () => {
+    expect(isRoot('/', true, false)).toBe(true);
+    expect(isRoot('/welcome', false, false)).toBe(true);
+    // Opened from About.
+    expect(isRoot('/welcome', true, false)).toBe(false);
+    // Opened from the welcome page, or first because the records are damaged.
+    expect(isRoot('/setup', false, false)).toBe(false);
+    expect(isRoot('/setup', false, true)).toBe(true);
   });
 });

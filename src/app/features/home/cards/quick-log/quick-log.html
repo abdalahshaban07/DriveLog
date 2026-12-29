@@ -20,6 +20,7 @@
     <app-numeric-field
       [label]="i18n.t('fillUp.unitPrice')"
       [(value)]="manualUnitPrice"
+      (valueChange)="paidUnitPrice.set(null)"
     />
   } @else if (pricesUnavailable()) {
     <p class="hint" role="status" aria-live="polite">

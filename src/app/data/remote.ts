@@ -3,8 +3,10 @@ import { parsePublicHolidays, type PublicHoliday } from '../domain/holidays';
 import { readDataFile, type DataFile } from './data-files';
 
 const TIMEOUT_MS = 8000;
-const PRICE_CACHE_KEY = 'drivelog.fuelPrices.v2';
+const PRICE_CACHE_KEY = 'drivelog.fuelPrices.v3';
 const PRICE_TTL_MS = 6 * 60 * 60 * 1000;
+/** How long to wait at the pump before showing the last prices we have. */
+const PRICE_WAIT_MS = 2000;
 
 export type Coords = { lat: number; lon: number };
 
@@ -309,7 +311,7 @@ export async function geocodePlace(
 export async function locationPermission(): Promise<PermissionState | undefined> {
   try {
     if (isNative()) {
-      const { Geolocation } = await import('@capacitor/geolocation');
+      const { Geolocation } = await import('../core/geolocation');
       const { location, coarseLocation } = await Geolocation.checkPermissions();
       if (location === 'granted' || coarseLocation === 'granted') {
         return 'granted';
@@ -527,46 +529,50 @@ async function egyptFuelPrices(now = Date.now()): Promise<CountryFuelPrices | nu
   return best?.board ?? null;
 }
 
-export async function countryFuelPrices(
-  countryCode: string,
-): Promise<CountryFuelPrices | null> {
-  const cc = countryCode.toUpperCase();
-  try {
-    const cached = sessionStorage.getItem(PRICE_CACHE_KEY);
-    if (cached) {
-      const parsed = JSON.parse(cached) as {
-        at: number;
-        by: Record<string, CountryFuelPrices>;
-      };
-      if (Date.now() - parsed.at < PRICE_TTL_MS && parsed.by[cc]) {
-        return parsed.by[cc]!;
-      }
-    }
-  } catch {
-    /* ignore */
-  }
+type KeptPrices = { at: number; board: CountryFuelPrices };
 
-  const one =
-    (cc === 'EG' ? await egyptFuelPrices() : null) ??
-    parseCountryFuelPrices(
-      await fetchJson('https://openvan.camp/api/fuel/prices'),
-      cc,
-    );
-  if (!one) {
+/** Prices from an earlier open. They change a few times a year, so a week is the limit of trust. */
+function keptPrices(cc: string): KeptPrices | null {
+  try {
+    const all = JSON.parse(localStorage.getItem(PRICE_CACHE_KEY) ?? '{}') as Record<
+      string,
+      KeptPrices
+    >;
+    const kept = all[cc];
+    return kept?.board && Date.now() - kept.at < EG_FUEL_MAX_AGE_MS ? kept : null;
+  } catch {
     return null;
   }
-  try {
-    let by: Record<string, CountryFuelPrices> = {};
-    const prev = sessionStorage.getItem(PRICE_CACHE_KEY);
-    if (prev) {
-      by = (JSON.parse(prev) as { by: Record<string, CountryFuelPrices> }).by ?? {};
+}
+
+async function freshPrices(cc: string): Promise<CountryFuelPrices | null> {
+  const board =
+    (cc === 'EG' ? await egyptFuelPrices() : null) ??
+    parseCountryFuelPrices(await fetchJson('https://openvan.camp/api/fuel/prices'), cc);
+  if (board) {
+    try {
+      localStorage.setItem(PRICE_CACHE_KEY, JSON.stringify({ [cc]: { at: Date.now(), board } }));
+    } catch {
+      /* private mode */
     }
-    by[cc] = one;
-    sessionStorage.setItem(PRICE_CACHE_KEY, JSON.stringify({ at: Date.now(), by }));
-  } catch {
-    /* ignore */
   }
-  return one;
+  return board;
+}
+
+export async function countryFuelPrices(countryCode: string): Promise<CountryFuelPrices | null> {
+  const cc = countryCode.toUpperCase();
+  const kept = keptPrices(cc);
+  if (kept && Date.now() - kept.at < PRICE_TTL_MS) {
+    return kept.board;
+  }
+  const fresh = freshPrices(cc);
+  if (!kept) {
+    return fresh;
+  }
+  return Promise.race([
+    fresh.then((board) => board ?? kept.board),
+    new Promise<CountryFuelPrices>((done) => setTimeout(() => done(kept.board), PRICE_WAIT_MS)),
+  ]);
 }
 
 function haversineKm(a: Coords, b: Coords): number {

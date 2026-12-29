@@ -12,7 +12,25 @@ test('a fresh install opens on the app, not on an error page', async ({ app }) =
   await expect(page.locator('app-root')).not.toBeEmpty({ timeout: 60_000 });
   expect(new URL(page.url()).pathname).not.toContain('webview-update');
   await expect(page.locator('#splash')).toHaveCount(0, { timeout: 20_000 });
+  // The tour comes first, and Back from setup returns to it instead of leaving the app.
+  await expect.poll(() => new URL(page.url()).pathname).toBe('/welcome');
+  await expect(page.locator('.view--on, .printer')).toBeVisible({ timeout: 60_000 });
+  console.log(`the tour is drawn in 3D: ${await page.locator('.view--on').isVisible()}`);
+  await wait(5000);
   app.shot('01-first-open');
+  await page.locator('.more').click();
+  await expect(page.locator('.step--on h2')).toBeVisible();
+  await wait(3000);
+  app.shot('01-tour-pump');
+  expect(app.pixels([[4, 4], [4, -4]]), "Android's bars continue the tour").toEqual([
+    '#1c1a17',
+    '#1c1a17',
+  ]);
+  await page.locator('a.second').click();
+  await expect(page.locator('#restore-file')).toBeAttached();
+  app.sh('input keyevent KEYCODE_BACK');
+  await expect.poll(() => new URL(page.url()).pathname).toBe('/welcome');
+  expect(app.inFront()).toContain(PKG);
   // No service worker inside the app: it would serve old files after an update.
   expect(
     await page.evaluate(

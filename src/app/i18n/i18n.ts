@@ -70,6 +70,8 @@ export class I18n {
   readonly chrome = computed(() =>
     themeChrome(resolveTheme(this.db.settings().theme, this.systemDark())),
   );
+  /** A page with a colour of its own says so here, and what surrounds it follows. */
+  readonly pageInk = signal<string | null>(null);
   private readonly native = isNative();
   readonly dir = computed(() => (this.lang() === 'ar' ? 'rtl' : 'ltr'));
 
@@ -107,7 +109,9 @@ export class I18n {
       }
       root.style.colorScheme = chrome.colorScheme;
       document.title = composeTitle((k) => this.t(k));
-      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', chrome.color);
+      document
+        .querySelector('meta[name="theme-color"]')
+        ?.setAttribute('content', this.pageInk() ?? chrome.color);
     });
   }
 

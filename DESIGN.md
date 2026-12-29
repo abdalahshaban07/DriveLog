@@ -9,10 +9,14 @@ Night Receipt: a phone-first fuel utility with night canvas / warm paper slips,
 amber as the only strong accent, self-hosted Outfit typography, and
 restrained motion. Home uses a flat glance strip — not a paper hero card.
 
-**Motion libraries:** `animejs` is allowed only as lazy-loaded islands
-(sparklines, receipt count-up, chart stagger). Nav, filters, and grade chips
+**Motion libraries:** none. The bar chart draw-in and the receipt count-up
+use the browser's own animation API. Nav, filters, and grade chips
 stay CSS/instant. Honor `prefers-reduced-motion`. See
 `src/app/ui/motion/motion-policy.ts`.
+
+**3D:** the welcome tour only, drawn with `three` in `features/welcome/scene`. It loads
+after the words, stays out of the offline install, and the page prints the example
+receipt instead where there is no graphics chip.
 
 Use [Hallmark](https://www.usehallmark.com/) as an audit lens only: purposeful
 screen macrostructures, biased hierarchy, one restrained accent, and no generic

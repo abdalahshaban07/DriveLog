@@ -76,6 +76,10 @@ interface PaperLine {
   tone: PaperTone;
 }
 
+/** The weather outlives the page: coming back to Home asks for nothing for a while. */
+const WEATHER_FRESH_MS = 20 * 60 * 1000;
+let recentWeather: { at: number; now: WeatherNow } | null = null;
+
 @Component({
   selector: 'app-home',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -442,6 +446,10 @@ export class HomePage {
   }
 
   private async loadWeather(): Promise<void> {
+    if (recentWeather && Date.now() - recentWeather.at < WEATHER_FRESH_MS) {
+      this.weather.set(recentWeather.now);
+      return;
+    }
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
       return;
     }
@@ -456,7 +464,9 @@ export class HomePage {
       if (!coords) {
         return;
       }
-      this.weather.set(await currentWeather(coords.lat, coords.lon));
+      const now = await currentWeather(coords.lat, coords.lon);
+      this.weather.set(now);
+      recentWeather = now && { at: Date.now(), now };
     } finally {
       this.weatherBusy.set(false);
     }

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 /**
  * The deployed service worker must not prefetch the OCR / PDF engines: they are
- * ~13.5 MB and only load when someone scans. `scripts/ngsw-lazy-ocr.mjs` moves
+ * megabytes and only load when someone scans. `scripts/ngsw-lazy-ocr.mjs` moves
  * them into a lazy `engines` group, and it only runs through `npm run build` —
  * so CI has to call that script, not `ng build` directly. It did not once.
  */

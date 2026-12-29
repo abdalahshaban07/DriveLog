@@ -9,6 +9,7 @@ import {
   runInInjectionContext,
   inject,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -153,27 +154,34 @@ export class MaintenancePage {
 
   readonly canSave = computed(() => !!this.partId());
 
+  /** What the form filled in by itself, to tell it from what the user typed. */
+  private suggested = { km: '', date: '' };
+
   /** Prefill next due from the part's estimated interval; stays fully editable. */
   private readonly intervalSuggestion = effect(() => {
     const partId = this.partId();
-    if (this.editId() !== null || this.dueKm() !== '' || this.dueDate() !== '') {
-      return;
-    }
-    const car = this.db.car();
-    if (!car) {
-      return;
-    }
-    const suggestion = suggestNextDue(partId, car.currentOdometer);
-    if (!suggestion) {
-      return;
-    }
-    if (suggestion.dueKm != null) {
-      this.dueKm.set(odometerInputValue(suggestion.dueKm));
-    }
-    if (suggestion.dueDate) {
-      this.dueDate.set(suggestion.dueDate);
-    }
+    untracked(() => this.suggestDue(partId));
   });
+
+  private suggestDue(partId: string): void {
+    const car = this.db.car();
+    if (this.editId() !== null || !car) {
+      return;
+    }
+    const next = suggestNextDue(partId, car.currentOdometer);
+    const suggestion = {
+      km: next?.dueKm != null ? odometerInputValue(next.dueKm) : '',
+      date: next?.dueDate ?? '',
+    };
+    const holds = (due: typeof suggestion) =>
+      this.dueKm() === due.km && this.dueDate() === due.date;
+    // A date or distance the user typed stays when the part changes.
+    if (holds({ km: '', date: '' }) || holds(this.suggested) || holds(suggestion)) {
+      this.dueKm.set(suggestion.km);
+      this.dueDate.set(suggestion.date);
+      this.suggested = suggestion;
+    }
+  }
 
   /** "Every 5,000 km or 6 months" text for the selected part, when known. */
   readonly intervalHint = computed(() => {

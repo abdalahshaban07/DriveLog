@@ -29,6 +29,14 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    androidResources {
+        // The app speaks these two; Android's own parts bring about 85 more.
+        localeFilters += ["en", "ar"]
+    }
+    packaging {
+        // Read by Kotlin's reflection and debugger, which are not in the app.
+        resources.excludes += ["kotlin/**", "META-INF/*.version", "DebugProbesKt.bin"]
+    }
     signingConfigs {
         if (keystorePath) {
             // Not "store": Gradle has something of its own by that name.

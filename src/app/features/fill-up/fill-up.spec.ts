@@ -218,6 +218,54 @@ describe('FillUpPage', () => {
     expect(navigateSpy).not.toHaveBeenCalled();
   });
 
+  describe('what was really paid', () => {
+    const board = { gasoline92: 20.75, gasoline95: 22.25, solar: 17.5 } as never;
+    const lastYear = {
+      id: 'f1',
+      odometer: 10050,
+      liters: 30,
+      cost: 412.5,
+      date: '2025-01-05',
+      createdAt: '2025-01-05T00:00:00.000Z',
+      updatedAt: '2025-01-05T00:00:00.000Z',
+      unitPrice: 13.75,
+      fuelGrade: 'gasoline92',
+    };
+    const saved = () => (saveFillUp.mock.calls as unknown as [Record<string, unknown>][]).at(-1)![0];
+
+    it('keeps the cost of an old fill when only its note changes', async () => {
+      fillUps.set([lastYear]);
+      vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+      const page = TestBed.createComponent(FillUpPage).componentInstance;
+      page.load('f1');
+      page.fuelPrices.set(board);
+      page.note.set('new note');
+      await page.save();
+      expect(saved()).toMatchObject({ id: 'f1', cost: 412.5, unitPrice: 13.75, note: 'new note' });
+    });
+
+    it('works the price out for an old fill that has only its cost', async () => {
+      fillUps.set([{ ...lastYear, liters: 7, cost: 100, unitPrice: undefined }]);
+      vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+      const page = TestBed.createComponent(FillUpPage).componentInstance;
+      page.load('f1');
+      page.fuelPrices.set(board);
+      await page.save();
+      expect(saved()).toMatchObject({ cost: 100 });
+    });
+
+    it('takes the total of the receipt over the official price, until another grade is picked', () => {
+      const page = TestBed.createComponent(FillUpPage).componentInstance;
+      page.fuelPrices.set(board);
+      page.fuelGrade.set('gasoline95');
+      page.scan.onApply!({ liters: 20, unitPrice: null, total: 500 } as never);
+      expect(page.unitPrice()).toBe(25);
+      page.fuelGrade.set('gasoline92');
+      page.onPriceChange('fuelGrade');
+      expect(page.unitPrice()).toBe(20.75);
+    });
+  });
+
   it('navigates to /fuel on second fill save without banner', async () => {
     fillUps.set([
       {

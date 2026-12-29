@@ -7,7 +7,7 @@ import {
   type MaintenancePdfOptions,
 } from './export-history';
 import type { FillUp, Maintenance } from './models';
-import { pdfBytes } from './pdf-theme';
+import { pdfBytes } from './pdf-bytes';
 
 /**
  * A report request, not a document. The document holds functions (page
@@ -30,7 +30,7 @@ export function pdfJobDoc(job: PdfJob): Record<string, unknown> {
   }
 }
 
-/** Build and render one report. Runs on the main thread or inside the worker. */
+/** Build and render one report, inside the worker. */
 export function pdfJobBytes(job: PdfJob): Promise<Uint8Array> {
   return pdfBytes(pdfJobDoc(job));
 }

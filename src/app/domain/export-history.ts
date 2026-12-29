@@ -253,8 +253,11 @@ function withUnit(n: number, unit: string, digits = 0): string {
 
 export type MaintenancePdfOptions = {
   rtl?: boolean;
-  /** Shown name (part or type). Defaults to a non-key otherLabel, else type. */
-  labelFor?: (row: Maintenance) => string;
+  /**
+   * Shown name (part or type) by record id: a function cannot reach the worker.
+   * Defaults to a non-key otherLabel, else type.
+   */
+  labels?: Readonly<Record<string, string>>;
 };
 
 export type FillUpPdfOptions = {
@@ -264,9 +267,10 @@ export type FillUpPdfOptions = {
   liters?: string;
 };
 
-function maintenanceLabel(row: Maintenance, labelFor?: (row: Maintenance) => string): string {
-  if (labelFor) {
-    return labelFor(row);
+function maintenanceLabel(row: Maintenance, labels: MaintenancePdfOptions['labels']): string {
+  const label = labels?.[row.id];
+  if (label) {
+    return label;
   }
   if (
     row.otherLabel &&
@@ -332,7 +336,7 @@ function maintenanceRow(row: Maintenance, opts?: MaintenancePdfOptions): string[
   const brand = row.partBrand?.trim() || row.partModel?.trim() || '';
   return [
     pdfDate(row.date),
-    cell(maintenanceLabel(row, opts?.labelFor)),
+    cell(maintenanceLabel(row, opts?.labels)),
     pdfNum(row.odometer),
     money(row.cost, row.currency) ?? '—',
     dueKm,

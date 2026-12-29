@@ -38,7 +38,8 @@ export type PassportCopy = {
   maintenance: string;
   maintEmpty: string;
   nextDocKind?: string;
-  typeLabel: (type: string, otherLabel?: string) => string;
+  /** Name of each maintenance record by id: a function cannot reach the worker. */
+  typeLabels: Readonly<Record<string, string>>;
   plate?: string;
   year?: string;
   tank?: string;
@@ -272,7 +273,7 @@ export function carPassportDoc(
         ledgerCard({
           rtl,
           kicker: pdfDate(row.date),
-          title: copy.typeLabel(row.type, row.otherLabel),
+          title: copy.typeLabels[row.id] ?? row.type,
           amount: known ? amount(row.cost ?? 0, 2, copy.currencyLabel) : copy.none,
           amountColor: known ? PDF.amber : PDF.muted,
           subtitle: amount(row.odometer, 0, copy.km),

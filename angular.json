@@ -32,6 +32,16 @@
                 "glob": "**/*",
                 "input": "src/assets",
                 "output": "assets"
+              },
+              {
+                "glob": "Roboto-{Regular,Medium}.ttf",
+                "input": "node_modules/pdfmake-rtl/fonts/Roboto",
+                "output": "assets/fonts"
+              },
+              {
+                "glob": "opencv.wasm",
+                "input": "node_modules/@techstark/opencv-js/dist",
+                "output": "ocr"
               }
             ],
             "styles": ["src/styles.scss"],
@@ -61,12 +71,27 @@
                 {
                   "glob": "**/*",
                   "input": "public",
-                  "ignore": ["drivelog-sw.js", "manifest.webmanifest", "screenshots/**"]
+                  "ignore": [
+                    "drivelog-sw.js",
+                    "manifest.webmanifest",
+                    "screenshots/{narrow,wide}-*",
+                    "icons/*.png"
+                  ]
                 },
                 {
                   "glob": "**/*",
                   "input": "src/assets",
                   "output": "assets"
+                },
+                {
+                  "glob": "Roboto-{Regular,Medium}.ttf",
+                  "input": "node_modules/pdfmake-rtl/fonts/Roboto",
+                  "output": "assets/fonts"
+                },
+                {
+                  "glob": "opencv.wasm",
+                  "input": "node_modules/@techstark/opencv-js/dist",
+                  "output": "ocr"
                 },
                 {
                   "glob": "**/*",

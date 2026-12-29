@@ -16,22 +16,24 @@ import { isNative } from '../core/platform';
 import { toLogicalOrder } from './rtl-order';
 
 const ORT_VERSION = '1.30.0';
-const WASM_PATHS = `https://cdn.jsdelivr.net/npm/onnxruntime-web@${ORT_VERSION}/dist/`;
+const ORT_CDN = `https://cdn.jsdelivr.net/npm/onnxruntime-web@${ORT_VERSION}/dist/`;
+/** The plain engine. The default one also carries WebGPU, unused here, and is twice the size. */
+const ORT_FILE = 'ort-wasm-simd-threaded';
 const ARABIC_REC_URL =
   'https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/arabic_PP-OCRv5_mobile_rec_onnx_infer.tar';
 
 /** Where each part of the reader comes from. */
 export function ocrFiles(native = isNative()) {
   if (!native) {
-    return { wasmPaths: WASM_PATHS, detection: undefined, recognition: { url: ARABIC_REC_URL } };
+    return {
+      wasmPaths: { mjs: `${ORT_CDN}${ORT_FILE}.mjs`, wasm: `${ORT_CDN}${ORT_FILE}.wasm` },
+      detection: undefined,
+      recognition: { url: ARABIC_REC_URL },
+    };
   }
   const file = (name: string) => new URL(`ocr/${name}`, document.baseURI).href;
   return {
-    // The plain engine. The default one also carries WebGPU and is twice the size.
-    wasmPaths: {
-      mjs: file('ort-wasm-simd-threaded.mjs'),
-      wasm: file('ort-wasm-simd-threaded.wasm'),
-    },
+    wasmPaths: { mjs: file(`${ORT_FILE}.mjs`), wasm: file(`${ORT_FILE}.wasm`) },
     detection: { url: file('PP-OCRv6_tiny_det_onnx_infer.tar') },
     recognition: { url: file('arabic_PP-OCRv5_mobile_rec_onnx_infer.tar') },
   };
@@ -65,7 +67,7 @@ async function getEngine(): Promise<OcrEngine> {
         ortOptions: {
           backend: 'wasm',
           // The SDK's type only knows a folder; it hands the value to ONNX Runtime, which takes both.
-          wasmPaths: files.wasmPaths as string,
+          wasmPaths: files.wasmPaths as unknown as string,
           numThreads: 1,
           simd: true,
         },
