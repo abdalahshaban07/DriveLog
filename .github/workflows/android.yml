@@ -66,7 +66,7 @@ jobs:
             -storepass:env ANDROID_KEYSTORE_PASSWORD -keyalg RSA -keysize 2048 -validity 2 -dname CN=test
           ANDROID_VERSION_CODE=1000 ./gradlew --no-daemon assembleRelease
           cp app/build/outputs/apk/release/app-release.apk ../apk/app.apk
-          ANDROID_VERSION_CODE=1010 ./gradlew --no-daemon assembleRelease testReleaseUnitTest
+          ANDROID_VERSION_CODE=1010 ./gradlew --no-daemon assembleRelease testDebugUnitTest
           cp app/build/outputs/apk/release/app-release.apk ../apk/app-next.apk
           # Two updates between those versions: pages that work, and pages that do not start.
           cd ..
