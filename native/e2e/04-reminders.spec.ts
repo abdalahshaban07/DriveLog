@@ -44,6 +44,17 @@ test('a planned reminder arrives closed and offline, and a tap opens its page', 
   await app.native('LocalNotifications', 'cancel', {
     notifications: pending.filter((n) => n.id !== ask!.id).map(({ id }) => ({ id })),
   });
+  // A notice about today can land late on a slow emulator.
+  await expect
+    .poll(
+      async () => {
+        await app.native('LocalNotifications', 'removeAllDeliveredNotifications');
+        await wait(4000);
+        return app.shown();
+      },
+      { timeout: 60_000 },
+    )
+    .toEqual([]);
   await app.leaveAndKill();
   expect(app.pid()).toBe(0);
   app.sh('cmd connectivity airplane-mode enable');

@@ -38,6 +38,8 @@ const key = execFileSync(
   'openssl',
   [
     'pkcs12',
+    // The key file was made by an older openssl, and openssl 3 reads those only when asked.
+    '-legacy',
     '-in',
     process.env.ANDROID_KEYSTORE_FILE,
     '-passin',
