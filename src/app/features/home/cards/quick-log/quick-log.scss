@@ -40,6 +40,10 @@
   margin-block-end: var(--space-3);
 }
 
+.quick-log__wide {
+  grid-column: 1 / -1;
+}
+
 .err {
   margin: 0 0 var(--space-2);
   color: var(--stop);

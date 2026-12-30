@@ -2,14 +2,17 @@ import { FormDrafts, bindFormDraft } from '../../data/form-draft';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Db } from '../../data/db';
+import { FillAmount, litersForAmount } from '../../domain/fill-amount';
 import {
   computeFillUpCost,
   lastFillUnitPriceFromHistory,
+  lastFillWasGas,
   lastFuelGrade,
   needsManualUnitPrice,
   priceForGrade,
   resolveUnitPrice,
 } from '../../domain/fill-up-cost';
+import { isGas } from '../../domain/fuel-kind';
 import { countryFromCurrency } from '../../domain/country';
 import { todayDateOnly } from '../../domain/dues';
 import { computeEconomySegments, recentEconomy } from '../../domain/economy';
@@ -57,10 +60,16 @@ const GRADE_KEYS: Record<FuelGrade, MsgKey> = {
   gasoline95: 'home.fuel95',
   diesel: 'home.fuelDiesel',
   solar: 'home.fuelSolar',
+  cng: 'fillUp.grade.cng',
   custom: 'fillUp.lastPaid',
 };
 
-type LogMode = 'fuel' | 'charge';
+type LogMode = 'fuel' | 'gas' | 'charge';
+const LOG_MODES: readonly { id: LogMode; label: MsgKey }[] = [
+  { id: 'fuel', label: 'fillUp.mode.fuel' },
+  { id: 'gas', label: 'fillUp.mode.gas' },
+  { id: 'charge', label: 'fillUp.mode.charge' },
+];
 
 @Component({
   selector: 'app-fill-up',
@@ -98,8 +107,10 @@ export class FillUpPage {
   private readonly route = inject(ActivatedRoute);
 
   readonly distanceKm = signal('');
-  readonly liters = signal('');
-  /** Did this fill leave the tank full? The range estimate anchors on the last full fill. */
+  /** Liters and money: type either one, the other follows. */
+  readonly fill = new FillAmount(() => this.unitPrice());
+  readonly liters = this.fill.liters;
+  /** The petrol or solar picked. Natural gas has a log mode of its own, see grade(). */
   readonly fuelGrade = signal<FuelGrade | null>(null);
   readonly date = signal(todayDateOnly());
   readonly placeLabel = signal('');
@@ -108,7 +119,6 @@ export class FillUpPage {
   readonly distanceError = signal('');
   readonly distanceWarn = signal('');
   readonly litersError = signal('');
-  readonly capacityWarn = signal('');
   readonly saving = signal(false);
   readonly editId = signal<string | null>(null);
   readonly confirmDelete = signal(false);
@@ -126,8 +136,13 @@ export class FillUpPage {
   readonly manualUnitPrice = signal('');
   /** What a liter really cost, from the receipt, the spoken amount or the saved record. Beats the board. */
   readonly paidUnitPrice = signal('');
+  /** Price of a cubic meter. No board publishes it, so it is typed once and remembered. */
+  readonly gasPrice = signal('');
   readonly nextDueBanner = signal(false);
+  readonly modes = LOG_MODES;
   readonly logMode = signal<LogMode>('fuel');
+  readonly gas = computed(() => this.logMode() === 'gas');
+  readonly grade = computed((): FuelGrade | null => (this.gas() ? 'cng' : this.fuelGrade()));
   readonly chargeOdo = signal('');
   readonly chargeKWh = signal('');
   readonly chargeCost = signal('');
@@ -139,7 +154,7 @@ export class FillUpPage {
   readonly softStation = signal<NearbyPoi | null>(null);
   readonly softStationDismissed = signal(false);
 
-  readonly lastUnit = computed(() => lastFillUnitPriceFromHistory(this.db.fillUps()));
+  readonly lastUnit = computed(() => lastFillUnitPriceFromHistory(this.db.fillUps(), this.gas()));
 
   /** Last logged fill, so the odometer strip can show date, volume, cost, and economy. */
   readonly lastFillGlance = computed(() => {
@@ -152,15 +167,16 @@ export class FillUpPage {
     if (!last) {
       return null;
     }
+    const gas = isGas(last);
     const eco = recentEconomy(
-      computeEconomySegments(fills.filter((f) => !f.carId || f.carId === car.id)),
+      computeEconomySegments(fills.filter((f) => !f.carId || f.carId === car.id), gas),
     );
     const currency = last.currency ?? this.db.settings().currency;
     return {
       date: this.i18n.formatDate(last.date, { day: 'numeric', month: 'short' }),
-      liters: this.i18n.formatUnit(last.liters, 'common.liters', 1),
+      liters: this.i18n.formatUnit(last.liters, gas ? 'common.m3' : 'common.liters', 1),
       cost: this.i18n.formatMoney(last.cost, currency),
-      economy: eco ? this.i18n.formatUnit(eco.l100, 'common.lPer100', 1) : null,
+      economy: eco ? this.i18n.formatUnit(eco.l100, gas ? 'common.m3Per100' : 'common.lPer100', 1) : null,
       place: last.placeLabel?.trim() || null,
     };
   });
@@ -196,7 +212,11 @@ export class FillUpPage {
 
   readonly pricesUnavailable = computed(() => this.pricesReady() && this.fuelPrices() == null);
 
-  readonly unitPrice = computed(() => {
+  readonly unitPrice = computed((): number | null => {
+    if (this.gas()) {
+      const typed = Number(this.gasPrice());
+      return typed > 0 ? typed : this.lastUnit();
+    }
     const paid = Number(this.paidUnitPrice());
     if (paid > 0) {
       return paid;
@@ -210,7 +230,7 @@ export class FillUpPage {
     );
   });
 
-  readonly litersNum = computed(() => Number(this.liters()) || 0);
+  readonly litersNum = this.fill.litersNum;
   readonly distanceNum = computed(() => Number(this.distanceKm()) || 0);
 
   /** The recent average as it will stand once this fill is saved. */
@@ -221,10 +241,14 @@ export class FillUpPage {
       return null;
     }
     const carId = this.db.car()?.id;
-    const segments = computeEconomySegments(
-      this.db.fillUps().filter((f) => !f.carId || f.carId === carId),
-    );
+    const fills = this.db.fillUps().filter((f) => !f.carId || f.carId === carId);
     const id = this.editId() ?? '';
+    // These km began at the fill before. On another fuel, they say nothing about this one.
+    const before = carId ? previousFillForCar(fills, carId, id || undefined) : undefined;
+    if (before && isGas(before) !== this.gas()) {
+      return null;
+    }
+    const segments = computeEconomySegments(fills, this.gas());
     const at = segments.findIndex((s) => s.endId === id);
     const typed = {
       startId: '',
@@ -237,7 +261,17 @@ export class FillUpPage {
     return recentEconomy([...(at < 0 ? segments : segments.slice(0, at)), typed])!.l100;
   });
 
+  readonly capacityWarn = computed(() => {
+    const cap = this.db.car()?.tankCapacityLiters;
+    return !this.gas() && cap != null && this.litersNum() > cap
+      ? this.i18n.t('fillUp.warn.overCapacity')
+      : '';
+  });
+
   readonly usingLastPaid = computed(() => {
+    if (this.gas()) {
+      return false;
+    }
     const grade = this.fuelGrade();
     if (!grade || this.paidUnitPrice()) {
       return false;
@@ -265,7 +299,7 @@ export class FillUpPage {
       Number.isFinite(liters) &&
       liters > 0 &&
       this.unitPrice() != null &&
-      this.fuelGrade() != null &&
+      this.grade() != null &&
       /^\d{4}-\d{2}-\d{2}$/.test(this.date()) &&
       !this.saving()
     );
@@ -312,10 +346,16 @@ export class FillUpPage {
       if (lastGrade) {
         this.fuelGrade.set(lastGrade);
       }
+      if (lastFillWasGas(this.db.fillUps())) {
+        this.logMode.set('gas');
+      }
       const car = this.db.car();
       if (car) {
         this.chargeOdo.set(String(car.currentOdometer));
       }
+    }
+    if (!this.gasPrice()) {
+      this.gasPrice.set(String(lastFillUnitPriceFromHistory(this.db.fillUps(), true) ?? ''));
     }
     this.draft = bindFormDraft(
       this.drafts,
@@ -323,6 +363,9 @@ export class FillUpPage {
       {
         distanceKm: this.distanceKm,
         liters: this.liters,
+        amount: this.fill.amount,
+        typed: this.fill.typed,
+        gasPrice: this.gasPrice,
         fuelGrade: this.fuelGrade,
         date: this.date,
         placeLabel: this.placeLabel,
@@ -351,9 +394,11 @@ export class FillUpPage {
     this.voice.onApply = (fill) => {
       const changed: string[] = [];
       if (fill.liters != null) {
-        this.liters.set(String(fill.liters));
-        this.onLitersChange();
+        this.onLiters(String(fill.liters));
         changed.push('liters');
+      } else if (fill.cost != null) {
+        this.onAmount(String(fill.cost));
+        changed.push('amount');
       }
       const car = this.db.car();
       const spokenOdo = fill.odometerKm;
@@ -434,9 +479,9 @@ export class FillUpPage {
   /** Merge an applied OCR pick into the form — never auto-saves. */
   private applyReceiptPick(pick: ReceiptPick): void {
     if (pick.liters != null) {
-      this.liters.set(String(pick.liters));
-      this.onLitersChange();
-      this.draft?.markChanged('liters');
+      this.onLiters(String(pick.liters));
+    } else if (pick.total != null) {
+      this.onAmount(String(pick.total));
     }
     // The pump total is what he paid. Derive the unit price from it so the saved
     // cost lands on that total instead of on a board or last-fill price.
@@ -531,7 +576,7 @@ export class FillUpPage {
     if (this.manualUnitPrice()) {
       return;
     }
-    const last = this.lastUnit();
+    const last = lastFillUnitPriceFromHistory(this.db.fillUps());
     if (last != null && last > 0) {
       this.manualUnitPrice.set(String(last));
       this.draft?.acceptProgrammaticChange('manualUnitPrice');
@@ -549,16 +594,30 @@ export class FillUpPage {
     const base = baseOdometerForDistance(car, this.db.fillUps(), id);
     this.distanceKm.set(String(Math.max(0, existing.odometer - base)));
     this.legacyDistanceEdit.set(false);
-    this.liters.set(String(existing.liters));
-    this.fuelGrade.set(existing.fuelGrade ?? 'custom');
-    if (existing.unitPrice != null && existing.unitPrice > 0) {
+    this.fill.setLiters(existing.liters);
+    const gas = isGas(existing);
+    if (gas) {
+      this.logMode.set('gas');
+      this.fuelGrade.set(lastFuelGrade(this.db.fillUps()));
+    } else {
+      this.fuelGrade.set(existing.fuelGrade ?? 'custom');
+    }
+    if (!gas && existing.unitPrice != null && existing.unitPrice > 0) {
       this.manualUnitPrice.set(String(existing.unitPrice));
     }
     // An old fill keeps the price of its day, whatever the board says now.
     if (existing.cost > 0 && existing.liters > 0) {
       const saved = existing.unitPrice ?? 0;
-      const fits = computeFillUpCost(existing.liters, saved) === existing.cost;
-      this.paidUnitPrice.set(String(fits ? saved : existing.cost / existing.liters));
+      let price = saved;
+      if (computeFillUpCost(existing.liters, saved) !== existing.cost) {
+        // Logged by its amount: the liters were rounded, not the money.
+        if (litersForAmount(existing.cost, saved) === existing.liters) {
+          this.fill.setAmount(existing.cost);
+        } else {
+          price = existing.cost / existing.liters;
+        }
+      }
+      (gas ? this.gasPrice : this.paidUnitPrice).set(String(price));
     }
     this.date.set(existing.date);
     this.placeLabel.set(existing.placeLabel ?? '');
@@ -568,7 +627,6 @@ export class FillUpPage {
     this.dateError.set('');
     this.locationError.set('');
     this.distanceWarn.set('');
-    this.capacityWarn.set('');
   }
 
   onDistanceChange(): void {
@@ -590,12 +648,18 @@ export class FillUpPage {
     } else if (result.warnKey) {
       this.distanceWarn.set(this.i18n.t(result.warnKey));
     }
-    this.checkCapacity();
   }
 
-  onLitersChange(): void {
+  onLiters(value: string): void {
+    this.fill.setLiters(value);
     this.litersError.set('');
-    this.checkCapacity();
+    this.draft?.markChanged('liters');
+  }
+
+  onAmount(value: string): void {
+    this.fill.setAmount(value);
+    this.litersError.set('');
+    this.draft?.markChanged('amount');
   }
 
   onPlaceLabelInput(event: Event): void {
@@ -635,16 +699,6 @@ export class FillUpPage {
       this.draft?.markChanged('placeLabel');
     } finally {
       this.locationBusy.set(false);
-    }
-  }
-
-  private checkCapacity(): void {
-    const cap = this.db.car()?.tankCapacityLiters;
-    const l = this.litersNum();
-    if (cap != null && l > cap) {
-      this.capacityWarn.set(this.i18n.t('fillUp.warn.overCapacity'));
-    } else {
-      this.capacityWarn.set('');
     }
   }
 
@@ -697,13 +751,13 @@ export class FillUpPage {
     const distance = this.distanceNum();
     const liters = this.litersNum();
     const unit = this.unitPrice();
-    const grade = this.fuelGrade();
+    const grade = this.grade();
     const date = this.date();
     const car = this.db.car();
     if (!car || unit == null || !grade) {
       return;
     }
-    const cost = computeFillUpCost(liters, unit);
+    const cost = this.fill.cost();
 
     let ok = true;
     const distCheck = validateFillDistance(
@@ -845,7 +899,7 @@ export class FillUpPage {
 
   private resetFormAfterFirstSave(): void {
     this.distanceKm.set('');
-    this.liters.set('');
+    this.fill.clear();
     this.paidUnitPrice.set('');
     this.date.set(todayDateOnly());
     this.placeLabel.set('');
@@ -854,7 +908,6 @@ export class FillUpPage {
     this.distanceError.set('');
     this.distanceWarn.set('');
     this.litersError.set('');
-    this.capacityWarn.set('');
     this.locationError.set('');
     this.nearbyStations.set([]);
     this.selectedStationId.set(null);
@@ -871,7 +924,7 @@ export class FillUpPage {
     } else {
       this.fuelGrade.set(null);
     }
-    const last = this.lastUnit();
+    const last = lastFillUnitPriceFromHistory(this.db.fillUps());
     this.manualUnitPrice.set(last != null && last > 0 ? String(last) : '');
   }
 }

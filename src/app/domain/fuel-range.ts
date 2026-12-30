@@ -1,4 +1,5 @@
 import { computeEconomySegments } from './economy';
+import { isGas, liquidFills } from './fuel-kind';
 import type { Car, FillUp } from './models';
 
 export interface FuelRangeEstimate {
@@ -73,6 +74,10 @@ export function estimateFuelRange(
     .sort((a, b) => a.odometer - b.odometer || a.createdAt.localeCompare(b.createdAt));
   const first = ordered[0]!;
   const last = ordered[ordered.length - 1]!;
+  // Two tanks and one odometer: how much petrol is left cannot be worked out.
+  if (ordered.slice(-TANK_REPLAY_FILLS).some(isGas)) {
+    return null;
+  }
 
   const odometerAhead = car.currentOdometer - last.odometer;
   const today = todayDay(now);
@@ -102,7 +107,7 @@ export function estimateFuelRange(
   const capacity =
     configured != null && Number.isFinite(configured) && configured > 0
       ? configured
-      : Math.max(...ordered.map((fill) => fill.liters));
+      : Math.max(...liquidFills(ordered).map((fill) => fill.liters));
 
   const burn = (km: number): number => (Math.max(0, km) * l100) / 100;
   let tank = 0;

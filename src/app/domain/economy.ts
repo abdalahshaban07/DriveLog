@@ -1,3 +1,4 @@
+import { isGas } from './fuel-kind';
 import type { EconomySegment, FillUp } from './models';
 
 function byOdometer(a: FillUp, b: FillUp): number {
@@ -13,13 +14,40 @@ function byOdometer(a: FillUp, b: FillUp): number {
  * by car). Liters and cost are that fill's own. Only the first fill, which has no
  * earlier reading, falls back to its stored trip distance. No full or partial tank
  * concept: every fill is just a fill.
+ *
+ * Every fuel together: right for money and distance, not for L/100 km.
  */
-export function computeEconomySegments(fillUps: readonly FillUp[]): EconomySegment[] {
+export function computeDistanceSegments(fillUps: readonly FillUp[]): EconomySegment[] {
+  return segmentsWhere(fillUps, () => true);
+}
+
+/**
+ * The same segments for one kind of fuel: L/100 km, or m³/100 km for gas. On a car that
+ * takes both, nobody knows how many of the km between a petrol and a gas fill ran on
+ * which, so only the stretches between two fills of the same kind count.
+ */
+export function computeEconomySegments(
+  fillUps: readonly FillUp[],
+  gas = false,
+): EconomySegment[] {
+  return segmentsWhere(
+    fillUps,
+    (end, prev) => isGas(end) === gas && (!prev || isGas(prev) === gas),
+  );
+}
+
+function segmentsWhere(
+  fillUps: readonly FillUp[],
+  counts: (end: FillUp, prev: FillUp | undefined) => boolean,
+): EconomySegment[] {
   const sorted = [...fillUps].sort(byOdometer);
   const segments: EconomySegment[] = [];
   for (let i = 0; i < sorted.length; i++) {
     const end = sorted[i]!;
     const prev = i > 0 ? sorted[i - 1] : undefined;
+    if (!counts(end, prev)) {
+      continue;
+    }
     const distance = odometerDistance(end, prev);
     if (!(distance > 0) || !(end.liters > 0) || !Number.isFinite(end.cost)) {
       continue;
@@ -43,11 +71,6 @@ export function odometerDistance(end: FillUp, prev: FillUp | undefined): number 
   }
   const stored = end.distanceKm;
   return stored != null && Number.isFinite(stored) && stored > 0 ? stored : 0;
-}
-
-/** Same as computeEconomySegments (kept so callers read the same). */
-export function computePerFillSegments(fillUps: readonly FillUp[]): EconomySegment[] {
-  return computeEconomySegments(fillUps);
 }
 
 /**
@@ -148,8 +171,7 @@ export function rollingCostPerKm(
   const from = windowStartDateOnly(now, windowDays);
   const to = dateOnlyFromDate(now);
 
-  const perFill = computePerFillSegments(fillUps);
-  const pool = perFill.length > 0 ? perFill : computeEconomySegments(fillUps);
+  const pool = computeDistanceSegments(fillUps);
   let totalCost = 0;
   let totalDistance = 0;
   for (const s of pool) {
@@ -275,6 +297,10 @@ export function fuelBillWhy(
 ): FuelBillWhy | null {
   // Same day window on both sides, so the reason is not an artefact of month length.
   const window = sameDayWindows(now);
+  // Liters and cubic meters do not add up, so no single price or volume explains the bill.
+  if (fillUps.some((f) => isGas(f) && f.date >= window.previousStart && f.date <= window.currentEnd)) {
+    return null;
+  }
   const current = monthFuelParts(fillUps, window.currentStart, window.currentEnd);
   const previous = monthFuelParts(fillUps, window.previousStart, window.previousEnd);
   if (current.cost <= 0 || previous.cost <= 0 || current.liters <= 0 || previous.liters <= 0) {
@@ -392,6 +418,11 @@ function windowFuelUse(
   for (let i = 0; i < sorted.length; i++) {
     const fill = sorted[i]!;
     if (fill.date < start || fill.date > end) {
+      continue;
+    }
+    if (isGas(fill)) {
+      // Km on gas are not km on petrol: the liters compare, the reason does not.
+      complete = false;
       continue;
     }
     any = true;

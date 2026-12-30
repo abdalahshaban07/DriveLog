@@ -1,5 +1,6 @@
 import { isNative } from '../core/platform';
 import { todayDateOnly } from './dues';
+import { isGas, liquidFills } from './fuel-kind';
 import type { DateOnly, FillUp, FuelGrade, Maintenance } from './models';
 import {
   metricBand,
@@ -89,6 +90,7 @@ export function formatFuelGradeLabel(grade: string | undefined | null): string {
       return '95';
     case 'diesel':
     case 'solar':
+    case 'cng':
     case 'custom':
       return grade;
     default:
@@ -419,7 +421,7 @@ function fillRow(row: FillUp): string[] {
     pdfDate(row.date),
     cell(row.placeLabel),
     pdfNum(row.odometer),
-    pdfNum(row.liters, 1),
+    isGas(row) ? `${pdfNum(row.liters, 1)} m³` : pdfNum(row.liters, 1),
     row.unitPrice != null && Number.isFinite(row.unitPrice)
       ? (money(row.unitPrice, row.currency) ?? '—')
       : '—',
@@ -440,12 +442,13 @@ export function fillUpsPdfDoc(
     (a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt),
   );
   const totalCost = ordered.reduce((sum, row) => sum + row.cost, 0);
-  const totalLiters = ordered.reduce((sum, row) => sum + row.liters, 0);
+  const liquid = liquidFills(ordered);
+  const totalLiters = liquid.reduce((sum, row) => sum + row.liters, 0);
   const metrics: PdfFact[] = [
     { label: copy.entries, value: pdfNum(ordered.length) },
     { label: copy.totalCost, value: pdfNum(totalCost, 2) },
   ];
-  if (copy.totalLiters) {
+  if (copy.totalLiters && liquid.length) {
     metrics.push({
       label: copy.totalLiters,
       value: withUnit(totalLiters, opts?.liters ?? '', 1),
@@ -458,7 +461,8 @@ export function fillUpsPdfDoc(
     });
   }
   if (copy.avgPrice && totalLiters > 0) {
-    metrics.push({ label: copy.avgPrice, value: pdfNum(totalCost / totalLiters, 2) });
+    const paid = liquid.reduce((sum, row) => sum + row.cost, 0);
+    metrics.push({ label: copy.avgPrice, value: pdfNum(paid / totalLiters, 2) });
   }
   const labels = monthLabels(copy);
   const meta = [copy.generated, copy.rangeLabel ?? ''].filter(Boolean);

@@ -11,9 +11,10 @@ import { Db } from '../../../../data/db';
 import { countryFuelPrices } from '../../../../data/remote';
 import { countryFromCurrency } from '../../../../domain/country';
 import { todayDateOnly } from '../../../../domain/dues';
+import { FillAmount } from '../../../../domain/fill-amount';
 import {
-  computeFillUpCost,
   lastFillUnitPriceFromHistory,
+  lastFillWasGas,
   lastFuelGrade,
   needsManualUnitPrice,
   resolveUnitPrice,
@@ -37,6 +38,7 @@ const GRADE_KEYS: Record<FuelGrade, MsgKey> = {
   gasoline95: 'home.fuel95',
   diesel: 'home.fuelDiesel',
   solar: 'home.fuelSolar',
+  cng: 'fillUp.grade.cng',
   custom: 'fillUp.lastPaid',
 };
 
@@ -56,13 +58,16 @@ export class QuickLog {
   private readonly priceWatch = inject(PriceWatch);
 
   readonly distanceKm = signal('');
-  readonly liters = signal('');
+  readonly fill = new FillAmount(() => this.unitPrice());
+  /** Asks for what the car took last time. The full form is there for the other fuel. */
+  readonly gas = signal(lastFillWasGas(this.db.fillUps()));
   readonly fuelGrade = signal<FuelGrade | null>(lastFuelGrade(this.db.fillUps()));
   readonly saving = signal(false);
   readonly error = signal('');
   readonly fuelPrices = signal<Awaited<ReturnType<typeof countryFuelPrices>>>(null);
   readonly pricesReady = signal(false);
   readonly manualUnitPrice = signal('');
+  readonly gasPrice = signal(String(lastFillUnitPriceFromHistory(this.db.fillUps(), true) ?? ''));
   /** What a liter really cost, from the spoken amount. Beats the board. */
   readonly paidUnitPrice = signal<number | null>(null);
 
@@ -74,7 +79,10 @@ export class QuickLog {
   readonly pricesUnavailable = computed(
     () => this.pricesReady() && this.fuelPrices() == null,
   );
-  readonly unitPrice = computed(() => {
+  readonly unitPrice = computed((): number | null => {
+    if (this.gas()) {
+      return Number(this.gasPrice()) || null;
+    }
     const paid = this.paidUnitPrice();
     if (paid != null) {
       return paid;
@@ -87,25 +95,26 @@ export class QuickLog {
       Number.isFinite(manual) && manual > 0 ? manual : null,
     );
   });
-  readonly litersNum = computed(() => Number(this.liters()) || 0);
   readonly distanceNum = computed(() => Number(this.distanceKm()) || 0);
-  readonly cost = computed(() => {
-    const unit = this.unitPrice();
-    return unit == null ? 0 : computeFillUpCost(this.litersNum(), unit);
-  });
   readonly canSave = computed(
     () =>
       this.distanceNum() > 0 &&
-      this.litersNum() > 0 &&
+      this.fill.litersNum() > 0 &&
       this.unitPrice() != null &&
-      this.fuelGrade() != null &&
+      (this.gas() || this.fuelGrade() != null) &&
       !this.saving(),
   );
 
   constructor() {
     this.voice.onApply = (fill) => {
+      // Speech is about liters and petrol grades.
+      if (fill.liters != null || fill.fuelGrade) {
+        this.gas.set(false);
+      }
       if (fill.liters != null) {
-        this.liters.set(String(fill.liters));
+        this.fill.setLiters(fill.liters);
+      } else if (fill.cost != null) {
+        this.fill.setAmount(fill.cost);
       }
       if (fill.distanceKm != null) {
         this.distanceKm.set(String(fill.distanceKm));
@@ -149,7 +158,7 @@ export class QuickLog {
   async save(): Promise<void> {
     this.error.set('');
     const car = this.db.car();
-    const grade = this.fuelGrade();
+    const grade = this.gas() ? 'cng' : this.fuelGrade();
     const unit = this.unitPrice();
     if (!car || !grade || unit == null) return;
 
@@ -168,15 +177,15 @@ export class QuickLog {
     try {
       await this.db.saveFillUp({
         odometer,
-        liters: this.litersNum(),
-        cost: this.cost(),
+        liters: this.fill.litersNum(),
+        cost: this.fill.cost(),
         unitPrice: unit,
         fuelGrade: grade,
         distanceKm: this.distanceNum(),
         date: todayDateOnly(),
       });
       this.distanceKm.set('');
-      this.liters.set('');
+      this.fill.clear();
       this.paidUnitPrice.set(null);
       this.saved.emit();
     } catch {

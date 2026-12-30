@@ -6,11 +6,11 @@ import type { HistoryRangePreset } from './export-history';
 import { activeMaintenanceDueRecords } from './maintenance-lifecycle';
 import {
   computeEconomySegments,
-  computePerFillSegments,
   tankEconomyVsAvg,
   TANK_ECONOMY_FLAT_PCT,
   COMPARE_MIN_FILLS,
 } from './economy';
+import { liquidFills } from './fuel-kind';
 import type { MsgKey } from '../i18n/en';
 import type {
   Breakdown,
@@ -768,11 +768,13 @@ function fuelLogFact(bag: PageLineBag): PageLineFact | null {
       return { id: 'fuelLogCost', period, dir: current > before ? 'up' : 'down' };
     }
   }
+  const liquid = liquidFills(fills);
+  if (!liquid.length) return null;
   return {
     id: 'fuelLogCount',
     period,
-    count: fills.length,
-    liters: round1(fills.reduce((sum, row) => sum + row.liters, 0)),
+    count: liquid.length,
+    liters: round1(liquid.reduce((sum, row) => sum + row.liters, 0)),
   };
 }
 
@@ -783,12 +785,14 @@ function gradeCompare(
   gradeLabel: string,
   labelGrade?: (grade: FuelGrade) => string,
 ): PageLineFact | null {
+  // A cubic meter against a liter is no comparison.
+  if (grade === 'cng') return null;
   const mine = unitPrice(fills.filter((row) => row.fuelGrade === grade));
   if (mine == null || !labelGrade || !gradeLabel.trim()) return null;
   let best: { grade: FuelGrade; liters: number; price: number } | null = null;
   const others = new Map<FuelGrade, FillUp[]>();
   for (const row of fills) {
-    if (!row.fuelGrade || row.fuelGrade === grade) continue;
+    if (!row.fuelGrade || row.fuelGrade === grade || row.fuelGrade === 'cng') continue;
     others.set(row.fuelGrade, [...(others.get(row.fuelGrade) ?? []), row]);
   }
   for (const [id, rows] of others) {
@@ -854,8 +858,7 @@ function dominantMaint(rows: readonly Maintenance[], bag: PageLineBag): string |
 function windowEconomy(bag: PageLineBag): 'worse' | 'better' | 'flat' | null {
   const from = bag.chartsFrom ?? '';
   const to = bag.chartsTo ?? '';
-  const perFill = computePerFillSegments(bag.fills);
-  const segments = perFill.length ? perFill : computeEconomySegments(bag.fills);
+  const segments = computeEconomySegments(bag.fills);
   const byId = new Map(bag.fills.map((row) => [row.id, row]));
   let inLiters = 0;
   let inDistance = 0;

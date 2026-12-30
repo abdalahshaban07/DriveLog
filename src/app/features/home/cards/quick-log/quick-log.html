@@ -7,16 +7,25 @@
 
   <div class="quick-log__row">
     <app-numeric-field
-      [label]="i18n.t('fillUp.liters')"
-      [(value)]="liters"
+      [label]="i18n.t(gas() ? 'fillUp.gasVolume' : 'fillUp.liters')"
+      [value]="fill.litersText()"
+      (valueChange)="fill.setLiters($event)"
     />
     <app-numeric-field
+      [label]="i18n.t('fillUp.amountPaid')"
+      [value]="fill.amountText()"
+      (valueChange)="fill.setAmount($event)"
+    />
+    <app-numeric-field
+      class="quick-log__wide"
       [label]="i18n.t('fillUp.distanceKm')"
       [(value)]="distanceKm"
     />
   </div>
 
-  @if (needsManualPrice()) {
+  @if (gas()) {
+    <app-numeric-field [label]="i18n.t('fillUp.gasPrice')" [(value)]="gasPrice" />
+  } @else if (needsManualPrice()) {
     <app-numeric-field
       [label]="i18n.t('fillUp.unitPrice')"
       [(value)]="manualUnitPrice"

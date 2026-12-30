@@ -1,4 +1,5 @@
 import { inActivePeriod, type PeriodTotals } from './expense-period';
+import { liquidFills } from './fuel-kind';
 import type { Breakdown, ExpenseCategory, ExpensePeriod, FillUp, Maintenance } from './models';
 
 export interface ReportMixSlice {
@@ -40,7 +41,7 @@ export function buildReportBrief(input: {
     ['other', input.totals.other],
   ];
   return {
-    liters: fills.reduce((sum, fill) => sum + fill.liters, 0),
+    liters: liquidFills(fills).reduce((sum, fill) => sum + fill.liters, 0),
     fillCount: fills.length,
     distanceKm: fills.reduce((sum, fill) => sum + (fill.distanceKm ?? 0), 0),
     maintCount: datedInPeriod(input.maintenance, input.period).length,

@@ -30,26 +30,18 @@
     [attr.aria-label]="i18n.t('fillUp.modeLabel')"
     (keydown)="onGroupKey($event)"
   >
-    <button
-      type="button"
-      role="radio"
-      class="log-mode__btn"
-      [class.log-mode__btn--on]="logMode() === 'fuel'"
-      [attr.aria-checked]="logMode() === 'fuel'"
-      (click)="setLogMode('fuel')"
-    >
-      {{ i18n.t('fillUp.mode.fuel') }}
-    </button>
-    <button
-      type="button"
-      role="radio"
-      class="log-mode__btn"
-      [class.log-mode__btn--on]="logMode() === 'charge'"
-      [attr.aria-checked]="logMode() === 'charge'"
-      (click)="setLogMode('charge')"
-    >
-      {{ i18n.t('fillUp.mode.charge') }}
-    </button>
+    @for (mode of modes; track mode.id) {
+      <button
+        type="button"
+        role="radio"
+        class="log-mode__btn"
+        [class.log-mode__btn--on]="logMode() === mode.id"
+        [attr.aria-checked]="logMode() === mode.id"
+        (click)="setLogMode(mode.id)"
+      >
+        {{ i18n.t(mode.label) }}
+      </button>
+    }
   </div>
 
   @if (nextDueBanner()) {
@@ -137,9 +129,11 @@
     </section>
   }
 
-  @if (logMode() === 'fuel') {
+  @if (logMode() !== 'charge') {
     <section class="console card receipt-slip" [attr.aria-label]="i18n.t('fillUp.title')">
-      <app-voice-log />
+      @if (!gas()) {
+        <app-voice-log />
+      }
       <div class="console__pair">
         <app-date-field
           [label]="i18n.t('fillUp.date')"
@@ -158,7 +152,7 @@
           @if (liveEconomy(); as eco) {
             <p class="pair-eco hint" role="status">
               {{
-                i18n.t('fillUp.economyLive', {
+                i18n.t(gas() ? 'fillUp.economyLiveGas' : 'fillUp.economyLive', {
                   value: i18n.formatNumber(eco, { maximumFractionDigits: 1 }),
                 })
               }}
@@ -172,31 +166,41 @@
 
       <div class="console__pair">
         <app-numeric-field
-          [label]="i18n.t('fillUp.liters')"
-          [(value)]="liters"
+          [label]="i18n.t(gas() ? 'fillUp.gasVolume' : 'fillUp.liters')"
+          [value]="fill.litersText()"
           [error]="litersError()"
-          (valueChange)="onLitersChange(); draft?.markChanged('liters')"
+          (valueChange)="onLiters($event)"
         />
-        <div class="pair-col">
-          <span class="label">{{ i18n.t('fillUp.total') }}</span>
-          <app-receipt-preview
-            [liters]="litersNum()"
-            [unitPrice]="unitPrice()"
-            [currency]="db.settings().currency"
-          />
-          @if (usingLastPaid()) {
-            <p class="cost-hint hint" role="status">
-              {{ i18n.t('fillUp.costOverrideHint') }}
-            </p>
-          }
-        </div>
+        <app-numeric-field
+          [label]="i18n.t('fillUp.amountPaid')"
+          [value]="fill.amountText()"
+          (valueChange)="onAmount($event)"
+        />
       </div>
+      <p class="hint">{{ i18n.t(gas() ? 'fillUp.eitherHintGas' : 'fillUp.eitherHint') }}</p>
+      <app-receipt-preview
+        [liters]="litersNum()"
+        [unitPrice]="unitPrice()"
+        [total]="fill.cost()"
+        [currency]="db.settings().currency"
+      />
+      @if (usingLastPaid()) {
+        <p class="cost-hint hint" role="status">
+          {{ i18n.t('fillUp.costOverrideHint') }}
+        </p>
+      }
       @if (capacityWarn()) {
         <p class="hint" role="status">{{ capacityWarn() }}</p>
       }
 
       <div class="fuel-block">
-        @if (pricesBusy()) {
+        @if (gas()) {
+          <app-numeric-field
+            [label]="i18n.t('fillUp.gasPrice')"
+            [(value)]="gasPrice"
+            (valueChange)="draft?.markChanged('gasPrice')"
+          />
+        } @else if (pricesBusy()) {
           <p class="hint skeleton" role="status">{{ i18n.t('common.loading') }}</p>
         } @else {
           @if (pricesUnavailable()) {
@@ -221,7 +225,7 @@
         }
       </div>
 
-      @if (showTankHint()) {
+      @if (showTankHint() && !gas()) {
         <p class="hint tank-hint">{{ i18n.t('fillUp.tankSizeHint') }}</p>
       }
 
@@ -298,7 +302,9 @@
         (valueChange)="draft?.markChanged('note')"
       />
 
-      <app-fill-up-scan />
+      @if (!gas()) {
+        <app-fill-up-scan />
+      }
     </section>
   } @else {
     <section class="console card receipt-slip" [attr.aria-label]="i18n.t('charge.title')">

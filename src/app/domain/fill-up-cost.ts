@@ -1,4 +1,5 @@
 import type { CountryFuelPrices } from '../data/remote';
+import { isGas, liquidFills } from './fuel-kind';
 import type { FillUp, FuelGrade } from './models';
 
 /** Round to 2 decimal places for currency storage. */
@@ -25,6 +26,7 @@ export function priceForGrade(
       return prices.diesel;
     case 'solar':
       return prices.solar;
+    case 'cng':
     case 'custom':
       return null;
     default: {
@@ -82,8 +84,12 @@ export function resolveUnitPrice(
   return pickUnitPrice(grade, countryPrices, lastUnitPrice);
 }
 
-export function lastFillUnitPriceFromHistory(fills: readonly FillUp[]): number | null {
-  const sorted = [...fills].sort(
+/** A liter of petrol says nothing about a cubic meter of gas, so each looks at its own. */
+export function lastFillUnitPriceFromHistory(
+  fills: readonly FillUp[],
+  gas = false,
+): number | null {
+  const sorted = fills.filter((f) => isGas(f) === gas).sort(
     (a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt),
   );
   for (const f of sorted) {
@@ -97,8 +103,16 @@ export function lastFillUnitPriceFromHistory(fills: readonly FillUp[]): number |
   return null;
 }
 
+export function lastFillWasGas(fills: readonly FillUp[]): boolean {
+  const last = [...fills].sort(
+    (a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt),
+  )[0];
+  return last != null && isGas(last);
+}
+
+/** The petrol or solar used last. Gas is not a grade to pick, see lastFillWasGas(). */
 export function lastFuelGrade(fills: readonly FillUp[]): FuelGrade | null {
-  const sorted = [...fills].sort(
+  const sorted = liquidFills(fills).sort(
     (a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt),
   );
   const grade = sorted.find((f) => f.fuelGrade)?.fuelGrade ?? null;

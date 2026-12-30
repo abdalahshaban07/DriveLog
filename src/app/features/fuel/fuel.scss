@@ -100,6 +100,10 @@
   border-block-start: 1px dashed color-mix(in srgb, var(--paper-muted) 50%, transparent);
 }
 
+.ledger__stats--both {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .ledger__stats strong {
   display: block;
   margin-block-start: 2px;

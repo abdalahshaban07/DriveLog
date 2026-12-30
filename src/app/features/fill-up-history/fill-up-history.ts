@@ -9,12 +9,9 @@ import {
   downloadFile,
   type HistoryRangePreset,
 } from '../../domain/export-history';
-import {
-  computeEconomySegments,
-  efficiencyBelowBaseline,
-  overallLitersPer100Km,
-  runningEconomy,
-} from '../../domain/economy';
+import { efficiencyBelowBaseline, overallLitersPer100Km } from '../../domain/economy';
+import { averageAfterEachFill } from '../../domain/fuel-dashboard';
+import { isGas } from '../../domain/fuel-kind';
 import { kWhPer100Km } from '../../domain/charge-economy';
 import {
   mergeEnergyHistory,
@@ -34,7 +31,7 @@ import { PeriodRange } from '../../ui/period-range';
 import { FUEL_TABS, SectionTabs } from '../../ui/section-tabs/section-tabs';
 import { SelectField } from '../../ui/select-field';
 
-const GRADE_ORDER: readonly FuelGrade[] = ['gasoline92', 'gasoline95', 'solar', 'diesel', 'custom'];
+const GRADE_ORDER: readonly FuelGrade[] = ['gasoline92', 'gasoline95', 'solar', 'diesel', 'cng', 'custom'];
 
 type GradeFilter = FuelGrade | 'all';
 type TypeFilter = EnergyKind | 'all';
@@ -66,11 +63,16 @@ export class FillUpHistoryPage {
   private readonly averageL100 = computed(
     () =>
       new Map(
-        runningEconomy(computeEconomySegments(this.db.fillUps())).map((p) => [p.endId, p.l100]),
+        averageAfterEachFill(this.db.fillUps()).map((p) => [p.endId, p.l100]),
       ),
   );
 
+  readonly isGas = isGas;
+
   ecoTone(fill: FillUp): 'good' | 'bad' | null {
+    if (isGas(fill)) {
+      return null;
+    }
     const rate = this.l100(fill);
     const usual = this.usualL100();
     if (rate == null || usual == null || usual <= 0) {
@@ -190,19 +192,21 @@ export class FillUpHistoryPage {
   readonly periodTotals = computed(() => {
     let total = 0;
     let liters = 0;
+    let gas = 0;
     let kWh = 0;
     let km = 0;
     let hasKm = false;
     for (const group of this.groupedRows()) {
       total += group.total;
       liters += group.liters;
+      gas += group.gas;
       kWh += group.kWh;
       if (group.km != null) {
         km += group.km;
         hasKm = true;
       }
     }
-    return { total, liters, kWh, km: hasKm ? km : null };
+    return { total, liters, gas, kWh, km: hasKm ? km : null };
   });
 
   readonly groupedRows = computed(() => {
@@ -217,10 +221,15 @@ export class FillUpHistoryPage {
       let km = 0;
       let hasKm = false;
       let liters = 0;
+      let gas = 0;
       let kWh = 0;
       for (const item of items) {
         if (item.kind === 'fuel') {
-          liters += item.row.liters;
+          if (isGas(item.row)) {
+            gas += item.row.liters;
+          } else {
+            liters += item.row.liters;
+          }
           const d = this.kmDriven(item.row);
           if (d != null) {
             km += d;
@@ -239,6 +248,7 @@ export class FillUpHistoryPage {
         items,
         total: items.reduce((sum, i) => sum + i.row.cost, 0),
         liters,
+        gas,
         kWh,
         km: hasKm ? km : null,
       };

@@ -11,6 +11,7 @@ const GRADE_KEYS: Record<FuelGrade, MsgKey> = {
   gasoline95: 'home.fuel95',
   diesel: 'home.fuelDiesel',
   solar: 'home.fuelSolar',
+  cng: 'fillUp.grade.cng',
   custom: 'fillUp.lastPaid',
 };
 

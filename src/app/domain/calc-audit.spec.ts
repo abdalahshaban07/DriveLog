@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  computePerFillSegments,
+  computeEconomySegments,
   fuelMonthCompare,
   monthFuelSpend,
   rollingCostPerKm,
@@ -20,7 +20,7 @@ function f(p: Partial<FillUp> & Pick<FillUp, 'id' | 'odometer' | 'liters' | 'cos
 describe('calculation audit (hand-computed fixtures)', () => {
   it('per-fill L/100km and cost/km match hand math', () => {
     // 37.5 L over 250 km = 15 L/100km; 525 EGP / 250 km = 2.1 per km
-    const [s] = computePerFillSegments([
+    const [s] = computeEconomySegments([
       f({ id: 'a', odometer: 1250, liters: 37.5, cost: 525, distanceKm: 250 }),
     ]);
     expect(s?.litersPer100Km).toBeCloseTo(15, 10);
@@ -34,7 +34,7 @@ describe('calculation audit (hand-computed fixtures)', () => {
       f({ id: 'u', odometer: 300, liters: 10, cost: 100 }),
     ];
     // Odometer gaps only: the first fill has no earlier reading and a bad stored distance, so no point.
-    const segs = computePerFillSegments(rows);
+    const segs = computeEconomySegments(rows);
     expect(segs.map((x) => x.endId)).toEqual(['n', 'u']);
     expect(segs.every((x) => Number.isFinite(x.litersPer100Km) && x.distanceKm === 100)).toBe(true);
     expect(rollingCostPerKm([rows[0]!], new Date(2026, 2, 12))).toBeNull();
@@ -132,7 +132,7 @@ describe('distance comes from odometer readings only', () => {
       f({ id: 'p', odometer: 1150, liters: 20, cost: 100, distanceKm: 150, date: '2026-03-05', createdAt: '2026-03-05T08:00:00.000Z' }),
       f({ id: 'b', odometer: 1250, liters: 30, cost: 180, distanceKm: 100, date: '2026-03-10', createdAt: '2026-03-10T08:00:00.000Z' }),
     ];
-    const segs = computePerFillSegments(rows);
+    const segs = computeEconomySegments(rows);
     expect(segs.map((s) => s.endId)).toEqual(['a', 'p', 'b']);
     expect(segs.map((s) => s.distanceKm)).toEqual([400, 150, 100]);
     expect(segs[1]!.litersPer100Km).toBeCloseTo((20 / 150) * 100, 10);
@@ -146,7 +146,7 @@ describe('distance comes from odometer readings only', () => {
       f({ id: 'a', odometer: 1000, liters: 30, cost: 300, distanceKm: 400, date: '2026-03-01' }),
       f({ id: 'b', odometer: 1200, liters: 20, cost: 200, distanceKm: 999, date: '2026-03-10', createdAt: '2026-03-10T08:00:00.000Z' }),
     ];
-    const segs = computePerFillSegments(rows);
+    const segs = computeEconomySegments(rows);
     expect(segs[1]!.distanceKm).toBe(200);
     expect(segs[1]!.litersPer100Km).toBeCloseTo(10, 10);
   });
@@ -157,7 +157,7 @@ describe('distance comes from odometer readings only', () => {
       f({ id: 'b', odometer: 250, liters: 12, cost: 120, date: '2026-03-02', createdAt: '2026-03-02T08:00:00.000Z' }),
     ];
     const flagged = base.map((r) => ({ ...r, tankFull: true, partial: true }) as typeof r);
-    expect(computePerFillSegments(flagged)).toEqual(computePerFillSegments(base));
+    expect(computeEconomySegments(flagged)).toEqual(computeEconomySegments(base));
   });
 });
 

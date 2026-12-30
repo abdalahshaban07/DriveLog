@@ -1,12 +1,13 @@
 import {
+  computeDistanceSegments,
   computeEconomySegments,
-  computePerFillSegments,
   fuelMonthCompare,
   economyVsUsual,
   monthFuelSpend,
   recentEconomy,
   runningEconomy,
 } from './economy';
+import { isGas } from './fuel-kind';
 import type { EconomySegment, FillUp, FuelGrade } from './models';
 
 export interface FuelDashboardMetrics {
@@ -19,6 +20,13 @@ export interface FuelDashboardMetrics {
   recentFills: number;
   overallKmPerL: number | null;
   recentKmPerL: number | null;
+  /** The averages are cubic meters of gas, not liters. */
+  gas: boolean;
+}
+
+/** Gas when it is asked for, or when the car has never taken anything else. */
+function showsGas(fills: readonly FillUp[], grade: FuelGrade | 'all'): boolean {
+  return grade === 'cng' || (grade === 'all' && fills.length > 0 && fills.every(isGas));
 }
 
 function filterByGrade(fills: readonly FillUp[], grade: FuelGrade | 'all'): FillUp[] {
@@ -46,17 +54,20 @@ export function fuelDashboardMetrics(
   const overall = weightedL100(segments);
   const recent = eco?.l100 ?? null;
   return {
-    costPerKm: eco?.costPerKm ?? null,
+    costPerKm: recentEconomy(costSegments(fills, grade))?.costPerKm ?? null,
     monthSpend: monthFuelSpend(filtered, now),
     overallL100: overall ?? recent,
     recentL100: recent,
     recentFills: eco?.fills ?? 0,
     overallKmPerL: kmPerL(overall ?? recent),
     recentKmPerL: kmPerL(recent),
+    gas: showsGas(fills, grade),
   };
 }
 
 export interface FuelBoard {
+  /** The averages are cubic meters of gas, not liters. */
+  gas: boolean;
   monthSpend: number;
   previousSpend: number;
   /** Positive = spent more than last month. Null when both months are empty. */
@@ -64,6 +75,8 @@ export interface FuelBoard {
   /** Windows the delta compares: day 1..today, and the same days last month. */
   window: { currentEnd: string; previousEnd: string } | null;
   monthLiters: number;
+  /** Cubic meters of natural gas. */
+  monthGas: number;
   monthKm: number;
   monthCount: number;
   costPerKm: number | null;
@@ -99,11 +112,6 @@ export interface SparklineGeometry {
   referenceY: number | null;
 }
 
-function segmentsFor(fills: readonly FillUp[]): EconomySegment[] {
-  const perFill = computePerFillSegments(fills);
-  return perFill.length > 0 ? perFill : computeEconomySegments(fills);
-}
-
 /**
  * Segments are odometer gaps, so they must come from every fill of the car.
  * Filtering fills by grade first would pair two same-grade fills across the
@@ -113,7 +121,19 @@ function segmentsForGrade(
   fills: readonly FillUp[],
   grade: FuelGrade | 'all',
 ): EconomySegment[] {
-  const segments = segmentsFor(fills);
+  return ofGrade(computeEconomySegments(fills, showsGas(fills, grade)), fills, grade);
+}
+
+/** Every km costs money, whichever fuel it ran on. */
+function costSegments(fills: readonly FillUp[], grade: FuelGrade | 'all'): EconomySegment[] {
+  return ofGrade(computeDistanceSegments(fills), fills, grade);
+}
+
+function ofGrade(
+  segments: EconomySegment[],
+  fills: readonly FillUp[],
+  grade: FuelGrade | 'all',
+): EconomySegment[] {
   if (grade === 'all') {
     return segments;
   }
@@ -137,6 +157,11 @@ function weightedL100(segments: readonly EconomySegment[]): number | null {
   return (liters / distance) * 100;
 }
 
+/** Each fill against its own fuel: liters for petrol, cubic meters for gas. */
+export function averageAfterEachFill(fills: readonly FillUp[]): { endId: string; l100: number }[] {
+  return [false, true].flatMap((gas) => runningEconomy(computeEconomySegments(fills, gas)));
+}
+
 export function fuelBoard(
   fills: readonly FillUp[],
   grade: FuelGrade | 'all' = 'all',
@@ -152,13 +177,18 @@ export function fuelBoard(
   const m = String(now.getMonth() + 1).padStart(2, '0');
   const prefix = `${y}-${m}`;
   let monthLiters = 0;
+  let monthGas = 0;
   let monthKm = 0;
   let monthCount = 0;
   for (const f of filtered) {
     if (!f.date.startsWith(prefix)) {
       continue;
     }
-    monthLiters += f.liters;
+    if (isGas(f)) {
+      monthGas += f.liters;
+    } else {
+      monthLiters += f.liters;
+    }
     monthCount += 1;
     const distance = f.distanceKm;
     if (distance != null && Number.isFinite(distance) && distance > 0) {
@@ -166,6 +196,7 @@ export function fuelBoard(
     }
   }
   return {
+    gas: metrics.gas,
     monthSpend: metrics.monthSpend,
     previousSpend: compare?.previous ?? 0,
     deltaPct: compare?.deltaPct ?? null,
@@ -173,6 +204,7 @@ export function fuelBoard(
       ? { currentEnd: compare.currentEnd, previousEnd: compare.previousEnd }
       : null,
     monthLiters,
+    monthGas,
     monthKm,
     monthCount,
     costPerKm: metrics.costPerKm,
@@ -183,7 +215,9 @@ export function fuelBoard(
     overallKmPerL: kmPerL(overall),
     economyDeltaPct: economyVsUsual(segments)?.deltaPct ?? null,
     series: running.slice(-8).map((s) => s.l100),
-    l100ByFillId: new Map(running.map((s) => [s.endId, s.l100])),
+    l100ByFillId: new Map(
+      (grade === 'all' ? averageAfterEachFill(fills) : running).map((s) => [s.endId, s.l100]),
+    ),
   };
 }
 

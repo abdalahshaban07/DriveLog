@@ -49,7 +49,17 @@
     @if (windowBasis(); as basis) {
       <p class="ledger__line ledger__line--basis">{{ basis }}</p>
     }
-    <div class="ledger__stats">
+    <div class="ledger__stats" [class.ledger__stats--both]="!b.gas && b.monthGas > 0 && b.monthLiters > 0">
+      @if (b.gas || b.monthGas > 0) {
+        <div>
+          <span class="ledger__label">{{ i18n.t('fuel.gasVolume') }}</span>
+          <strong>
+            <bdi dir="ltr">{{ i18n.formatNumber(b.monthGas, { maximumFractionDigits: 1 }) }}</bdi>
+            {{ i18n.t('common.m3') }}
+          </strong>
+        </div>
+      }
+      @if (!b.gas && (b.monthLiters > 0 || b.monthGas === 0)) {
       <div>
         <span class="ledger__label">{{ i18n.t('fillUp.liters') }}</span>
         <strong [class.metric--ghost]="!hasFills()">
@@ -62,6 +72,7 @@
           }
         </strong>
       </div>
+      }
       <div>
         <span class="ledger__label">{{ i18n.t('fuel.monthDistance') }}</span>
         <strong [class.metric--ghost]="b.monthKm <= 0">
@@ -157,7 +168,7 @@
                 <bdi dir="ltr">{{
                   i18n.formatNumber(row.liters, { maximumFractionDigits: 1 })
                 }}</bdi>
-                {{ i18n.t('common.liters') }}
+                {{ i18n.t(isGas(row) ? 'common.m3' : 'common.liters') }}
               </span>
               @if (row.distanceKm != null && row.distanceKm > 0) {
                 <span>
@@ -166,10 +177,10 @@
                 </span>
               }
               @if (rowL100(row.id); as l100) {
-                <span class="recent__eco" [class.recent__eco--high]="thirsty(l100)">
+                <span class="recent__eco" [class.recent__eco--high]="thirsty(row, l100)">
                   {{ i18n.t('fuel.average') }}
                   <bdi dir="ltr">{{ formatL100(l100) }}</bdi>
-                  {{ i18n.t('fuel.lPer100') }}
+                  {{ i18n.t(isGas(row) ? 'fuel.m3Per100' : 'fuel.lPer100') }}
                 </span>
               }
             </span>

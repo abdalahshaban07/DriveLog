@@ -254,6 +254,48 @@ describe('FillUpPage', () => {
       expect(saved()).toMatchObject({ cost: 100 });
     });
 
+    it('saves the amount exactly as typed, and opens it again the same way', async () => {
+      fillUps.set([lastYear]);
+      vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+      const page = TestBed.createComponent(FillUpPage).componentInstance;
+      page.fuelPrices.set({ gasoline92: 24 } as never);
+      page.onAmount('500');
+      page.distanceKm.set('250');
+      expect(page.canSave()).toBe(true);
+      await page.save();
+      expect(saved()).toMatchObject({ liters: 20.83, cost: 500, unitPrice: 24 });
+
+      fillUps.set([{ ...lastYear, id: 'f2', liters: 20.83, cost: 500, unitPrice: 24 }]);
+      const again = TestBed.createComponent(FillUpPage).componentInstance;
+      again.load('f2');
+      expect([again.fill.amountText(), again.unitPrice()]).toEqual(['500', 24]);
+      await again.save();
+      expect(saved()).toMatchObject({ id: 'f2', liters: 20.83, cost: 500, unitPrice: 24 });
+    });
+
+    it('logs natural gas at its own price, and starts with gas the next time', async () => {
+      fillUps.set([lastYear]);
+      vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+      const page = TestBed.createComponent(FillUpPage).componentInstance;
+      page.fuelPrices.set(board);
+      page.setLogMode('gas');
+      page.distanceKm.set('100');
+      page.onAmount('70');
+      // The petrol price must not stand in for the gas one.
+      expect(page.canSave()).toBe(false);
+      page.gasPrice.set('7');
+      await page.save();
+      expect(saved()).toMatchObject({ fuelGrade: 'cng', liters: 10, cost: 70, unitPrice: 7 });
+
+      fillUps.set([
+        lastYear,
+        { ...lastYear, id: 'g1', date: '2025-02-01', liters: 10, cost: 70, unitPrice: 7, fuelGrade: 'cng' },
+      ]);
+      localStorage.clear();
+      const next = TestBed.createComponent(FillUpPage).componentInstance;
+      expect([next.logMode(), next.gasPrice(), next.fuelGrade()]).toEqual(['gas', '7', 'gasoline92']);
+    });
+
     it('takes the total of the receipt over the official price, until another grade is picked', () => {
       const page = TestBed.createComponent(FillUpPage).componentInstance;
       page.fuelPrices.set(board);

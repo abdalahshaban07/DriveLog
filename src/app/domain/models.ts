@@ -24,9 +24,10 @@ export const LOOKS: readonly Look[] = [
   'plasma',
 ] as const;
 export const DEFAULT_LOOK: Look = 'receipt';
-export type FuelGrade = 'gasoline92' | 'gasoline95' | 'diesel' | 'solar' | 'custom';
-/** Grades with an official board price; `custom` has none and is never watched. */
-export type WatchedGrade = Exclude<FuelGrade, 'custom'>;
+/** `cng` is natural gas, in cubic meters: see fuel-kind.ts. */
+export type FuelGrade = 'gasoline92' | 'gasoline95' | 'diesel' | 'solar' | 'cng' | 'custom';
+/** Grades with an official board price; the others have none and are never watched. */
+export type WatchedGrade = Exclude<FuelGrade, 'custom' | 'cng'>;
 export const WATCHED_GRADES: readonly WatchedGrade[] = [
   'gasoline92',
   'gasoline95',
