@@ -68,15 +68,18 @@ export class NativeShell {
     );
     effect(
       () => {
-        const { color, colorScheme } = this.i18n.chrome();
-        const ink = this.i18n.pageInk();
+        this.i18n.chrome();
+        this.i18n.pageInk();
         this.db.settings().look;
-        void splashGone().then(() =>
-          Phone.paintBars({
+        // Read when it paints: several changes can wait for the splash, and they end in any order.
+        void splashGone().then(() => {
+          const { color, colorScheme } = this.i18n.chrome();
+          const ink = this.i18n.pageInk();
+          return Phone.paintBars({
             color: ink ?? pageColor(document) ?? color,
             dark: ink !== null || colorScheme === 'dark',
-          }),
-        );
+          });
+        });
       },
       { injector: this.injector },
     );

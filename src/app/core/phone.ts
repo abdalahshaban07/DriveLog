@@ -27,6 +27,11 @@ export interface WidgetTexts {
   next: string;
 }
 
+export interface PagesBuild {
+  build: number;
+  ready: number;
+}
+
 /** android/app/src/main/java/.../PhonePlugin.java. Import it lazily: Android only. */
 export interface PhonePlugin {
   openAppSettings(): Promise<void>;
@@ -46,6 +51,16 @@ export interface PhonePlugin {
   showWidget(options: { texts?: WidgetTexts }): Promise<void>;
   /** Android asks the user where to put it. False when this home screen cannot be asked. */
   addWidget(): Promise<{ asked: boolean }>;
+  /** Whether the app icon follows the occasions. With `on`, sets it first. */
+  seasonIcon(options?: { on: boolean }): Promise<{ on: boolean }>;
+  /** Build of the pages in use, and of downloaded ones that wait for the next start (or 0). */
+  pages(): Promise<PagesBuild>;
+  /** Until a new version says this, Android is ready to go back to the one before it. */
+  pagesAreFine(): Promise<void>;
+  /** Looks for newer pages right now and downloads them. Rejects offline. */
+  lookForPages(): Promise<PagesBuild>;
+  /** Starts the app again on the downloaded pages. */
+  openNewPages(): Promise<void>;
   /** Prices the daily check already told the user about. */
   toldPrices(): Promise<{ prices: Record<string, number> }>;
 }

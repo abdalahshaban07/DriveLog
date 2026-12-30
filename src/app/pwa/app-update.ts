@@ -1,4 +1,5 @@
 import { Injectable, computed, signal } from '@angular/core';
+import { APP_VERSION } from '../core/config';
 import { isNative } from '../core/platform';
 
 /** GitHub's list of releases. The app's own have a tag that starts with app-v. */
@@ -46,11 +47,13 @@ export class AppUpdate {
   private readonly state = signal<State>(readState());
   /** This app's own version and build, for the About page. */
   readonly installed = signal<{ version: string; build: number } | null>(null);
+  /** Build of a downloaded update that starts the next time the app opens, or 0. */
+  readonly ready = signal(0);
 
   readonly newer = computed(() => {
     const found = this.state().found;
     const mine = this.installed();
-    return found && mine && found.build > mine.build ? found : null;
+    return found && mine && found.build > Math.max(mine.build, this.ready()) ? found : null;
   });
   readonly offer = computed(() => {
     const newer = this.newer();
@@ -62,23 +65,30 @@ export class AppUpdate {
       return;
     }
     try {
-      const { App } = await import('@capacitor/app');
-      const { version, build } = await App.getInfo();
-      this.installed.set({ version, build: Number(build) });
+      const { Phone } = await import('../core/phone');
+      const { build, ready } = force
+        ? await Phone.lookForPages().catch(() => Phone.pages())
+        : await Phone.pages();
+      this.installed.set({ version: APP_VERSION, build });
+      this.ready.set(ready);
       if (!force && now - (this.state().checkedAt ?? 0) < CHECK_EVERY_MS) {
         return;
       }
-      const { Phone } = await import('../core/phone');
       if ((await Phone.fromStore()).fromStore) {
         return;
       }
       const res = await fetch(RELEASES, { headers: { accept: 'application/vnd.github+json' } });
       if (res.ok) {
-        this.save({ checkedAt: now, found: newerRelease(await res.json(), Number(build)) });
+        this.save({ checkedAt: now, found: newerRelease(await res.json(), build) });
       }
     } catch {
       // Offline. The next start asks again.
     }
+  }
+
+  /** Does now what the next start would do. */
+  openReady(): void {
+    void import('../core/phone').then(({ Phone }) => Phone.openNewPages());
   }
 
   later(): void {

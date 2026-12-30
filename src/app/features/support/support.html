@@ -123,7 +123,12 @@
           @if (build()) {
             <p class="about-card__version">{{ i18n.t('about.build', { build: build() ?? '' }) }}</p>
           }
-          @if (appUpdate.newer(); as next) {
+          @if (appUpdate.ready()) {
+            <app-primary-button
+              [label]="i18n.t('about.openUpdate')"
+              (pressed)="appUpdate.openReady()"
+            />
+          } @else if (appUpdate.newer(); as next) {
             <app-primary-button
               [label]="i18n.t('about.getUpdate', { version: next.version })"
               (pressed)="appUpdate.download()"

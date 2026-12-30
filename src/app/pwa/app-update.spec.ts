@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { newerRelease } from './app-update';
+import { TestBed } from '@angular/core/testing';
+import { afterEach, describe, expect, it } from 'vitest';
+import { AppUpdate, newerRelease } from './app-update';
 
 const url = (name: string) =>
   `https://github.com/abdalahshaban07/DriveLog/releases/download/x/${name}`;
@@ -47,5 +48,22 @@ describe('a newer app', () => {
     for (const answer of [null, { message: 'rate limit' }, [null], [{}], [{ tag_name: 'app-v1' }]]) {
       expect(newerRelease(answer, 1)).toBeNull();
     }
+  });
+});
+
+describe('an app that brings its own updates', () => {
+  afterEach(() => localStorage.clear());
+
+  it('offers a new file only when it is newer than the pages it has or has downloaded', () => {
+    const found = { version: '0.9', build: 70, url: url('drivelog-0.9-70.apk') };
+    localStorage.setItem('drivelog.app.update', JSON.stringify({ found }));
+    const update = TestBed.inject(AppUpdate);
+    update.installed.set({ version: '0.9', build: 65 });
+    expect(update.offer()).toEqual(found);
+    update.ready.set(70);
+    expect(update.offer()).toBeNull();
+    update.ready.set(0);
+    update.installed.set({ version: '0.9', build: 71 });
+    expect(update.newer()).toBeNull();
   });
 });

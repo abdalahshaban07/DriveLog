@@ -56,3 +56,22 @@
 @if (noWidget()) {
   <p class="line line--hint" role="status">{{ i18n.t('widget.byHand') }}</p>
 }
+<p class="section-label">{{ i18n.t('icon.title') }}</p>
+<label class="line">
+  <span class="line__text">
+    <strong>{{ i18n.t('icon.seasons') }}</strong>
+    <span>{{ i18n.t('icon.hint') }}</span>
+  </span>
+  <span class="switch">
+    <input
+      type="checkbox"
+      class="switch__input"
+      role="switch"
+      id="season-icon"
+      [checked]="seasonIcon()"
+      [attr.aria-checked]="seasonIcon()"
+      (change)="setSeasonIcon($event)"
+    />
+    <span class="switch__track" aria-hidden="true"></span>
+  </span>
+</label>

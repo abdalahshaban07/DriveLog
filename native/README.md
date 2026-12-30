@@ -10,6 +10,8 @@ the phone app lives on `fe-mobile-app` and publishes from there.
 | Reminders | `src/app/pwa/local-reminders.ts`, `src/app/domain/reminder-plan.ts` |
 | Daily fuel price check with the app closed | `PriceJob.java` |
 | Back, shortcuts, shared photos, bars | `src/app/pwa/native-shell.ts`, `PhonePlugin.java` |
+| App icon on occasions | `Seasons.java` (dates), `AppIcon.java`, `scripts/season-icons.mjs` (drawings) |
+| Updates without an APK | `WebUpdate.java`, `scripts/web-update.mjs`, `scripts/native-code.mjs` |
 | Voice | `src/app/features/voice/native-voice.ts`, `VoicePlugin.java` |
 | Receipt models inside the app | `scripts/ocr-models.mjs` (downloaded at build, checked by hash) |
 | Text that differs from the website | the same message key with `.app` at the end, in `ar.ts` and `en.ts` |
@@ -29,6 +31,21 @@ Screenshots of every page are in the run's `emulator-shots-screens`.
 
 The build number inside the APK is the number of the workflow run, so it always grows.
 The app looks at the releases page once a day and offers a newer build.
+
+### Without a new APK
+
+Most changes are in the pages, and the installed app can bring those by itself:
+
+1. Put a tag `app-web-` + the date and a counter on the commit (`app-web-2027.01.05-1`) and push it.
+2. The workflow repeats all tests, signs the pages with the APK's key, and puts them in the
+   `app-live` release. Phones look there when the app opens and use them the next time it opens.
+
+It stops when the change touches what only an APK can bring (`android/`, a plugin, the receipt
+models): `scripts/native-code.mjs` compares that part with the newest published APK. Then use a
+tag `app-v…` as above, which also publishes the pages.
+
+An update is trusted because of the signature of the installed APK. If Google Play ever signs
+the app, give Google this same key, or the app stops accepting updates.
 
 The signing key is in the repository's secrets (`ANDROID_KEYSTORE_BASE64`,
 `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`), and the owner has a copy. An update
