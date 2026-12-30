@@ -133,3 +133,35 @@ test('the next opening starts with the real odometer, and a tap skips it', async
     )
     .toBe(true);
 });
+
+test('stations that arrive late do not push away the field being typed in', async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(['geolocation']);
+  await context.setGeolocation({ latitude: 30.0444, longitude: 31.2357 });
+  let arrive = (): void => {};
+  const wait = new Promise<void>((done) => (arrive = done));
+  await page.route(/stations.*\.json/, async (route) => {
+    await wait;
+    await route.continue();
+  });
+  await page.goto('/fill-up');
+  await dismissWhatsNewIfOpen(page);
+  const note = field(page, /^note/i);
+  await note.click();
+  // The keyboard leaves half the screen, with the field at its edge.
+  await page.setViewportSize({ width: 390, height: 480 });
+  await note.evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().top - innerHeight + 20));
+  arrive();
+  await expect(page.locator('.station-chip').first()).toBeAttached();
+  await expect(note).toBeFocused();
+  await expect
+    .poll(() =>
+      note.evaluate((el) => {
+        const { top, bottom } = el.getBoundingClientRect();
+        return top >= 0 && bottom <= innerHeight;
+      }),
+    )
+    .toBe(true);
+});

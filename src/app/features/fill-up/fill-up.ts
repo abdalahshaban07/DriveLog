@@ -1,5 +1,13 @@
 import { FormDrafts, bindFormDraft } from '../../data/form-draft';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  Injector,
+  afterNextRender,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Db } from '../../data/db';
 import { FillAmount, litersForAmount } from '../../domain/fill-amount';
@@ -105,6 +113,7 @@ export class FillUpPage {
   readonly voice = inject(VoiceLogState);
   private readonly priceWatch = inject(PriceWatch);
   private readonly route = inject(ActivatedRoute);
+  private readonly injector = inject(Injector);
 
   readonly distanceKm = signal('');
   /** Liters and money: type either one, the other follows. */
@@ -452,10 +461,28 @@ export class FillUpPage {
         this.softStation.set(nearest);
         this.nearbyStations.set(list.filter((p) => p.kind === 'fuel').slice(0, 5));
         this.draft?.acceptProgrammaticChange('placeLabel');
+        this.keepFieldInView();
       }
     } catch {
       /* ignore permission / API errors */
     }
+  }
+
+  /** The list comes without being asked for, and may push away the field being typed in. */
+  private keepFieldInView(): void {
+    const field = document.activeElement;
+    if (!(field instanceof HTMLInputElement)) {
+      return;
+    }
+    const before = field.getBoundingClientRect().top;
+    afterNextRender(
+      () => {
+        if (Math.abs(field.getBoundingClientRect().top - before) > 1) {
+          field.scrollIntoView({ block: 'center' });
+        }
+      },
+      { injector: this.injector },
+    );
   }
 
   useSoftStation(): void {
