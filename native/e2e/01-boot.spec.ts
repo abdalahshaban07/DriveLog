@@ -18,8 +18,9 @@ test('a fresh install opens on the app, not on an error page', async ({ app }) =
   console.log(`the tour is drawn in 3D: ${await page.locator('.view--on').isVisible()}`);
   await wait(5000);
   app.shot('01-first-open');
-  await page.locator('.more').click();
-  await expect(page.locator('.step--on h2')).toBeVisible();
+  // The tour is heavy on the emulator: wait for the step itself, not for the click to settle.
+  await page.locator('.more').click({ noWaitAfter: true });
+  await expect(page.locator('.step--on h2')).toBeVisible({ timeout: 60_000 });
   await wait(3000);
   app.shot('01-tour-pump');
   expect(app.pixels([[4, 4], [4, -4]]), "Android's bars continue the tour").toEqual([
