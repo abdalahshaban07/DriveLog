@@ -18,6 +18,7 @@ const PAGES = [
   '/more',
   '/breakdowns',
   '/other-expenses',
+  '/fines',
   '/vault',
   '/upcoming',
   '/pre-trip',

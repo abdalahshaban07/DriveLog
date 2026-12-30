@@ -1,0 +1,130 @@
+<div class="stack other-expenses page-narrow">
+  <app-page-header
+    [title]="i18n.t('fines.title')"
+    [showBack]="true"
+    (back)="router.navigateByUrl('/more')"
+  />
+
+  <section class="card stack" [attr.aria-label]="i18n.t('fines.check')">
+    <h2 class="section-title">{{ i18n.t('fines.check') }}</h2>
+    @if (inEgypt()) {
+      <p class="fines-text">{{ i18n.t('fines.need') }}</p>
+      @if (db.car()?.plate; as plate) {
+        <p class="fines-plate">
+          <span>{{ i18n.t('settings.plate') }}</span>
+          <strong><bdi>{{ plate }}</bdi></strong>
+        </p>
+      } @else {
+        <a class="fines-link" routerLink="/settings">{{ i18n.t('fines.addPlate') }}</a>
+      }
+      <a class="cta" [href]="site" target="_blank" rel="noopener noreferrer">{{
+        i18n.t('fines.open')
+      }}</a>
+      <p class="fines-text">{{ i18n.t('fines.notConnected') }}</p>
+    }
+    <button type="button" class="ghost" (click)="checkedToday()">
+      {{ i18n.t('fines.checkedToday') }}
+    </button>
+    <p class="fines-text" role="status">
+      @if (db.car()?.finesCheckedAt; as checked) {
+        {{ i18n.t('fines.lastChecked', { date: i18n.formatDate(checked) }) }}
+      } @else {
+        {{ i18n.t('fines.neverChecked') }}
+      }
+    </p>
+  </section>
+
+  <section class="card stack" [attr.aria-label]="i18n.t('fines.add')">
+    <h2 class="section-title">{{ i18n.t(editing() ? 'fines.edit' : 'fines.add') }}</h2>
+    <div class="pair">
+      <app-numeric-field
+        [label]="i18n.t('otherExpenses.amount')"
+        [(value)]="amount"
+        [error]="amountError()"
+      />
+      <app-date-field [label]="i18n.t('fines.date')" [(value)]="date" />
+    </div>
+    <app-text-field [label]="i18n.t('fines.label')" [(value)]="label" />
+    <div class="form-actions">
+      @if (editing()) {
+        <button type="button" class="ghost-btn" (click)="resetForm()">
+          {{ i18n.t('common.cancel') }}
+        </button>
+      }
+      <app-primary-button
+        [stretch]="true"
+        [label]="i18n.t('fines.save')"
+        [disabled]="saving()"
+        (pressed)="save()"
+      />
+    </div>
+  </section>
+
+  <div class="fines-head">
+    <h2 class="section-title">{{ i18n.t('fines.unpaid') }}</h2>
+    @if (unpaid().length) {
+      <strong><bdi dir="ltr">{{ formatMoney(owed()) }}</bdi></strong>
+    }
+  </div>
+  @if (unpaid().length === 0) {
+    <p class="empty-state">{{ i18n.t('fines.empty') }}</p>
+  } @else {
+    <ul class="record-list">
+      @for (row of unpaid(); track row.id) {
+        <li class="record-row">
+          <div>
+            <strong>{{ row.label }}</strong>
+            <span class="record-row__meta">{{ i18n.formatDate(row.fineDate ?? row.date) }}</span>
+          </div>
+          <div class="record-row__side">
+            <strong>{{ formatMoney(row.amount) }}</strong>
+            <div class="record-row__actions">
+              <button type="button" (click)="pay(row)">{{ i18n.t('fines.pay') }}</button>
+              <button type="button" (click)="startEdit(row)">{{ i18n.t('common.edit') }}</button>
+              <button type="button" (click)="pendingDelete.set(row.id)">
+                {{ i18n.t('otherExpenses.delete') }}
+              </button>
+            </div>
+          </div>
+        </li>
+      }
+    </ul>
+    <p class="fines-text">{{ i18n.t('fines.unpaidHint') }}</p>
+  }
+
+  @if (paid().length) {
+    <h2 class="section-title">{{ i18n.t('fines.paid') }}</h2>
+    <ul class="record-list">
+      @for (row of paid(); track row.id) {
+        <li class="record-row">
+          <div>
+            <strong>{{ row.label }}</strong>
+            <span class="record-row__meta">{{
+              i18n.t('fines.paidOn', { date: i18n.formatDate(row.date) })
+            }}</span>
+          </div>
+          <div class="record-row__side">
+            <strong>{{ formatMoney(row.amount) }}</strong>
+            <div class="record-row__actions">
+              <button type="button" (click)="startEdit(row)">{{ i18n.t('common.edit') }}</button>
+              <button type="button" (click)="pendingDelete.set(row.id)">
+                {{ i18n.t('otherExpenses.delete') }}
+              </button>
+            </div>
+          </div>
+        </li>
+      }
+    </ul>
+  }
+
+  @if (pendingDelete()) {
+    <app-confirm-bar
+      [message]="i18n.t('fines.deleteConfirm')"
+      [confirmLabel]="i18n.t('otherExpenses.delete')"
+      [cancelLabel]="i18n.t('common.cancel')"
+      [destructive]="true"
+      (confirmed)="confirmDelete()"
+      (cancelled)="pendingDelete.set(null)"
+    />
+  }
+</div>

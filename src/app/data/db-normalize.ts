@@ -146,6 +146,7 @@ export function normalizeCar(raw: unknown): Car {
     maintenanceCurrency: o.maintenanceCurrency
       ? String(o.maintenanceCurrency)
       : undefined,
+    finesCheckedAt: o.finesCheckedAt ? String(o.finesCheckedAt) : undefined,
     createdAt: String(o.createdAt),
     updatedAt: String(o.updatedAt),
   };
@@ -279,6 +280,8 @@ export function normalizeOtherExpense(raw: unknown): OtherExpense {
     date: String(o.date),
     note: o.note ? String(o.note) : undefined,
     currency: o.currency ? String(o.currency) : undefined,
+    fine: o.fine === 'unpaid' || o.fine === 'paid' ? o.fine : undefined,
+    fineDate: o.fineDate ? String(o.fineDate) : undefined,
     createdAt: String(o.createdAt),
     updatedAt: String(o.updatedAt),
   };

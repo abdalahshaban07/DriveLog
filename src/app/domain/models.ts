@@ -87,6 +87,8 @@ export interface Car {
   maintenanceReserveBalance?: number;
   /** Snapshot currency for maintenance costs (70B / 90A). */
   maintenanceCurrency?: string;
+  /** The last day the user looked the traffic fines up. */
+  finesCheckedAt?: DateOnly;
   createdAt: string;
   updatedAt: string;
 }
@@ -203,6 +205,10 @@ export interface OtherExpense {
   date: DateOnly;
   note?: string;
   currency?: string;
+  /** A traffic fine. It is money spent only once it is paid, and `date` is then the day it was. */
+  fine?: 'unpaid' | 'paid';
+  /** The day of the violation. */
+  fineDate?: DateOnly;
   createdAt: string;
   updatedAt: string;
 }

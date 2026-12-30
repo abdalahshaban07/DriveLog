@@ -36,9 +36,9 @@ describe('MorePage', () => {
     expect(el.querySelector('a[href="/help"]')).toBeTruthy();
     expect(el.querySelector('a[href="/contact"]')).toBeTruthy();
     expect(el.querySelector('a[href="/history/fill-ups"]')).toBeNull();
-    expect(el.querySelectorAll('a.line').length).toBe(11);
-    expect(el.querySelectorAll('.mark svg').length).toBe(11);
-    expect(el.querySelectorAll('.panel--tiles a.line').length).toBe(8);
+    expect(el.querySelectorAll('a.line').length).toBe(12);
+    expect(el.querySelectorAll('.mark svg').length).toBe(12);
+    expect(el.querySelectorAll('.panel--tiles a.line').length).toBe(9);
     expect(el.querySelector('.car-chip')).toBeNull();
     expect(MORE_SECTIONS.map((s) => s.headingKey)).toEqual([
       'more.group.logs',

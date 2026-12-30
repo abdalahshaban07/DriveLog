@@ -110,6 +110,11 @@ export const routes: Routes = [
     canActivate: [setupGuard],
   },
   {
+    path: 'fines',
+    loadComponent: () => import('./features/fines/fines').then((m) => m.FinesPage),
+    canActivate: [setupGuard],
+  },
+  {
     path: 'vault',
     loadComponent: () =>
       import('./features/document-vault/document-vault').then(

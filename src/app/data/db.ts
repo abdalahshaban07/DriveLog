@@ -179,8 +179,14 @@ export class Db {
   readonly breakdowns = computed(() =>
     this.filterForActiveCar(this._breakdownsAll(), this._car()?.id),
   );
+  /** Money that was spent, so a fine is here only after it is paid. */
   readonly otherExpenses = computed(() =>
-    this.filterForActiveCar(this._otherExpensesAll(), this._car()?.id),
+    this.filterForActiveCar(this._otherExpensesAll(), this._car()?.id).filter(
+      (row) => row.fine !== 'unpaid',
+    ),
+  );
+  readonly fines = computed(() =>
+    this.filterForActiveCar(this._otherExpensesAll(), this._car()?.id).filter((row) => row.fine),
   );
   readonly parts = computed(() => {
     const carId = this._car()?.id;
@@ -662,6 +668,7 @@ export class Db {
         | 'maintenanceCurrency'
         | 'activeTireSet'
         | 'tireSetSwappedAt'
+        | 'finesCheckedAt'
       >
     >,
   ): Promise<void> {
@@ -1051,6 +1058,8 @@ export class Db {
       date: input.date,
       note: input.note?.trim() || undefined,
       currency: input.currency ?? existing?.currency ?? this.snapshotCurrency(),
+      fine: input.fine ?? existing?.fine,
+      fineDate: input.fineDate ?? existing?.fineDate,
       createdAt: existing?.createdAt ?? ts,
       updatedAt: ts,
     };
