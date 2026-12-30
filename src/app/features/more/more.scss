@@ -107,6 +107,11 @@
   box-shadow: var(--plate-shadow);
 }
 
+/* An odd last tile takes the whole row. */
+.panel--tiles > :last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
 .mark {
   display: grid;
   place-items: center;
