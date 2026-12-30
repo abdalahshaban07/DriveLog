@@ -60,6 +60,16 @@ describe('what shows while the app is closed', () => {
     expect(glance()!.next).toContain('glance.nextBoth');
   });
 
+  it('says so when it is already late', () => {
+    const { glance } = TestBed.inject(GlanceSource);
+    dues.set([{ id: 'a', label: 'Oil', dueKm: 50_000 }]);
+    expect(glance()!.next).not.toContain('glance.late');
+    dues.set([{ id: 'a', label: 'Oil', dueKm: 48_000 }]);
+    expect(glance()!.next).toContain('glance.late');
+    dues.set([{ id: 'a', label: 'Licence', dueDate: '2020-01-20' }]);
+    expect(glance()!.next).toContain('glance.late');
+  });
+
   it('shows no average in the widget before there is one', () => {
     const texts = TestBed.inject(GlanceSource).widget()!;
     expect(texts.average).toBe('—');

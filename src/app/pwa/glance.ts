@@ -104,10 +104,11 @@ export class GlanceSource {
   }
 
   private next(odometer: number): string {
+    const today = todayDateOnly();
     const due = nearestDue(
       this.source.localDues(),
       odometer,
-      todayDateOnly(),
+      today,
       reminderLimits(this.db.settings()),
     );
     if (!due) {
@@ -118,6 +119,8 @@ export class GlanceSource {
       ? this.i18n.formatDate(due.dueDate, { day: 'numeric', month: 'long', year: 'numeric' })
       : '';
     const key = km && date ? 'glance.nextBoth' : km ? 'glance.nextKm' : 'glance.nextDate';
-    return this.i18n.t(key, { item: due.label, km, date });
+    const late = (due.dueKm ?? Infinity) <= odometer || (due.dueDate ?? today) < today;
+    const when = this.i18n.t(late ? 'glance.late' : 'glance.next');
+    return this.i18n.t(key, { when, item: due.label, km, date });
   }
 }
