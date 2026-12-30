@@ -46,3 +46,13 @@
   </span>
 </button>
 <p class="line line--hint">{{ i18n.t('reminders.batteryHint') }}</p>
+<p class="section-label">{{ i18n.t('widget.title') }}</p>
+<button type="button" class="line" id="add-widget" (click)="addWidget()">
+  <span class="line__text">
+    <strong>{{ i18n.t('widget.add') }}</strong>
+    <span>{{ i18n.t('widget.hint') }}</span>
+  </span>
+</button>
+@if (noWidget()) {
+  <p class="line line--hint" role="status">{{ i18n.t('widget.byHand') }}</p>
+}

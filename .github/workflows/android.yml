@@ -98,7 +98,7 @@ jobs:
           # draws without a graphics card tends to die in a long one.
           - part: phone
             gpu: swiftshader_indirect
-            specs: 01-boot 02-storage 03-backup 04-reminders 05-phone 90-update 95-restart
+            specs: 01-boot 02-storage 03-backup 04-reminders 05-phone 09-widget 90-update 95-restart
           # The older renderer crashes on the health page's ring, about every second time.
           - part: screens
             gpu: swangle

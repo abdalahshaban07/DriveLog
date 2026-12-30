@@ -15,6 +15,18 @@ export interface PriceWatchConfig {
   prices: Record<string, number>;
 }
 
+/** The home screen widget, word for word. */
+export interface WidgetTexts {
+  rtl: boolean;
+  title: string;
+  add: string;
+  average: string;
+  averageLabel: string;
+  month: string;
+  monthLabel: string;
+  next: string;
+}
+
 /** android/app/src/main/java/.../PhonePlugin.java. Import it lazily: Android only. */
 export interface PhonePlugin {
   openAppSettings(): Promise<void>;
@@ -30,6 +42,10 @@ export interface PhonePlugin {
   ): Promise<PluginListenerHandle>;
   /** Once a day, with the app closed, look for a new official price. */
   watchPrices(config: PriceWatchConfig): Promise<void>;
+  /** Without texts the widget asks to open the app. */
+  showWidget(options: { texts?: WidgetTexts }): Promise<void>;
+  /** Android asks the user where to put it. False when this home screen cannot be asked. */
+  addWidget(): Promise<{ asked: boolean }>;
   /** Prices the daily check already told the user about. */
   toldPrices(): Promise<{ prices: Record<string, number> }>;
 }

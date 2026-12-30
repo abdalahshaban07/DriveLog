@@ -1,4 +1,5 @@
 import { Injectable, Injector, computed, effect, inject } from '@angular/core';
+import type { WidgetTexts } from '../core/phone';
 import { isNative } from '../core/platform';
 import { Db } from '../data/db';
 import { todayDateOnly } from '../domain/dues';
@@ -44,7 +45,47 @@ export class GlanceSource {
     };
   });
 
+  /** The month is named, so its total stays true after the month is over. */
+  readonly widget = computed((): WidgetTexts | null => {
+    const glance = this.glance();
+    if (!glance) {
+      return null;
+    }
+    const now = new Date();
+    const fuel = fuelDashboardMetrics(this.db.fillUps(), 'all', now);
+    return {
+      rtl: glance.lang === 'ar',
+      title: glance.title,
+      add: `+ ${this.i18n.t('widget.fill')}`,
+      average:
+        fuel.recentL100 == null
+          ? '—'
+          : this.i18n.formatUnit(
+              fuel.recentL100,
+              fuel.gas ? 'common.m3Per100' : 'common.lPer100',
+              1,
+            ),
+      averageLabel: this.i18n.t('widget.average'),
+      month: this.i18n.formatMoney(fuel.monthSpend, this.db.settings().currency),
+      monthLabel: this.i18n.t('widget.month', {
+        month: this.i18n.formatDate(now, { month: 'long' }),
+      }),
+      next: glance.next,
+    };
+  });
+
   start(): void {
+    if (isNative()) {
+      effect(
+        () => {
+          const texts = this.widget() ?? undefined;
+          void import('../core/phone')
+            .then(({ Phone }) => Phone.showWidget({ texts }))
+            .catch((e: unknown) => console.error('the widget was not updated', e));
+        },
+        { injector: this.injector },
+      );
+    }
     effect(
       () => {
         const glance = this.glance();

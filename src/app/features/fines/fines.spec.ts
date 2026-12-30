@@ -35,7 +35,9 @@ describe('the fines page', () => {
           useValue: {
             t: (key: string) => key,
             language: () => 'en',
-            formatDate: (d: string) => d,
+            dir: () => 'ltr',
+            formatDate: String,
+            formatNumber: String,
             formatMoney: (n: number) => String(n),
           },
         },

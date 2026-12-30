@@ -1,5 +1,7 @@
 package io.github.abdalahshaban07.drivelog;
 
+import android.appwidget.AppWidgetManager;
+import android.content.ComponentName;
 import android.content.Intent;
 import android.content.res.Configuration;
 import android.graphics.Color;
@@ -88,6 +90,25 @@ public class PhonePlugin extends Plugin {
     public void watchPrices(PluginCall call) {
         PriceJob.configure(getContext(), call.getData());
         call.resolve();
+    }
+
+    @PluginMethod
+    public void showWidget(PluginCall call) {
+        JSObject texts = call.getObject("texts");
+        CarWidget.show(getContext(), texts == null ? null : texts.toString());
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void addWidget(PluginCall call) {
+        AppWidgetManager manager = AppWidgetManager.getInstance(getContext());
+        boolean asked =
+            manager != null &&
+            manager.isRequestPinAppWidgetSupported() &&
+            manager.requestPinAppWidget(new ComponentName(getContext(), CarWidget.class), null, null);
+        JSObject result = new JSObject();
+        result.put("asked", asked);
+        call.resolve(result);
     }
 
     @PluginMethod

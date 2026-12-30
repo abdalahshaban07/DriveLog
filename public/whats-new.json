@@ -1,55 +1,67 @@
 {
-  "id": "notes-b85505d3",
+  "id": "notes-24f2d638",
   "en": [
     {
       "icon": "sparkle",
-      "kicker": "Welcome",
-      "title": "A tour in 3D",
-      "body": "Your car, the pump, the parts and your papers, in a moving first page. Open it any time from About."
+      "kicker": "Opening",
+      "title": "Your car on the first screen",
+      "body": "A night road, a 3D pump, your real odometer and what is due next. Tap to skip it."
     },
     {
       "icon": "fuel",
       "kicker": "Fill-up",
-      "title": "What you paid stays as it is",
-      "body": "The total on your receipt, or the one you say, is saved without changes. Editing an old fill-up keeps its price."
+      "title": "Log by amount, or log gas",
+      "body": "Type what you paid and the liters follow. Natural gas now has its own average in cubic meters."
     },
     {
       "icon": "wrench",
       "kicker": "Maintenance",
-      "title": "The next service fits the part",
-      "body": "Pick another part and the suggested next service changes with it."
+      "title": "Several parts in one visit",
+      "body": "Add every part changed in the same visit at once, and see what the visit cost."
     },
     {
       "icon": "chart",
-      "kicker": "Everywhere",
-      "title": "Smaller and quicker",
-      "body": "The app takes less space, and fuel prices and the weather show up sooner."
+      "kicker": "Traffic fines",
+      "title": "What you owe and what you paid",
+      "body": "A link to the Public Prosecution site, a record of your fines, and on Android a reminder before the registration renewal."
+    },
+    {
+      "icon": "palette",
+      "kicker": "Android",
+      "title": "A home screen widget",
+      "body": "Your average, the month’s fuel and what is due next, with a fill-up button. Add it from Settings."
     }
   ],
   "ar": [
     {
       "icon": "sparkle",
       "kicker": "البداية",
-      "title": "جولة بالـ 3D",
-      "body": "عربيتك والبنزينة والقطع وورقك في أول صفحة بتتحرك. افتحها في أي وقت من صفحة عن التطبيق."
+      "title": "شاشة بداية فيها عربيتك",
+      "body": "طريق بالليل وطلمبة بتلف بالـ 3D، وعدّادك الحقيقي، والميعاد الجاي. دوس عليها لو عايز تعدّيها."
     },
     {
       "icon": "fuel",
       "kicker": "التعبئة",
-      "title": "اللي دفعته بيفضل زي ما هو",
-      "body": "المبلغ اللي في الفاتورة أو اللي بتقوله بيتحفظ من غير تغيير، وتعديل تعبئة قديمة مش بيغيّر سعرها."
+      "title": "اكتب المبلغ بس، أو سجّل غاز",
+      "body": "اكتب دفعت كام واللترات تتحسب لوحدها. والغاز الطبيعي بقى له متوسط لوحده بالمتر المكعب."
     },
     {
       "icon": "wrench",
       "kicker": "الصيانة",
-      "title": "الميعاد الجاي على قد القطعة",
-      "body": "لما تغيّر القطعة، اقتراح الصيانة الجاية بيتغيّر معاها."
+      "title": "زيارة واحدة بكذا قطعة",
+      "body": "ضيف كل القطع اللي اتغيرت في نفس الزيارة مرة واحدة، وشوف إجمالي الزيارة."
     },
     {
       "icon": "chart",
-      "kicker": "في كل مكان",
-      "title": "أصغر وأسرع",
-      "body": "التطبيق بياخد مساحة أقل، وأسعار البنزين والطقس بيظهروا أسرع."
+      "kicker": "المخالفات",
+      "title": "اللي عليك واللي دفعته",
+      "body": "رابط لموقع النيابة العامة، وسجل بمخالفاتك، وتذكير على تطبيق أندرويد قبل تجديد رخصة العربية."
+    },
+    {
+      "icon": "palette",
+      "kicker": "أندرويد",
+      "title": "ويدجت للشاشة الرئيسية",
+      "body": "متوسط الاستهلاك ووقود الشهر والميعاد الجاي قدامك، وزرار للتعبئة. ضيفه من الإعدادات."
     }
   ]
 }

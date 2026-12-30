@@ -29,6 +29,7 @@ export class ReminderSettings {
   private readonly reminders = inject(LocalReminders);
 
   readonly testSent = signal(false);
+  readonly noWidget = signal(false);
   readonly blocked = computed(() => this.notify.permission() === 'denied');
   readonly limits = computed(() => reminderLimits(this.db.settings()));
 
@@ -60,6 +61,10 @@ export class ReminderSettings {
   async tryOne(): Promise<void> {
     await this.reminders.tryOne();
     this.testSent.set(true);
+  }
+
+  async addWidget(): Promise<void> {
+    this.noWidget.set(!(await Phone.addWidget()).asked);
   }
 
   openSettings(): void {

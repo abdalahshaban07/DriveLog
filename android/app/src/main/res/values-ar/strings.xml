@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_description">متوسط الاستهلاك، وبنزين الشهر، والميعاد الجاي، وزرار لتسجيل تعبئة</string>
+    <string name="widget_add">+ تعبئة</string>
+    <string name="widget_empty">افتح التطبيق وضيف عربيتك</string>
+</resources>
