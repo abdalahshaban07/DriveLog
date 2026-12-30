@@ -1,6 +1,18 @@
 {
-  "id": "notes-24f2d638",
+  "id": "notes-f8d0f4a4",
   "en": [
+    {
+      "icon": "sparkle",
+      "kicker": "Android",
+      "title": "The app updates itself",
+      "body": "New features arrive while you use it and start the next time you open it. A new file to install is rarely needed."
+    },
+    {
+      "icon": "palette",
+      "kicker": "Android",
+      "title": "An icon for each occasion",
+      "body": "Ramadan, the feasts, Christmas and more. You can turn it off in Settings."
+    },
     {
       "icon": "sparkle",
       "kicker": "Opening",
@@ -33,6 +45,18 @@
     }
   ],
   "ar": [
+    {
+      "icon": "sparkle",
+      "kicker": "أندرويد",
+      "title": "التطبيق بيحدّث نفسه",
+      "body": "المميزات الجديدة بتنزل لوحدها وتشتغل المرة الجاية اللي تفتحه فيها. نادرًا ما هتحتاج تثبّت ملف جديد."
+    },
+    {
+      "icon": "palette",
+      "kicker": "أندرويد",
+      "title": "أيقونة لكل مناسبة",
+      "body": "رمضان والأعياد والكريسماس وغيرهم. وتقدر تقفلها من الإعدادات."
+    },
     {
       "icon": "sparkle",
       "kicker": "البداية",
