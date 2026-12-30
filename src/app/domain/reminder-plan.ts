@@ -1,4 +1,5 @@
 import { addDays, statusForKm, todayDateOnly } from './dues';
+import { daysUntil } from './expense-period';
 import type { DateOnly } from './models';
 import { PUSH_OVERDUE_GRACE_DAYS } from './push-schedule';
 
@@ -105,6 +106,24 @@ export function dueCandidates(
     }
   }
   return out;
+}
+
+/** The one to show when there is room for one: overdue first, then whichever is closest to its own warning. */
+export function nearestDue(
+  dues: readonly LocalDue[],
+  odometer: number,
+  today: DateOnly,
+  limits: { soonDays: number; soonKm: number },
+): LocalDue | null {
+  const rank = (due: LocalDue): number =>
+    Math.min(
+      due.dueKm == null ? Infinity : (due.dueKm - odometer) / Math.max(1, limits.soonKm),
+      due.dueDate ? daysUntil(due.dueDate, today) / Math.max(1, limits.soonDays) : Infinity,
+    );
+  return dues.reduce<LocalDue | null>(
+    (best, due) => (best && rank(best) <= rank(due) ? best : due),
+    null,
+  );
 }
 
 /** `told` holds the time each key was (or will be) shown, in ms. */

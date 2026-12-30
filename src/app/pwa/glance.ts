@@ -1,0 +1,82 @@
+import { Injectable, Injector, computed, effect, inject } from '@angular/core';
+import { isNative } from '../core/platform';
+import { Db } from '../data/db';
+import { todayDateOnly } from '../domain/dues';
+import { fuelDashboardMetrics } from '../domain/fuel-dashboard';
+import { reminderLimits } from '../domain/reminder-limits';
+import { nearestDue } from '../domain/reminder-plan';
+import { I18n } from '../i18n/i18n';
+import { ReminderSource } from './reminder-source';
+
+/** The splash in index.html reads it before the app is there. */
+export const GLANCE_KEY = 'drivelog.glance';
+
+/**
+ * The car in three lines, ready to print, for what shows while the app is closed: the
+ * splash and the home screen widget. Dates and km are written as they are, never as "3
+ * days left", because nothing updates them until the app is opened again.
+ */
+export interface Glance {
+  lang: 'ar' | 'en';
+  km: number;
+  title: string;
+  /** Empty when nothing is due. */
+  next: string;
+}
+
+@Injectable({ providedIn: 'root' })
+export class GlanceSource {
+  private readonly db = inject(Db);
+  private readonly i18n = inject(I18n);
+  private readonly source = inject(ReminderSource);
+  private readonly injector = inject(Injector);
+
+  readonly glance = computed((): Glance | null => {
+    const car = this.db.car();
+    if (!car) {
+      return null;
+    }
+    return {
+      lang: this.i18n.language(),
+      km: car.currentOdometer,
+      title: car.nickname,
+      next: this.next(car.currentOdometer),
+    };
+  });
+
+  start(): void {
+    effect(
+      () => {
+        const glance = this.glance();
+        try {
+          if (glance) {
+            localStorage.setItem(GLANCE_KEY, JSON.stringify(glance));
+          } else {
+            localStorage.removeItem(GLANCE_KEY);
+          }
+        } catch {
+          /* private mode: the splash spells the name instead */
+        }
+      },
+      { injector: this.injector },
+    );
+  }
+
+  private next(odometer: number): string {
+    const due = nearestDue(
+      this.source.localDues(),
+      odometer,
+      todayDateOnly(),
+      reminderLimits(this.db.settings()),
+    );
+    if (!due) {
+      return '';
+    }
+    const km = due.dueKm != null ? this.i18n.formatNumber(due.dueKm) : '';
+    const date = due.dueDate
+      ? this.i18n.formatDate(due.dueDate, { day: 'numeric', month: 'long', year: 'numeric' })
+      : '';
+    const key = km && date ? 'glance.nextBoth' : km ? 'glance.nextKm' : 'glance.nextDate';
+    return this.i18n.t(key, { item: due.label, km, date });
+  }
+}
