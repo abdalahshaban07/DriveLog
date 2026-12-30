@@ -1,4 +1,4 @@
-import { App } from '@capacitor/app';
+import { Phone } from '../core/phone';
 import { encryptBackup } from '../domain/backup-crypto';
 import { backupFileName } from '../domain/backup-schedule';
 import type { BackupFile, BackupState } from '../domain/models';
@@ -9,7 +9,7 @@ export async function backUpBeforeUpgrade(
   stored: BackupFile,
   state: BackupState | null,
   dir: BackupDirectoryHandle = new NativeBackupDir(),
-  currentBuild: () => Promise<string> = async () => (await App.getInfo()).build,
+  currentBuild: () => Promise<string> = async () => String((await Phone.pages()).build),
 ): Promise<string | undefined> {
   try {
     const build = await currentBuild();

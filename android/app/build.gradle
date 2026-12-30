@@ -22,6 +22,8 @@ android {
         minSdkVersion rootProject.ext.minSdkVersion
         versionCode buildNumber
         versionName appVersion
+        // The emulator tests bring their updates from this computer. A published build never does.
+        manifestPlaceholders = [plainHttp: String.valueOf(System.getenv('DRIVELOG_E2E') == '1')]
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

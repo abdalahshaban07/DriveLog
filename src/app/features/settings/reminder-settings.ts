@@ -30,6 +30,7 @@ export class ReminderSettings {
 
   readonly testSent = signal(false);
   readonly noWidget = signal(false);
+  readonly seasonIcon = signal(true);
   readonly blocked = computed(() => this.notify.permission() === 'denied');
   readonly limits = computed(() => reminderLimits(this.db.settings()));
 
@@ -53,6 +54,15 @@ export class ReminderSettings {
         : this.i18n.t('reminders.askOff'),
     })),
   );
+
+  constructor() {
+    void Phone.seasonIcon().then(({ on }) => this.seasonIcon.set(on));
+  }
+
+  async setSeasonIcon(event: Event): Promise<void> {
+    const { checked } = event.target as HTMLInputElement;
+    this.seasonIcon.set((await Phone.seasonIcon({ on: checked })).on);
+  }
 
   async set(key: keyof ReminderLimits, value: string): Promise<void> {
     await this.db.updateSettings({ reminderLimits: { ...this.limits(), [key]: Number(value) } });

@@ -104,6 +104,15 @@ export class Shell {
       this.i18n.language();
       document.title = composeTitle((k) => this.i18n.t(k), key);
     });
+    if (isNative()) {
+      // A page is up and the records can be read, so this version stays.
+      const fine = effect(() => {
+        if (this.url() !== null && this.db.ready() && !this.db.error()) {
+          void import('../core/phone').then(({ Phone }) => Phone.pagesAreFine());
+          fine.destroy();
+        }
+      });
+    }
     afterNextRender(() => {
       const runReminders = (): void => {
         void this.holidayReminder.check();

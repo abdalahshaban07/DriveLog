@@ -5,7 +5,7 @@ name: Android
 on:
   push:
     branches: [fe-mobile-app]
-    tags: ['app-v*']
+    tags: ['app-v*', 'app-web-*']
 
 permissions:
   contents: read
@@ -53,6 +53,8 @@ jobs:
         run: npx cap sync android
       - name: Build two versions, the second one newer
         working-directory: android
+        env:
+          DRIVELOG_E2E: '1'
         run: |
           chmod +x gradlew
           mkdir -p ../apk
@@ -64,8 +66,19 @@ jobs:
             -storepass:env ANDROID_KEYSTORE_PASSWORD -keyalg RSA -keysize 2048 -validity 2 -dname CN=test
           ANDROID_VERSION_CODE=1000 ./gradlew --no-daemon assembleRelease
           cp app/build/outputs/apk/release/app-release.apk ../apk/app.apk
-          ANDROID_VERSION_CODE=1001 ./gradlew --no-daemon assembleRelease
+          ANDROID_VERSION_CODE=1010 ./gradlew --no-daemon assembleRelease testReleaseUnitTest
           cp app/build/outputs/apk/release/app-release.apk ../apk/app-next.apk
+          # Two updates between those versions: pages that work, and pages that do not start.
+          cd ..
+          for kind in good:1002 broken:1003; do
+            build=${kind#*:}
+            pages="$RUNNER_TEMP/pages-$build"
+            cp -r dist/native/browser "$pages"
+            sed -i "s|<head>|<head><meta name=\"update-test\" content=\"$build\">|" "$pages/index.html"
+            # Broken, not missing: a missing file would come from the APK.
+            if [ "$build" = 1003 ]; then echo 'throw new Error("broken")' | tee "$pages"/main-*.js; fi
+            node scripts/web-update.mjs "$build" "apk/updates/${kind%:*}" "$pages"
+          done
       - name: Permissions and size
         run: |
           tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
@@ -94,11 +107,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Each part starts from a fresh install. Two short runs: an emulator that
+          # Each part starts from a fresh install. Short runs: an emulator that
           # draws without a graphics card tends to die in a long one.
           - part: phone
             gpu: swiftshader_indirect
-            specs: 01-boot 02-storage 03-backup 04-reminders 05-phone 09-widget 90-update 95-restart
+            specs: 01-boot 02-storage 03-backup 04-reminders 05-phone 09-widget 95-restart
+          - part: updates
+            gpu: swiftshader_indirect
+            specs: 01-boot 10-live-update 11-icon 90-update
           # The older renderer crashes on the health page's ring, about every second time.
           - part: screens
             gpu: swangle
@@ -125,7 +141,7 @@ jobs:
         env:
           APK: apk/app.apk
           APK_NEXT: apk/app-next.apk
-          NEXT_CODE: '1001'
+          NEXT_CODE: '1010'
         with:
           api-level: 36
           target: google_apis
@@ -148,7 +164,7 @@ jobs:
         env:
           APK: apk/app.apk
           APK_NEXT: apk/app-next.apk
-          NEXT_CODE: '1001'
+          NEXT_CODE: '1010'
         with:
           api-level: 36
           target: google_apis
@@ -236,6 +252,9 @@ jobs:
           if "$tools/aapt2" dump badging "$APK" | grep application-debuggable; then exit 1; fi
           unzip -p "$APK" assets/capacitor.config.json > config.json
           node -e "if (require('./config.json').android?.webContentsDebuggingEnabled) process.exit(1)"
+          # Updates come from GitHub only, and nothing comes over plain http.
+          node -e "if (!require('./config.json').plugins.Phone.updates.startsWith('https://github.com/$GITHUB_REPOSITORY/')) process.exit(1)"
+          "$tools/aapt2" dump xmltree --file AndroidManifest.xml "$APK" | grep -E 'usesCleartextTraffic.*=false'
           ZIPALIGN="$tools/zipalign" bash scripts/check-16kb.sh "$APK"
       - name: The app that is out there now
         run: |
@@ -268,3 +287,67 @@ jobs:
       - name: Publish
         run: |
           gh release create "$GITHUB_REF_NAME" "$APK" --verify-tag --prerelease --title "$TITLE" --notes-file native/release-notes.md
+
+  # The same pages for phones that already have the app: they download these by themselves.
+  # A tag app-web-... publishes only this, and fails when the change needs an APK.
+  pages:
+    name: Publish the pages
+    needs: [web, emulator, publish]
+    if: >-
+      !cancelled() && startsWith(github.ref, 'refs/tags/app-') &&
+      needs.web.result == 'success' && needs.emulator.result == 'success' &&
+      (needs.publish.result == 'success' ||
+      (needs.publish.result == 'skipped' && startsWith(github.ref, 'refs/tags/app-web-')))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      CERT_SHA256: 594a8be2d13e567de0c92eaa9824d616b6e5395c871bcceca8eff283872ba9c5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: The tag is on a branch that publishes
+        run: |
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/fe-mobile-app ||
+            git merge-base --is-ancestor "$GITHUB_SHA" origin/main ||
+            { echo "::error::the tag is on neither fe-mobile-app nor main"; exit 1; }
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: The newest APK can use these pages
+        run: |
+          last=$(gh release list --limit 50 --json tagName,publishedAt --jq '[.[] | select(.tagName | startswith("app-v"))] | sort_by(.publishedAt) | last | .tagName')
+          gh release download "$last" --pattern 'drivelog-*.apk' --output last.apk
+          theirs=$(unzip -p last.apk assets/public/native-code.txt || true)
+          ours=$(node scripts/native-code.mjs --print)
+          [ "$ours" = "$theirs" ] ||
+            { echo "::error::this change needs a new APK: use a tag app-v... ($last has '$theirs', this is '$ours')"; exit 1; }
+      - run: node scripts/generate-whats-new.mjs
+      - run: npm run build:native
+      - name: Pack and sign
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/drivelog.p12
+        run: |
+          [ -n "$KEYSTORE_BASE64" ] || { echo "::error::the signing key is not in the secrets"; exit 1; }
+          trap 'rm -f "$ANDROID_KEYSTORE_FILE"' EXIT
+          printf %s "$KEYSTORE_BASE64" | base64 -d > "$ANDROID_KEYSTORE_FILE"
+          openssl pkcs12 -in "$ANDROID_KEYSTORE_FILE" -passin env:ANDROID_KEYSTORE_PASSWORD -nokeys |
+            openssl x509 -outform DER | sha256sum | grep -q "^$CERT_SHA256 "
+          node scripts/web-update.mjs "$GITHUB_RUN_NUMBER" live
+      - name: Publish
+        run: |
+          gh release view app-live > /dev/null 2>&1 ||
+            gh release create app-live --prerelease --target "$GITHUB_SHA" --title "DriveLog Android: updates inside the app" \
+              --notes "The installed app reads these files by itself. To install the app, download the APK from a release named DriveLog Android."
+          # The note last: from that moment on phones ask for the file it names.
+          gh release upload app-live "live/web-$GITHUB_RUN_NUMBER.zip" --clobber
+          gh release upload app-live live/web.json --clobber
+          gh release view app-live --json assets --jq '.assets[].name' | grep '^web-.*zip$' | sort -V | head -n -3 |
+            while read -r old; do gh release delete-asset app-live "$old" --yes; done

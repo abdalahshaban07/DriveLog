@@ -16,6 +16,7 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import java.io.IOException;
 import org.json.JSONException;
 
 /** The native half of src/app/core/phone.ts. */
@@ -109,6 +110,54 @@ public class PhonePlugin extends Plugin {
         JSObject result = new JSObject();
         result.put("asked", asked);
         call.resolve(result);
+    }
+
+    /** Reads the switch, and sets it when the call says so. The icon follows once the app is closed. */
+    @PluginMethod
+    public void seasonIcon(PluginCall call) {
+        Boolean on = call.getBoolean("on");
+        if (on != null) {
+            AppIcon.followSeasons(getContext(), on);
+        }
+        JSObject result = new JSObject();
+        result.put("on", AppIcon.followsSeasons(getContext()));
+        call.resolve(result);
+    }
+
+    @PluginMethod
+    public void pages(PluginCall call) {
+        call.resolve(pages());
+    }
+
+    private JSObject pages() {
+        JSObject result = new JSObject();
+        result.put("build", WebUpdate.build(getContext()));
+        result.put("ready", WebUpdate.ready(getContext()));
+        return result;
+    }
+
+    @PluginMethod
+    public void pagesAreFine(PluginCall call) {
+        WebUpdate.areFine(getContext());
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void lookForPages(PluginCall call) {
+        new Thread(() -> {
+            try {
+                WebUpdate.look(getContext());
+                call.resolve(pages());
+            } catch (IOException e) {
+                call.reject("could not look for new pages", e);
+            }
+        }).start();
+    }
+
+    @PluginMethod
+    public void openNewPages(PluginCall call) {
+        call.resolve();
+        getActivity().runOnUiThread(() -> ((MainActivity) getActivity()).openUpdate());
     }
 
     @PluginMethod
