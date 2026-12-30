@@ -1,5 +1,5 @@
 {
-  "id": "notes-78feefe9",
+  "id": "notes-f8d0f4a4",
   "en": [
     {
       "icon": "sparkle",
@@ -12,6 +12,36 @@
       "kicker": "Android",
       "title": "An icon for each occasion",
       "body": "Ramadan, the feasts, Christmas and more. You can turn it off in Settings."
+    },
+    {
+      "icon": "sparkle",
+      "kicker": "Opening",
+      "title": "Your car on the first screen",
+      "body": "A night road, a 3D pump, your real odometer and what is due next. Tap to skip it."
+    },
+    {
+      "icon": "fuel",
+      "kicker": "Fill-up",
+      "title": "Log by amount, or log gas",
+      "body": "Type what you paid and the liters follow. Natural gas now has its own average in cubic meters."
+    },
+    {
+      "icon": "wrench",
+      "kicker": "Maintenance",
+      "title": "Several parts in one visit",
+      "body": "Add every part changed in the same visit at once, and see what the visit cost."
+    },
+    {
+      "icon": "chart",
+      "kicker": "Traffic fines",
+      "title": "What you owe and what you paid",
+      "body": "A link to the Public Prosecution site, a record of your fines, and on Android a reminder before the registration renewal."
+    },
+    {
+      "icon": "palette",
+      "kicker": "Android",
+      "title": "A home screen widget",
+      "body": "Your average, the month’s fuel and what is due next, with a fill-up button. Add it from Settings."
     }
   ],
   "ar": [
@@ -26,6 +56,36 @@
       "kicker": "أندرويد",
       "title": "أيقونة لكل مناسبة",
       "body": "رمضان والأعياد والكريسماس وغيرهم. وتقدر تقفلها من الإعدادات."
+    },
+    {
+      "icon": "sparkle",
+      "kicker": "البداية",
+      "title": "شاشة بداية فيها عربيتك",
+      "body": "طريق بالليل وطلمبة بتلف بالـ 3D، وعدّادك الحقيقي، والميعاد الجاي. دوس عليها لو عايز تعدّيها."
+    },
+    {
+      "icon": "fuel",
+      "kicker": "التعبئة",
+      "title": "اكتب المبلغ بس، أو سجّل غاز",
+      "body": "اكتب دفعت كام واللترات تتحسب لوحدها. والغاز الطبيعي بقى له متوسط لوحده بالمتر المكعب."
+    },
+    {
+      "icon": "wrench",
+      "kicker": "الصيانة",
+      "title": "زيارة واحدة بكذا قطعة",
+      "body": "ضيف كل القطع اللي اتغيرت في نفس الزيارة مرة واحدة، وشوف إجمالي الزيارة."
+    },
+    {
+      "icon": "chart",
+      "kicker": "المخالفات",
+      "title": "اللي عليك واللي دفعته",
+      "body": "رابط لموقع النيابة العامة، وسجل بمخالفاتك، وتذكير على تطبيق أندرويد قبل تجديد رخصة العربية."
+    },
+    {
+      "icon": "palette",
+      "kicker": "أندرويد",
+      "title": "ويدجت للشاشة الرئيسية",
+      "body": "متوسط الاستهلاك ووقود الشهر والميعاد الجاي قدامك، وزرار للتعبئة. ضيفه من الإعدادات."
     }
   ]
 }
