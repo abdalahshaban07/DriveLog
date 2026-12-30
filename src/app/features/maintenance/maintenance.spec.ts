@@ -58,6 +58,35 @@ describe('the next service the form suggests', () => {
     expect(page.dueDate()).toBe('');
   });
 
+  it('saves every part of a visit together, with what they share', async () => {
+    const db = TestBed.inject(Db) as unknown as Record<string, unknown>;
+    (db['catalog'] as ReturnType<typeof signal>).set(
+      [partA, partB].map((id) => ({ id, i18nKey: id, source: 'system', active: true })),
+    );
+    const visits: Record<string, unknown>[][] = [];
+    db['saveMaintenanceVisit'] = async (rows: Record<string, unknown>[]) => void visits.push(rows);
+    db['updateSettings'] = async () => undefined;
+    const { page, pick } = form();
+    pick(partA!);
+    page.cost.set('800');
+    page.odometer.set('10200');
+    page.note.set('Shop A');
+    page.addExtra();
+    expect(page.canSave()).toBe(false);
+    expect(page.freeOptions()[1]!.map((o) => o.value)).toEqual([partB]);
+    page.setExtraPart(0, partB!);
+    page.setExtra(0, { cost: '150', brand: 'Bosch' });
+    expect(Number(page.extras()[0]!.dueKm)).toBe(10_000 + everyB!.km!);
+    expect(page.visitTotal()).toBe(950);
+    await page.save();
+    expect(visits).toHaveLength(1);
+    expect(visits[0]).toMatchObject([
+      { partDefinitionId: partA, cost: 800, odometer: 10_200, note: 'Shop A' },
+      { partDefinitionId: partB, cost: 150, odometer: 10_200, note: 'Shop A', partModel: 'Bosch' },
+    ]);
+    expect(page.extras()).toEqual([]);
+  });
+
   it('leaves what the user typed, or emptied, alone', () => {
     const { page, pick } = form();
     pick(partA!);

@@ -110,6 +110,16 @@
                         }}</bdi>
                         {{ i18n.t('common.km') }}
                       </span>
+                      @if (visits().get(m.visitId ?? ''); as visit) {
+                        @if (visit.count > 1) {
+                          <span class="history-note">{{
+                            i18n.t('history.visit', {
+                              count: visit.count,
+                              total: formatMoney(visit.total),
+                            })
+                          }}</span>
+                        }
+                      }
                       @if (m.note) {
                         <span class="history-note">{{ m.note }}</span>
                       }

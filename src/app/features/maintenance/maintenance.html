@@ -75,7 +75,7 @@
     <div class="maint-form__essentials">
       <app-select-field
         [label]="i18n.t('maint.step.part')"
-        [options]="partOptions()"
+        [options]="freeOptions()[0]!"
         [(value)]="partId"
       />
       <p class="maint-form__link-row">
@@ -113,6 +113,57 @@
     </div>
     @if (intervalHint()) {
       <p class="maint-form__hint">{{ intervalHint() }}</p>
+    }
+    @for (extra of extras(); track $index; let i = $index) {
+      <fieldset class="visit-part">
+        <legend>{{ i18n.t('maint.visit.part', { n: i + 2 }) }}</legend>
+        <app-select-field
+          [label]="i18n.t('maint.step.part')"
+          [options]="freeOptions()[i + 1]!"
+          [value]="extra.partId"
+          (valueChange)="setExtraPart(i, $event)"
+        />
+        <div class="maint-form__pair">
+          <app-numeric-field
+            [label]="i18n.t('maint.step.cost')"
+            [value]="extra.cost"
+            [error]="extraCostError(extra)"
+            (valueChange)="setExtra(i, { cost: $event })"
+          />
+          <app-text-field
+            [label]="i18n.t('maint.step.brand')"
+            [value]="extra.brand"
+            (valueChange)="setExtra(i, { brand: $event })"
+          />
+        </div>
+        <div class="maint-form__pair">
+          <app-numeric-field
+            [label]="i18n.t('maint.dueKm')"
+            [value]="extra.dueKm"
+            (valueChange)="setExtra(i, { dueKm: $event })"
+          />
+          <app-date-field
+            [label]="i18n.t('maint.dueDate')"
+            [value]="extra.dueDate"
+            mode="due"
+            (valueChange)="setExtra(i, { dueDate: $event })"
+          />
+        </div>
+        <button type="button" class="ghost" (click)="removeExtra(i)">
+          {{ i18n.t('maint.visit.remove') }}
+        </button>
+      </fieldset>
+    }
+    @if (!editId()) {
+      <button type="button" class="ghost" (click)="addExtra()">
+        + {{ i18n.t('maint.visit.add') }}
+      </button>
+    }
+    @if (extras().length) {
+      <p class="visit-total" role="status">
+        <span>{{ i18n.t('maint.visit.total') }}</span>
+        <strong><bdi dir="ltr">{{ formatMoney(visitTotal()) }}</bdi></strong>
+      </p>
     }
     <app-text-field [label]="i18n.t('maint.step.notes')" [(value)]="note" [multiline]="true" />
   </section>

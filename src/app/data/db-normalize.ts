@@ -220,6 +220,7 @@ export function normalizeMaintenance(raw: unknown): Maintenance {
     currency: o.currency ? String(o.currency) : undefined,
     observations: Array.isArray(o.observations) ? o.observations : undefined,
     odometerRollbackAcknowledged: o.odometerRollbackAcknowledged === true ? true : undefined,
+    visitId: o.visitId ? String(o.visitId) : undefined,
     ...maintenanceDetailFields(o),
     createdAt: String(o.createdAt),
     updatedAt: String(o.updatedAt),

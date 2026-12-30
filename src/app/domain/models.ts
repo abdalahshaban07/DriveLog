@@ -166,6 +166,8 @@ export interface Maintenance {
   currency?: string;
   observations?: Observation[];
   odometerRollbackAcknowledged?: boolean;
+  /** Shared by the parts serviced in one workshop visit. */
+  visitId?: string;
   createdAt: string;
   updatedAt: string;
 }

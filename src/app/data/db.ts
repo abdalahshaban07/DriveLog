@@ -138,6 +138,9 @@ type DbSnapshot = {
   fuelPriceHistory: FuelPriceSnapshot[];
 };
 
+/** Without an id it is a new record. */
+type MaintenanceInput = Omit<Maintenance, 'id' | 'createdAt' | 'updatedAt'> & { id?: string };
+
 @Injectable({ providedIn: 'root' })
 export class Db {
   private readonly _ready = signal(false);
@@ -791,11 +794,18 @@ export class Db {
     this.recalcOdometer();
   }
 
-  async saveMaintenance(
-    input: Omit<Maintenance, 'id' | 'createdAt' | 'updatedAt'> & { id?: string },
-  ): Promise<void> {
+  saveMaintenance(input: MaintenanceInput): Promise<void> {
+    return this.saveMaintenanceRows([input]);
+  }
+
+  /** Several parts from one workshop visit: all of them are saved, or none. */
+  saveMaintenanceVisit(inputs: readonly MaintenanceInput[]): Promise<void> {
+    const visitId = crypto.randomUUID();
+    return this.saveMaintenanceRows(inputs.map((input) => ({ ...input, visitId })));
+  }
+
+  private maintenanceRow(input: MaintenanceInput, ts: string): Maintenance {
     const car = this._car();
-    const ts = nowIso();
     const existing = input.id
       ? this._maintenanceAll().find((m) => m.id === input.id)
       : undefined;
@@ -804,7 +814,7 @@ export class Db {
       costRaw == null || costRaw === ('' as unknown) || !Number.isFinite(Number(costRaw))
         ? undefined
         : Number(costRaw);
-    const row: Maintenance = {
+    return {
       id: existing?.id ?? crypto.randomUUID(),
       carId: existing?.carId ?? input.carId ?? car?.id,
       type: input.type,
@@ -827,21 +837,38 @@ export class Db {
       observations: Object.prototype.hasOwnProperty.call(input, 'observations') ? input.observations : existing?.observations,
       odometerRollbackAcknowledged:
         input.odometerRollbackAcknowledged ?? existing?.odometerRollbackAcknowledged,
+      visitId: input.visitId ?? existing?.visitId,
       ...maintenanceDetailFields({ ...existing, ...input }),
       createdAt: existing?.createdAt ?? ts,
       updatedAt: ts,
     };
-    const revision: MaintenanceRevision | undefined = existing && maintenanceChanged(existing, row)
-      ? { id: crypto.randomUUID(), maintenanceId: existing.id, carId: existing.carId,
-          savedAt: ts, snapshot: structuredClone(existing) } : undefined;
-    await this.write([
-      ...puts('maintenanceRevisions', revision ? [revision] : []),
-      ...puts('maintenance', [row]),
-    ]);
-    if (revision) this._maintenanceRevisions.update(rows => [...rows,revision]);
-    const list = this._maintenanceAll().filter((m) => m.id !== row.id).concat(row);
-    this._maintenanceAll.set(list);
+  }
 
+  private async saveMaintenanceRows(inputs: readonly MaintenanceInput[]): Promise<void> {
+    const ts = nowIso();
+    const rows = inputs.map((input) => this.maintenanceRow(input, ts));
+    const revisions = rows.flatMap((row): MaintenanceRevision[] => {
+      const existing = this._maintenanceAll().find((m) => m.id === row.id);
+      return existing && maintenanceChanged(existing, row)
+        ? [{ id: crypto.randomUUID(), maintenanceId: existing.id, carId: existing.carId,
+            savedAt: ts, snapshot: structuredClone(existing) }]
+        : [];
+    });
+    await this.write([
+      ...puts('maintenanceRevisions', revisions),
+      ...puts('maintenance', rows),
+    ]);
+    if (revisions.length) this._maintenanceRevisions.update((all) => [...all, ...revisions]);
+    const saved = new Set(rows.map((row) => row.id));
+    this._maintenanceAll.set(this._maintenanceAll().filter((m) => !saved.has(m.id)).concat(rows));
+    for (const row of rows) {
+      await this.activateServicedPart(row);
+    }
+    this.recalcOdometer();
+    this.flashSaved();
+  }
+
+  private async activateServicedPart(row: Maintenance): Promise<void> {
     // Activate system/custom part when logged (95A).
     if (row.partDefinitionId && row.carId) {
       const sys = systemPartById(row.partDefinitionId);
@@ -869,9 +896,6 @@ export class Db {
         });
       }
     }
-
-    this.recalcOdometer();
-    this.flashSaved();
   }
 
   async savePart(

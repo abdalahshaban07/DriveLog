@@ -117,6 +117,21 @@ export class MaintenanceHistoryPage {
     }));
   });
 
+  /** What was spent in each visit that covered more than one part, filters aside. */
+  readonly visits = computed(() => {
+    const visits = new Map<string, { count: number; total: number }>();
+    for (const row of this.db.maintenance()) {
+      if (row.visitId) {
+        const visit = visits.get(row.visitId) ?? { count: 0, total: 0 };
+        visits.set(row.visitId, {
+          count: visit.count + 1,
+          total: visit.total + (row.cost ?? 0),
+        });
+      }
+    }
+    return visits;
+  });
+
   readonly periodTotals = computed(() => {
     let total = 0;
     let count = 0;
