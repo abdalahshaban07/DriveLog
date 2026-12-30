@@ -1,0 +1,1 @@
+import{t as D}from"./chunk-C8ushXBh.js";var i=D(`Phone`);export{i as t};

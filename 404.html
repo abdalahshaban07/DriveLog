@@ -19,38 +19,239 @@
     <link rel="manifest" href="manifest.webmanifest">
     <style>
       /* Painted before any script loads. App.hideSplash() removes it; the last
-         animation hides it anyway, so a broken boot never leaves it in the way. */
+         animation hides it anyway, so a broken boot never leaves it in the way.
+         Only transforms and opacity move, so it stays smooth while the app starts. */
       #splash {
         --ink: #1c1a17;
+        --amber: #e8a317;
+        --paper: #fff9f0;
+        --lift: min(25vh, 12rem);
+        --size: 0.8;
+        --horizon: calc(50% + 5.4rem);
         position: fixed;
         inset: 0;
         z-index: 300;
-        display: grid;
-        place-items: center;
+        overflow: hidden;
         background: var(--ink);
-        transition: opacity 0.25s ease-out;
+        color: var(--paper);
+        font: 600 1rem/1.5 system-ui, sans-serif;
+        text-align: center;
+        user-select: none;
+        transition: opacity 0.35s ease-in;
         animation: splash-end 0.3s 12s forwards;
       }
       #splash.done {
         opacity: 0;
         pointer-events: none;
       }
-      #splash svg {
+      #splash * {
+        position: absolute;
+        box-sizing: border-box;
+        margin: 0;
+      }
+
+      /* Everything that stands still is one drawing, so a slow phone paints it once. */
+      #splash .scene {
+        inset: 0;
+        background:
+          radial-gradient(60% 24% at 50% var(--horizon), rgb(232 163 23 / 42%), transparent 72%),
+          linear-gradient(transparent 86%, var(--ink));
+        animation: splash-in 0.6s 0.15s both;
+      }
+      #splash .ground {
+        inset: var(--horizon) auto auto 50%;
+        inline-size: 2000px;
+        block-size: 900px;
+        margin-left: -1000px;
+        fill: #2b2721;
+      }
+      #splash .stars {
+        inset: 0 auto auto 50%;
+        inline-size: 2px;
+        block-size: 2px;
+        border-radius: 50%;
+      }
+      /* Cairo on the horizon: the tower, two minarets, a dome and the pyramids. */
+      #splash .city {
+        inset: auto auto calc(50% - 7.6rem) 50%;
+        inline-size: 28.6rem;
+        margin-left: -14.3rem;
+        fill: #12100e;
+        mask-image: linear-gradient(90deg, transparent, #000 16% 84%, transparent);
+      }
+      #splash .city path + path {
+        fill: #f3c766;
+      }
+
+      /* What moves on the road is laid down flat, from the horizon to behind the camera. */
+      #splash .world {
+        inset: 0;
+        perspective: 420px;
+        perspective-origin: 50% var(--horizon);
+        animation: splash-in 0.6s 0.15s both;
+      }
+      #splash .road,
+      #splash .run {
+        transform-style: preserve-3d;
+      }
+      #splash .road {
+        inset-block-start: var(--horizon);
+        left: 50%;
+        inline-size: 12px;
+        block-size: 1800px;
+        margin-left: -6px;
+        transform-origin: top;
+        transform: translateY(136px) translateZ(-1450px) rotateX(90deg);
+      }
+      #splash .run {
+        inset: -300px 0 0;
+        background: repeating-linear-gradient(var(--amber) 0 130px, transparent 130px 300px);
+        animation: splash-drive 0.55s linear infinite;
+      }
+      #splash .run i {
+        inline-size: 12px;
+        block-size: 74px;
+        border-radius: 5px 5px 0 0;
+        background: linear-gradient(transparent 12%, var(--amber) 12% 34%, transparent 34%), #8d857a;
+        transform-origin: bottom;
+        transform: rotateX(-90deg);
+      }
+
+      /* The pump: starts as Android's own splash leaves it, then lifts and turns. */
+      #splash .pump {
+        inset: calc(50% - 4.5rem) auto auto calc(50% - 4.5rem);
         inline-size: 9rem;
         block-size: 9rem;
+        perspective: 700px;
+        transform: translateY(calc(var(--lift) * -1)) scale(var(--size));
+        animation: splash-lift 1s cubic-bezier(0.4, 0.1, 0.2, 1) backwards;
+      }
+      #splash .turn,
+      #splash .turn b {
+        inset: 0;
+        transform-style: preserve-3d;
+      }
+      #splash .turn {
+        transform: rotateX(8deg) rotateY(-24deg);
+        animation: splash-turn 1.4s cubic-bezier(0.4, 0.2, 0.25, 1) backwards;
+      }
+      #splash .turn b {
+        transform: translateZ(var(--z));
+      }
+      #splash .pump svg {
+        inset: 0;
         fill: none;
+        stroke: var(--line);
         stroke-linecap: round;
         stroke-linejoin: round;
       }
-      #splash .fuel {
-        fill: #e8a317;
-        transform-box: fill-box;
-        transform-origin: bottom;
-        animation: splash-fill 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+      #splash .tank {
+        inset: 17.2% 37.5% 23.4% 25%;
+        overflow: hidden;
+        border-radius: 0.6rem;
+      }
+      #splash .tank i {
+        inset: 0;
+        background: linear-gradient(#f6c14c, var(--amber) 14%, #c98508);
+        animation: splash-fill 1.1s 0.25s cubic-bezier(0.3, 0.6, 0.3, 1) both;
+      }
+      #splash .tank i::before {
+        content: '';
+        position: absolute;
+        inset: 26% 23% 47%;
+        border-radius: 0.25rem;
+        background: var(--ink);
+      }
+
+      /* The odometer: every digit is a drum that rolls to its place. */
+      #splash .meter {
+        inset: calc(50% - 3.6rem) auto auto 50%;
+        display: flex;
+        gap: 3px;
+        padding: 6px;
+        border-radius: 12px;
+        background: linear-gradient(#0b0a09, #26221d);
+        box-shadow:
+          0 0 0 1px rgb(255 249 240 / 14%),
+          0 18px 40px rgb(0 0 0 / 55%);
+        transform: translateX(-50%);
+        animation: splash-meter 0.6s 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+      }
+      #splash .cell {
+        position: relative;
+        inline-size: 2.1rem;
+        block-size: 3.3rem;
+        overflow: hidden;
+        border-radius: 6px;
+        background: #100e0c;
+      }
+      #splash .cell::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(rgb(16 14 12 / 88%), transparent 34% 66%, rgb(16 14 12 / 88%));
+      }
+      #splash .cell:last-child {
+        --face: var(--amber);
+        --text: #1c1a17;
+      }
+      #splash .drum {
+        inset: 0.35rem 0 auto;
+        margin-top: -13rem;
+        background: repeating-linear-gradient(var(--face, #f4ecdf) 0 2.52rem, #a79d8d 2.52rem 2.6rem);
+        color: var(--text, #1c1a17);
+        font-size: 1.7rem;
+        font-weight: 700;
+        line-height: 2.6rem;
+        white-space: pre;
+        animation: splash-roll 0.95s calc(0.45s + var(--i) * 0.055s) cubic-bezier(0.25, 0.8, 0.3, 1.02) backwards;
+      }
+      #splash p {
+        inset-inline: 1.5rem;
+        inset-block-start: calc(50% + 0.75rem);
+        text-shadow: 0 1px 10px var(--ink);
+        animation: splash-in 0.45s 0.9s both;
+      }
+      #splash p + p {
+        inset-block-start: calc(50% + 2.35rem);
+        color: #f3c766;
+        animation-delay: 0.9s;
+      }
+
+      @keyframes splash-in {
+        from {
+          opacity: 0;
+        }
+      }
+      @keyframes splash-drive {
+        to {
+          transform: translateY(300px);
+        }
+      }
+      @keyframes splash-lift {
+        from {
+          transform: none;
+        }
+      }
+      @keyframes splash-turn {
+        from {
+          transform: rotateY(-359deg);
+        }
       }
       @keyframes splash-fill {
         from {
-          transform: scaleY(0.06);
+          transform: translateY(100%);
+        }
+      }
+      @keyframes splash-meter {
+        from {
+          opacity: 0;
+          transform: translateX(-50%) translateY(2rem) scale(0.9);
+        }
+      }
+      @keyframes splash-roll {
+        from {
+          transform: translateY(13rem);
         }
       }
       @keyframes splash-end {
@@ -59,13 +260,29 @@
           visibility: hidden;
         }
       }
+      /* Loaded again in the same visit: there is nothing to wait for, so only the pump shows. */
+      #splash.again > :not(.pump),
+      #splash.again .tank {
+        display: none;
+      }
+      #splash.again * {
+        animation: none;
+        transform: none;
+      }
+
+      @media (max-height: 480px) {
+        #splash {
+          --lift: 6.9rem;
+          --size: 0.6;
+        }
+      }
       @media (prefers-color-scheme: dark) {
         #splash {
           --ink: #0e1014;
         }
       }
       @media (prefers-reduced-motion: reduce) {
-        #splash .fuel {
+        #splash * {
           animation: none;
         }
       }
@@ -75,15 +292,97 @@
   <body>
     <app-root></app-root>
     <div id="splash" aria-hidden="true">
-      <svg viewBox="0 0 64 64">
-        <clipPath id="tank"><rect x="16" y="11" width="24" height="38" rx="5"/></clipPath>
-        <g clip-path="url(#tank)"><rect class="fuel" x="16" y="11" width="24" height="38"/></g>
-        <rect x="16" y="11" width="24" height="38" rx="5" stroke="#e8a317" stroke-width="3"/>
-        <rect x="21.5" y="17" width="13" height="10" rx="2" style="fill: var(--ink)"/>
-        <path d="M12 54h32" stroke="#e8a317" stroke-width="4"/>
-        <path d="M40 30h4a4 4 0 0 1 4 4v9a3.5 3.5 0 0 0 7 0V24l-7-7" stroke="#e8a317" stroke-width="3"/>
-      </svg>
+      <div class="scene">
+        <div class="stars"></div>
+        <svg class="ground" viewBox="-1000 0 2000 900">
+          <path opacity=".45" d="M-66 30H66L1000 455V900H-1000V455z"/>
+          <path d="M-54 30H54L1000 555V900H-1000V555z"/>
+          <path fill="#fff9f0" d="M49 30h1.4L1000 599V616zM-49 30h-1.4L-1000 599V616z"/>
+        </svg>
+        <svg class="city" viewBox="0 0 240 44">
+          <path d="M0 44V38h14l10-9 10 9h4l15-14 15 14h6v-9h9v5h8v-9h8v-9l2-5 2 5v7h4c0-7 5-9 7-11 2 2 7 4 7 11h4v-7l2-5 2 5v20h8v-6h9V20h8v14h8V14h-2l2-4 1-8 1 8 2 4h-2v20h9V26h10v8h9v-5h12v7h12v-4h9v6h14v6z"/>
+          <path d="M79 35.4h1.2v1.2h-1.2zM83.6 35.4h1.2v1.2h-1.2zM88.2 35.4h1.2v1.2h-1.2zM97 30.4h1.2v1.2h-1.2zM119 32.4h1.2v1.2h-1.2zM123.6 32.4h1.2v1.2h-1.2zM128.2 32.4h1.2v1.2h-1.2zM149 35.4h1.2v1.2h-1.2zM153.6 35.4h1.2v1.2h-1.2zM158.2 35.4h1.2v1.2h-1.2zM165 23.4h1.2v1.2h-1.2zM165 28.4h1.2v1.2h-1.2zM192 29.4h1.2v1.2h-1.2zM196.6 29.4h1.2v1.2h-1.2zM213 33.4h1.2v1.2h-1.2zM217.6 33.4h1.2v1.2h-1.2z"/>
+        </svg>
+      </div>
+      <div class="world"><div class="road"><div class="run"></div></div></div>
+      <div class="pump"><div class="turn"></div></div>
+      <div class="meter" dir="ltr"></div>
+      <p></p>
+      <p></p>
     </div>
+    <script>
+      // Shows what pwa/glance.ts left on this device: the last odometer reading and what is
+      // due next. Without records the drums spell the name.
+      (function () {
+        var splash = document.getElementById('splash');
+        var saved = {};
+        var again = false;
+        try {
+          again = sessionStorage.getItem('drivelog-splash') === '1';
+        } catch (e) {}
+        splash.classList.toggle('again', again);
+        try {
+          saved = JSON.parse(localStorage.getItem('drivelog.glance')) || {};
+        } catch (e) {}
+        function add(parent, tag, css, text) {
+          var el = document.createElement(tag);
+          el.style.cssText = css || '';
+          if (text) el.textContent = text;
+          return parent.appendChild(el);
+        }
+
+        // Thin slices make it solid: dark ones inside, lit ones outside.
+        var turn = splash.querySelector('.turn');
+        var shape =
+          '<svg viewBox="0 0 64 64"><rect x="16" y="11" width="24" height="38" rx="5" stroke-width="3"/>' +
+          '<path d="M12 54h32" stroke-width="4"/>' +
+          '<path d="M40 30h4a4 4 0 0 1 4 4v9a3.5 3.5 0 0 0 7 0V24l-7-7" stroke-width="3"/></svg>';
+        for (var z = again ? 8 : -8; z <= 8; z += 4) {
+          var edge = Math.abs(z) === 8;
+          add(turn, 'b', '--z:' + z + 'px;--line:' + (edge ? '#e8a317' : '#8f620c')).innerHTML =
+            (edge ? '<div class="tank"><i></i></div>' : '') + shape;
+        }
+        if (again) return;
+
+        var run = splash.querySelector('.run');
+        for (var y = 0; y < 2100; y += 300) {
+          add(run, 'i', 'left:-262px;top:' + y + 'px');
+          add(run, 'i', 'left:262px;top:' + y + 'px');
+        }
+
+        // The same sky every time.
+        var stars = [];
+        for (var s = 1; s < 46; s++) {
+          stars.push(
+            ((s * 197) % 860) - 430 + 'px ' + ((s * s * 37) % 380) + 'px rgb(255 249 240 / ' + (12 + ((s * 29) % 50)) + '%)',
+          );
+        }
+        splash.querySelector('.stars').style.boxShadow = stars.join();
+
+        var digits = saved.lang === 'ar' ? '٠١٢٣٤٥٦٧٨٩' : '0123456789';
+        var km = saved.km > 0 ? String(Math.floor(saved.km)) : '';
+        while (km && km.length < 6) km = '0' + km;
+        var ring = km ? digits : 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+        var word = km || 'DRIVELOG';
+        var meter = splash.querySelector('.meter');
+        for (var i = 0; i < word.length; i++) {
+          var at = km ? +word[i] : ring.indexOf(word[i]);
+          var cell = add(meter, 'span', km ? '' : 'width:1.95rem');
+          cell.className = 'cell';
+          var drum = add(cell, 'span', '--i:' + i);
+          drum.className = 'drum';
+          var text = '';
+          for (var k = -5; k <= 1; k++) {
+            text += ring[(at + k + ring.length) % ring.length] + '\n';
+          }
+          drum.textContent = text;
+        }
+        var lines = splash.querySelectorAll('p');
+        lines[0].dir = lines[1].dir = saved.lang === 'en' ? 'ltr' : 'rtl';
+        lines[0].textContent = saved.title || '';
+        lines[1].textContent = saved.next || '';
+      })();
+    </script>
     <noscript>Please enable JavaScript to continue using this application.</noscript>
     <!-- Store audit tools (PWABuilder) only detect registrations in HTML; same URL as provideServiceWorker, so it is idempotent. -->
     <script>
@@ -133,5 +432,5 @@
         }, 1000);
       })();
     </script>
-  <script src="main-YYVURGKT.js" type="module"></script><script>document.querySelectorAll('link[data-beasties-media]').forEach(function(l){l.media=l.getAttribute('data-beasties-media');l.removeAttribute('data-beasties-media')})</script></body>
+  <script src="main-ZJIDZMBQ.js" type="module"></script><script>document.querySelectorAll('link[data-beasties-media]').forEach(function(l){l.media=l.getAttribute('data-beasties-media');l.removeAttribute('data-beasties-media')})</script></body>
 </html>
