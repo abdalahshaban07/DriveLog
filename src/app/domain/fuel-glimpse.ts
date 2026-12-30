@@ -1,8 +1,5 @@
-import {
-  computeEconomySegments,
-  computePerFillSegments,
-  economyVsUsual,
-} from './economy';
+import { computeEconomySegments, economyVsUsual } from './economy';
+import { isGas } from './fuel-kind';
 import type { EconomySegment, FillUp } from './models';
 
 /** Window the fuel page lists. */
@@ -32,11 +29,6 @@ export type FuelGlimpse =
 
 function byRecent(a: FillUp, b: FillUp): number {
   return b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt);
-}
-
-function segmentsFor(fills: readonly FillUp[]): EconomySegment[] {
-  const perFill = computePerFillSegments(fills);
-  return perFill.length > 0 ? perFill : computeEconomySegments(fills);
 }
 
 function weightedL100(segments: readonly EconomySegment[]): number | null {
@@ -126,7 +118,7 @@ function spend(recent: readonly FillUp[]): FuelGlimpse | null {
 }
 
 function consumption(fills: readonly FillUp[]): FuelGlimpse | null {
-  const vs = economyVsUsual(segmentsFor(fills));
+  const vs = economyVsUsual(computeEconomySegments(fills));
   if (!vs || vs.direction === 'flat') {
     return null;
   }
@@ -144,7 +136,7 @@ function consumption(fills: readonly FillUp[]): FuelGlimpse | null {
 }
 
 function price(recent: readonly FillUp[]): FuelGlimpse | null {
-  const latest = recent[0];
+  const latest = recent.find((fill) => !isGas(fill));
   if (!latest) {
     return null;
   }
@@ -168,8 +160,11 @@ function price(recent: readonly FillUp[]): FuelGlimpse | null {
 }
 
 function steady(fills: readonly FillUp[], recent: readonly FillUp[]): FuelGlimpse | null {
+  if (recent.some(isGas)) {
+    return null;
+  }
   const ids = new Set(recent.map((fill) => fill.id));
-  const segments = segmentsFor(fills);
+  const segments = computeEconomySegments(fills);
   const l100 =
     weightedL100(segments.filter((segment) => ids.has(segment.endId))) ??
     weightedL100(segments);

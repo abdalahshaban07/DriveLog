@@ -69,7 +69,8 @@ test('the scan button opens the camera itself', async ({ app }) => {
   const page = await app.launch();
   await page.goto(`${HOST}/fill-up`);
   const tile = page.locator('.scan-tile').first();
-  await tile.scrollIntoViewIfNeeded();
+  // On a slow emulator the page can still be opening here.
+  await tile.scrollIntoViewIfNeeded({ timeout: 60_000 });
   await tile.click({ noWaitAfter: true });
   await expect.poll(() => app.inFront(), { timeout: 20_000 }).toMatch(/camera/i);
   await wait(1500);
@@ -82,7 +83,7 @@ test('the scan button opens the camera itself', async ({ app }) => {
 test('voice asks for the microphone and never gets stuck', async ({ app }) => {
   const page = await app.launch();
   await page.goto(`${HOST}/fill-up`);
-  await page.locator('nav.nav').waitFor();
+  await page.locator('nav.nav').waitFor({ timeout: 60_000 });
   const { available } = await app.native<{ available: boolean }>('Voice', 'available');
   if (!available) {
     // Like a browser without speech recognition: no button instead of a dead one.

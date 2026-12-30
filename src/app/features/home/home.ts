@@ -203,6 +203,12 @@ export class HomePage {
   readonly economyVsUsual = computed(() => tankEconomyVsAvg(this.db.fillUps()));
   readonly fuelMetrics = computed(() => fuelDashboardMetrics(this.db.fillUps()));
   readonly fuelPulse = computed(() => fuelBoard(this.db.fillUps()));
+  readonly per100Unit = computed(() =>
+    this.fuelMetrics().gas ? ('common.m3Per100' as const) : ('common.lPer100' as const),
+  );
+  readonly kmPerUnit = computed(() =>
+    this.fuelMetrics().gas ? ('common.kmPerM3' as const) : ('common.kmPerL' as const),
+  );
   readonly pulseSpark = computed(() =>
     sparklineGeometry(this.fuelPulse().series, 360, 84, this.fuelPulse().overallL100),
   );
@@ -234,6 +240,15 @@ export class HomePage {
           label: this.i18n.t('home.useLiters'),
           value: this.i18n.formatNumber(board.monthLiters, { maximumFractionDigits: 1 }),
           unit: this.i18n.t('common.liters'),
+          hint: month,
+        });
+      }
+      if (board.monthGas > 0) {
+        facts.push({
+          id: 'gas',
+          label: this.i18n.t('fuel.gasVolume'),
+          value: this.i18n.formatNumber(board.monthGas, { maximumFractionDigits: 1 }),
+          unit: this.i18n.t('common.m3'),
           hint: month,
         });
       }

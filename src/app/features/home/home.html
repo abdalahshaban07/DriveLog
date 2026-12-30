@@ -113,7 +113,7 @@
                   }
                 </strong>
                 @if (fuelMetrics().recentL100 != null) {
-                  <span class="pulse__unit">{{ i18n.t('common.lPer100') }}</span>
+                  <span class="pulse__unit">{{ i18n.t(per100Unit()) }}</span>
                 }
               </p>
               <p class="pulse__sub">
@@ -127,11 +127,11 @@
                 } @else if (!pulseSpark() && fuelPulse().overallL100 != null) {
                   <span>
                     {{ i18n.t('fuel.overall') }}
-                    {{ i18n.formatUnit(fuelPulse().overallL100!, 'common.lPer100', 1) }}
+                    {{ i18n.formatUnit(fuelPulse().overallL100!, per100Unit(), 1) }}
                   </span>
                 }
                 @if (fuelMetrics().recentKmPerL != null) {
-                  <span>{{ i18n.formatUnit(fuelMetrics().recentKmPerL!, 'common.kmPerL', 1) }}</span>
+                  <span>{{ i18n.formatUnit(fuelMetrics().recentKmPerL!, kmPerUnit(), 1) }}</span>
                 }
               </p>
             </div>
@@ -377,7 +377,7 @@
               <li class="report-spec__row">
                 <span class="report-spec__label">{{ i18n.t('reports.glance.economy') }}</span>
                 <strong class="report-spec__value">
-                  {{ i18n.formatUnit(fuelMetrics().recentL100!, 'common.lPer100', 1) }}
+                  {{ i18n.formatUnit(fuelMetrics().recentL100!, per100Unit(), 1) }}
                 </strong>
                 @if (economyVsUsual(); as vs) {
                   <span class="report-spec__hint">
@@ -390,7 +390,7 @@
                 }
               </li>
             }
-            @if (reportBrief().liters > 0 || reportBrief().fillCount > 0) {
+            @if (reportBrief().liters > 0) {
               <li class="report-spec__row">
                 <span class="report-spec__label">{{ i18n.t('charts.cat.fuel') }}</span>
                 <strong class="report-spec__value">

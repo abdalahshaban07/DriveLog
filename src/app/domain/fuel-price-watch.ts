@@ -160,7 +160,7 @@ export function lastFillImpact(
   let bestChange: PriceChange | null = null;
   for (const f of fills) {
     const change =
-      f.fuelGrade && f.fuelGrade !== 'custom'
+      f.fuelGrade && f.fuelGrade !== 'custom' && f.fuelGrade !== 'cng'
         ? byGrade.get(f.fuelGrade) ?? byGrade.get(alias(f.fuelGrade))
         : undefined;
     if (!change || (f.currency ?? currency) !== currency || f.date >= change.day) {

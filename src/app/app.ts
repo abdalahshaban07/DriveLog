@@ -5,9 +5,9 @@ import { APP_VERSION } from './core/config';
 import { Shell } from './layout/shell';
 
 export const SPLASH_SESSION_KEY = 'drivelog-splash';
-/** Long enough to see the tank fill, counted from when the page opened. */
-const SPLASH_MS = 900;
-const SPLASH_FADE_MS = 250;
+/** Long enough for the drums to settle and the line under them to be read. A tap skips it. */
+const SPLASH_MS = 1900;
+const SPLASH_FADE_MS = 350;
 
 export function shouldShowSplash(
   storage: Pick<Storage, 'getItem'> | null,
@@ -55,7 +55,11 @@ export class App {
       )
       .subscribe(() => {
         markSplashSeen(storage);
-        setTimeout(hideSplash, Math.max(0, hold - performance.now()));
+        const timer = setTimeout(hideSplash, Math.max(0, hold - performance.now()));
+        document.getElementById('splash')?.addEventListener('pointerdown', () => {
+          clearTimeout(timer);
+          hideSplash();
+        });
       });
   }
 }

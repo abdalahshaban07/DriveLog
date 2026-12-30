@@ -114,6 +114,9 @@ export class Shell {
       runReminders();
       void this.autoBackup.check();
       void this.pushSync.sync();
+      void import('../pwa/glance').then(({ GlanceSource }) =>
+        this.injector.get(GlanceSource).start(),
+      );
       if (isNative()) {
         void this.appUpdate.check();
         void import('../pwa/native-shell').then(({ NativeShell }) =>

@@ -9,6 +9,7 @@ export type MoreIcon =
   | 'settings'
   | 'alert'
   | 'receipt'
+  | 'fine'
   | 'vault'
   | 'passport'
   | 'pulse'
@@ -45,6 +46,7 @@ const MORE_ICONS: Record<MoreIcon, readonly string[]> = {
   ],
   alert: ['M12 3.8 21 19.2H3z', 'M12 9.4v4.4', 'M12 16.6v.4'],
   receipt: ['M7 3.5h10V20l-2.5-1.4L12 20l-2.5-1.4L7 20z', 'M9.5 8h5', 'M9.5 12h5'],
+  fine: ['M6 3.5h12v17H6z', 'M12 7.5v5', 'M12 15.8v.4'],
   vault: [
     'M6 10.5h12v8.5H6z',
     'M9 10.5V8.2A3 3 0 0 1 12 5.2 3 3 0 0 1 15 8.2v2.3',
@@ -88,6 +90,13 @@ export const MORE_SECTIONS: readonly MoreSection[] = [
         hintKey: 'more.otherExpenses.hint',
         icon: 'receipt',
         tone: 'fuel',
+      },
+      {
+        route: '/fines',
+        labelKey: 'more.fines',
+        hintKey: 'more.fines.hint',
+        icon: 'fine',
+        tone: 'stop',
       },
       {
         route: '/vault',

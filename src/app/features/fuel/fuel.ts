@@ -9,7 +9,8 @@ import {
 } from '../../domain/economy';
 import { fuelBoard, SPARK_H, SPARK_W, sparklineGeometry } from '../../domain/fuel-dashboard';
 import { FUEL_GLIMPSE_COUNT, fuelGlimpse, type FuelGlimpse } from '../../domain/fuel-glimpse';
-import type { FuelGrade } from '../../domain/models';
+import { isGas } from '../../domain/fuel-kind';
+import type { FillUp, FuelGrade } from '../../domain/models';
 import { I18n } from '../../i18n/i18n';
 import type { MsgKey } from '../../i18n/en';
 import { PageHeader } from '../../ui/page-header';
@@ -21,7 +22,7 @@ type GradeFilter = FuelGrade | 'all';
 type SpendTone = 'none' | 'flat' | 'up' | 'down';
 type EconomyTone = 'none' | 'flat' | 'better' | 'worse';
 
-const GRADE_ORDER: readonly FuelGrade[] = ['gasoline92', 'gasoline95', 'solar', 'diesel', 'custom'];
+const GRADE_ORDER: readonly FuelGrade[] = ['gasoline92', 'gasoline95', 'solar', 'diesel', 'cng', 'custom'];
 
 @Component({
   selector: 'app-fuel',
@@ -198,18 +199,20 @@ export class FuelPage {
   economyLine(): string {
     const board = this.board();
     const value = this.formatL100(board.recentL100 ?? board.overallL100);
+    const unit = this.i18n.t(board.gas ? 'fuel.unit.gas' : 'fuel.unit.liter');
     const tone = this.economyTone();
     if (tone === 'none') {
-      return this.i18n.t('fuel.economyLine', { value });
+      return this.i18n.t('fuel.economyLine', { value, unit });
     }
     if (tone === 'flat') {
-      return this.i18n.t('fuel.economyLineFlat', { value });
+      return this.i18n.t('fuel.economyLineFlat', { value, unit });
     }
     const pct = this.i18n.formatNumber(Math.abs(board.economyDeltaPct ?? 0), {
       maximumFractionDigits: 0,
     });
     return this.i18n.t(tone === 'worse' ? 'fuel.economyLineWorse' : 'fuel.economyLineBetter', {
       value,
+      unit,
       pct,
     });
   }
@@ -218,7 +221,12 @@ export class FuelPage {
     return this.i18n.formatNumber(value, { maximumFractionDigits: value >= 10 ? 0 : 1 });
   }
 
-  thirsty(l100: number): boolean {
+  readonly isGas = isGas;
+
+  thirsty(row: FillUp, l100: number): boolean {
+    if (isGas(row) !== this.board().gas) {
+      return false;
+    }
     const usual = this.board().overallL100;
     return usual != null && usual > 0 && l100 > usual * (1 + EFFICIENCY_WORSE_THRESHOLD);
   }
@@ -242,6 +250,8 @@ function gradeLabelKey(grade: FuelGrade): MsgKey {
       return 'fillUp.grade.diesel';
     case 'solar':
       return 'fillUp.grade.solar';
+    case 'cng':
+      return 'fillUp.grade.cng';
     case 'custom':
       return 'fillUp.grade.custom';
     default: {

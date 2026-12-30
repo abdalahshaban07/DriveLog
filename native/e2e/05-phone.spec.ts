@@ -189,13 +189,17 @@ test('the keyboard does not cover the field being typed in', async ({ app }) => 
   await wait(2500);
   app.shot('16-keyboard');
   expect(app.sh('dumpsys input_method | grep -o "mInputShown=[a-z]*" | head -1')).toContain('true');
-  const seen = await page.evaluate(() => {
-    const r = document.activeElement!.getBoundingClientRect();
-    return { bottom: r.bottom, height: visualViewport!.height, tag: document.activeElement!.tagName };
-  });
-  expect(seen.tag).toBe('INPUT');
-  expect(seen.height).toBeLessThan(full);
-  expect(seen.bottom).toBeLessThanOrEqual(seen.height + 1);
+  expect(await page.evaluate(() => document.activeElement!.tagName)).toBe('INPUT');
+  // The page moves up while the keyboard opens, and a slow emulator is still at it here.
+  await expect
+    .poll(() =>
+      page.evaluate((before) => {
+        const { height } = visualViewport!;
+        const { bottom } = document.activeElement!.getBoundingClientRect();
+        return height < before && bottom <= height + 1;
+      }, full),
+    )
+    .toBe(true);
   await back(app);
 });
 

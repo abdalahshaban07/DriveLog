@@ -24,9 +24,10 @@ export const LOOKS: readonly Look[] = [
   'plasma',
 ] as const;
 export const DEFAULT_LOOK: Look = 'receipt';
-export type FuelGrade = 'gasoline92' | 'gasoline95' | 'diesel' | 'solar' | 'custom';
-/** Grades with an official board price; `custom` has none and is never watched. */
-export type WatchedGrade = Exclude<FuelGrade, 'custom'>;
+/** `cng` is natural gas, in cubic meters: see fuel-kind.ts. */
+export type FuelGrade = 'gasoline92' | 'gasoline95' | 'diesel' | 'solar' | 'cng' | 'custom';
+/** Grades with an official board price; the others have none and are never watched. */
+export type WatchedGrade = Exclude<FuelGrade, 'custom' | 'cng'>;
 export const WATCHED_GRADES: readonly WatchedGrade[] = [
   'gasoline92',
   'gasoline95',
@@ -86,6 +87,8 @@ export interface Car {
   maintenanceReserveBalance?: number;
   /** Snapshot currency for maintenance costs (70B / 90A). */
   maintenanceCurrency?: string;
+  /** The last day the user looked the traffic fines up. */
+  finesCheckedAt?: DateOnly;
   createdAt: string;
   updatedAt: string;
 }
@@ -165,6 +168,8 @@ export interface Maintenance {
   currency?: string;
   observations?: Observation[];
   odometerRollbackAcknowledged?: boolean;
+  /** Shared by the parts serviced in one workshop visit. */
+  visitId?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -200,6 +205,10 @@ export interface OtherExpense {
   date: DateOnly;
   note?: string;
   currency?: string;
+  /** A traffic fine. It is money spent only once it is paid, and `date` is then the day it was. */
+  fine?: 'unpaid' | 'paid';
+  /** The day of the violation. */
+  fineDate?: DateOnly;
   createdAt: string;
   updatedAt: string;
 }

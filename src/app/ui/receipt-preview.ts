@@ -2,7 +2,6 @@ import {
   ChangeDetectionStrategy,
   Component,
   afterNextRender,
-  computed,
   effect,
   inject,
   input,
@@ -89,18 +88,11 @@ export class ReceiptPreview {
 
   readonly liters = input(0);
   readonly unitPrice = input<number | null>(null);
+  /** What gets saved. Not always liters × price: an amount typed as 500 stays 500. */
+  readonly total = input(0);
   readonly currency = input('EGP');
   readonly flash = signal(false);
   readonly displayTotal = signal(0);
-
-  readonly total = computed(() => {
-    const l = this.liters();
-    const u = this.unitPrice();
-    if (!Number.isFinite(l) || u == null) {
-      return 0;
-    }
-    return Math.round(l * u * 100) / 100;
-  });
 
   private debounceTimer = 0;
   /** Goes up with every new count, so an older one stops. */

@@ -3,6 +3,7 @@ import { fastestDailyKm, nextOdometerAsk, odometerReadings, type Reading } from 
 import { normalizeLimits, reminderLimits } from './reminder-limits';
 import {
   dueCandidates,
+  nearestDue,
   notificationId,
   planReminders,
   pruneTold,
@@ -177,6 +178,27 @@ describe('when to ask for the odometer', () => {
       { date: '2026-01-01', km: 40_000 },
       { date: '2026-03-20', km: 41_000 },
     ]);
+  });
+});
+
+describe('the one thing that is due next', () => {
+  const next = (...dues: LocalDue[]) => nearestDue(dues, 48_000, '2026-03-01', limits)?.id;
+  const oil: LocalDue = { id: 'oil', label: 'Oil', dueKm: 50_000 };
+  const licence: LocalDue = { id: 'licence', label: 'Licence', dueDate: '2026-03-20' };
+
+  it('puts what is overdue first', () => {
+    const late: LocalDue = { id: 'late', label: 'Belt', dueKm: 47_900 };
+    expect(next(licence, oil, late)).toBe('late');
+  });
+
+  it('compares km and days by how early each one is warned about', () => {
+    // 19 days are 1.4 warnings away, 2,000 km are 4.
+    expect(next(oil, licence)).toBe('licence');
+    expect(next({ ...oil, dueKm: 48_300 }, licence)).toBe('oil');
+  });
+
+  it('is nothing when nothing is due', () => {
+    expect(next()).toBeUndefined();
   });
 });
 

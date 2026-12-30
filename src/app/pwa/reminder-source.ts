@@ -1,6 +1,8 @@
 import { Injectable, inject } from '@angular/core';
 import { Db } from '../data/db';
 import { addDays, buildDueItems, todayDateOnly } from '../domain/dues';
+import { countryFromCurrency } from '../domain/country';
+import { finesReminder } from '../domain/fines';
 import { activeMaintenanceDueRecords } from '../domain/maintenance-lifecycle';
 import { buildMonthShare, monthShareIsEmpty } from '../domain/month-share';
 import { nextOdometerAsk, odometerReadings } from '../domain/odometer-ask';
@@ -229,7 +231,34 @@ export class ReminderSource {
         }),
       ),
       ...this.backupCandidates(),
+      ...this.finesCandidates(),
     ];
+  }
+
+  /** Egypt only: the page behind it leads to the Egyptian prosecution's site. */
+  private finesCandidates(): ReminderCandidate[] {
+    if (countryFromCurrency(this.db.settings().currency) !== 'EG') {
+      return [];
+    }
+    return this.datedDues()
+      .filter((due) => (due.kind ?? due.id) === 'registration')
+      .flatMap((due): ReminderCandidate[] => {
+        const days = finesReminder(due.dueDate, this.db.car()?.finesCheckedAt);
+        return days
+          ? [
+              {
+                key: `fines.${due.dueDate}`,
+                channel: 'dues',
+                ...days,
+                url: '/fines',
+                text: () => ({
+                  title: this.i18n.t('notify.fines.title'),
+                  body: this.i18n.t('notify.fines.body', { date: due.dueDate }),
+                }),
+              },
+            ]
+          : [];
+      });
   }
 
   private kmText(due: LocalDue, stage: 'soon' | 'overdue', odometer: number): ReminderText {

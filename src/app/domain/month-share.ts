@@ -1,3 +1,4 @@
+import { isGas } from './fuel-kind';
 import type { Breakdown, FillUp, Maintenance, OtherExpense } from './models';
 
 export type MonthShare = {
@@ -51,7 +52,7 @@ export function buildMonthShare(
       continue;
     }
     fillCount += 1;
-    liters += fill.liters;
+    liters += isGas(fill) ? 0 : fill.liters;
     fuelCost += fill.cost;
     if (fill.distanceKm != null && Number.isFinite(fill.distanceKm)) {
       km += fill.distanceKm;

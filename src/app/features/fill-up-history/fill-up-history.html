@@ -71,6 +71,15 @@
             </strong>
           </div>
         }
+        @if (totals.gas > 0) {
+          <div>
+            <span class="history-sheet__label">{{ i18n.t('fuel.gasVolume') }}</span>
+            <strong>
+              <bdi dir="ltr">{{ i18n.formatNumber(totals.gas, { maximumFractionDigits: 1 }) }}</bdi>
+              {{ i18n.t('common.m3') }}
+            </strong>
+          </div>
+        }
         @if (totals.km != null) {
           <div>
             <span class="history-sheet__label">{{ i18n.t('fuel.monthDistance') }}</span>
@@ -127,6 +136,14 @@
                     {{ i18n.t('common.liters') }}
                   </span>
                 }
+                @if (group.gas > 0) {
+                  <span>
+                    <bdi dir="ltr">{{
+                      i18n.formatNumber(group.gas, { maximumFractionDigits: 1 })
+                    }}</bdi>
+                    {{ i18n.t('common.m3') }}
+                  </span>
+                }
                 @if (group.km != null) {
                   <span>
                     <bdi dir="ltr">{{
@@ -165,7 +182,7 @@
                             <bdi dir="ltr">{{
                               i18n.formatNumber(item.row.liters, { maximumFractionDigits: 1 })
                             }}</bdi>
-                            <span>{{ i18n.t('common.liters') }}</span>
+                            <span>{{ i18n.t(isGas(item.row) ? 'common.m3' : 'common.liters') }}</span>
                             @if (item.row.fuelGrade) {
                               <span class="chip chip--fuel">{{
                                 gradeLabel(item.row.fuelGrade)
@@ -184,6 +201,9 @@
                               ></span>
                               <span>{{ i18n.t('fuel.average') }}</span>
                               <bdi dir="ltr">{{ formatL100(rate) }}</bdi>
+                              @if (isGas(item.row)) {
+                                <span>{{ i18n.t('common.m3') }}</span>
+                              }
                               <span>{{ i18n.t('fuel.per100Lead') }}</span>
                               <bdi dir="ltr">{{
                                 i18n.formatNumber(100, { maximumFractionDigits: 0 })

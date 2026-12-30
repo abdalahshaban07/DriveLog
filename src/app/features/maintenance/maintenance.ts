@@ -45,6 +45,34 @@ import { SectionTabs, type SectionTab } from '../../ui/section-tabs/section-tabs
 import { SelectField } from '../../ui/select-field';
 import { TextField } from '../../ui/text-field';
 
+/** Another part from the same visit. Everything else is shared with the first one. */
+interface ExtraPart {
+  partId: string;
+  cost: string;
+  brand: string;
+  dueKm: string;
+  dueDate: string;
+}
+const NO_PART: ExtraPart = { partId: '', cost: '', brand: '', dueKm: '', dueDate: '' };
+
+function readExtras(raw: string | null): ExtraPart[] {
+  try {
+    const rows = JSON.parse(raw || '[]') as Partial<ExtraPart>[];
+    return rows.map((row) => ({ ...NO_PART, ...row }));
+  } catch {
+    return [];
+  }
+}
+
+/** Undefined when nothing was typed, null when it is not an amount. */
+function readCost(raw: string): number | undefined | null {
+  if (!raw.trim()) {
+    return undefined;
+  }
+  const cost = Number(raw);
+  return Number.isFinite(cost) && cost >= 0 ? cost : null;
+}
+
 @Component({
   selector: 'app-maintenance',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -126,6 +154,7 @@ export class MaintenancePage {
   readonly dueDate = signal('');
   readonly partModel = signal('');
   readonly condition = signal('');
+  readonly extras = signal<ExtraPart[]>([]);
   readonly saving = signal(false);
   readonly editId = signal<string | null>(null);
   readonly pendingDelete = signal<string | null>(null);
@@ -141,6 +170,21 @@ export class MaintenancePage {
     return opts;
   });
 
+  /** One part is serviced once per visit, so each list leaves out what the others hold. */
+  readonly freeOptions = computed(() => {
+    const taken = [this.partId(), ...this.extras().map((extra) => extra.partId)];
+    return taken.map((own) =>
+      this.partOptions().filter((o) => o.value === own || !taken.includes(o.value)),
+    );
+  });
+
+  readonly visitTotal = computed(() =>
+    [this.cost(), ...this.extras().map((extra) => extra.cost)].reduce(
+      (sum, raw) => sum + (readCost(raw) ?? 0),
+      0,
+    ),
+  );
+
   readonly conditionOptions = computed(() =>
     PART_CONDITIONS.map((value) => ({
       value,
@@ -152,7 +196,9 @@ export class MaintenancePage {
     this.i18n.t(this.partId() === SYSTEM_ENGINE_OIL_ID ? 'maint.newOilChange' : 'maint.newService'),
   );
 
-  readonly canSave = computed(() => !!this.partId());
+  readonly canSave = computed(
+    () => !!this.partId() && this.extras().every((extra) => !!extra.partId),
+  );
 
   /** What the form filled in by itself, to tell it from what the user typed. */
   private suggested = { km: '', date: '' };
@@ -168,11 +214,7 @@ export class MaintenancePage {
     if (this.editId() !== null || !car) {
       return;
     }
-    const next = suggestNextDue(partId, car.currentOdometer);
-    const suggestion = {
-      km: next?.dueKm != null ? odometerInputValue(next.dueKm) : '',
-      date: next?.dueDate ?? '',
-    };
+    const suggestion = this.suggestionFor(partId);
     const holds = (due: typeof suggestion) =>
       this.dueKm() === due.km && this.dueDate() === due.date;
     // A date or distance the user typed stays when the part changes.
@@ -181,6 +223,41 @@ export class MaintenancePage {
       this.dueDate.set(suggestion.date);
       this.suggested = suggestion;
     }
+  }
+
+  private suggestionFor(partId: string): { km: string; date: string } {
+    const next = suggestNextDue(partId, this.db.car()?.currentOdometer ?? 0);
+    return {
+      km: next?.dueKm != null ? odometerInputValue(next.dueKm) : '',
+      date: next?.dueDate ?? '',
+    };
+  }
+
+  addExtra(): void {
+    this.extras.update((rows) => [...rows, NO_PART]);
+  }
+
+  removeExtra(index: number): void {
+    this.extras.update((rows) => rows.filter((_, i) => i !== index));
+  }
+
+  setExtra(index: number, patch: Partial<ExtraPart>): void {
+    this.extras.update((rows) =>
+      rows.map((row, i) => (i === index ? { ...row, ...patch } : row)),
+    );
+  }
+
+  /** Fills in the next due like the first part does, and leaves what the user typed. */
+  setExtraPart(index: number, partId: string): void {
+    const row = this.extras()[index]!;
+    const before = this.suggestionFor(row.partId);
+    const next = this.suggestionFor(partId);
+    const own = row.dueKm !== before.km || row.dueDate !== before.date;
+    this.setExtra(index, own ? { partId } : { partId, dueKm: next.km, dueDate: next.date });
+  }
+
+  extraCostError(extra: ExtraPart): string {
+    return readCost(extra.cost) === null ? this.i18n.t('maint.err.cost') : '';
   }
 
   /** "Every 5,000 km or 6 months" text for the selected part, when known. */
@@ -303,6 +380,10 @@ export class MaintenancePage {
           dueDate: this.dueDate,
           partModel: this.partModel,
           condition: this.condition,
+          extras: Object.assign(
+            () => (this.extras().length ? JSON.stringify(this.extras()) : ''),
+            { set: (raw: string | null) => this.extras.set(readExtras(raw)) },
+          ),
         },
       ),
     );
@@ -386,6 +467,7 @@ export class MaintenancePage {
     this.dueDate.set('');
     this.partModel.set('');
     this.condition.set('');
+    this.extras.set([]);
     this.odoError.set('');
     this.costError.set('');
   }
@@ -426,6 +508,7 @@ export class MaintenancePage {
     this.dueDate.set(row.dueDate ?? '');
     this.partModel.set(row.partModel ?? '');
     this.condition.set(row.condition ?? '');
+    this.extras.set([]);
     if (this.draft) this.bindDraft();
   }
 
@@ -445,14 +528,13 @@ export class MaintenancePage {
       this.odoError.set(this.i18n.t('maint.err.odometer'));
       return;
     }
-    const costRaw = this.cost().trim();
-    let cost: number | undefined;
-    if (costRaw !== '') {
-      cost = Number(costRaw);
-      if (!Number.isFinite(cost) || cost < 0) {
-        this.costError.set(this.i18n.t('maint.err.cost'));
-        return;
-      }
+    const cost = readCost(this.cost());
+    if (cost === null) {
+      this.costError.set(this.i18n.t('maint.err.cost'));
+      return;
+    }
+    if (this.extras().some((extra) => readCost(extra.cost) === null)) {
+      return;
     }
     const part = this.db.catalog().find((p) => p.id === this.partId());
     if (!part) return;
@@ -465,7 +547,7 @@ export class MaintenancePage {
 
     this.saving.set(true);
     try {
-      await this.db.saveMaintenance({
+      const first = {
         id: this.editId() ?? undefined,
         type: legacy.type,
         otherLabel: legacy.otherLabel,
@@ -479,9 +561,28 @@ export class MaintenancePage {
         dueDate,
         partModel: this.partModel().trim() || undefined,
         condition: (cond as PartCondition) || undefined,
+      };
+      const others = this.extras().map((extra) => {
+        const extraPart = this.db.catalog().find((p) => p.id === extra.partId)!;
+        return {
+          ...legacyTypeForPart(extraPart),
+          partDefinitionId: extraPart.id,
+          recordType: first.recordType,
+          cost: readCost(extra.cost) ?? undefined,
+          odometer,
+          date: first.date,
+          note: first.note,
+          dueKm: Number(extra.dueKm) || undefined,
+          dueDate: extra.dueDate || undefined,
+          partModel: extra.brand.trim() || undefined,
+        };
       });
+      const rows = [first, ...others];
+      await (others.length
+        ? this.db.saveMaintenanceVisit(rows)
+        : this.db.saveMaintenance(first));
       if (
-        (dueKmVal != null || !!dueDate) &&
+        rows.some((row) => row.dueKm != null || !!row.dueDate) &&
         !this.db.settings().firstDueAt &&
         this.db.settings().sampleMode !== true
       ) {

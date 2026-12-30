@@ -1,5 +1,6 @@
 import { compareDateOnly } from './dues';
-import { computeEconomySegments, runningEconomy } from './economy';
+import { computeDistanceSegments, computeEconomySegments, runningEconomy } from './economy';
+import { isGas } from './fuel-kind';
 import type { EconomySegment, FillUp, FuelGrade } from './models';
 
 export interface DateWindow {
@@ -27,8 +28,9 @@ export interface TrendPoint {
 function trendSegments(
   fills: readonly FillUp[],
   window: DateWindow,
+  all: readonly EconomySegment[],
 ): { segments: EconomySegment[]; byId: Map<string, FillUp> } {
-  const segments = computeEconomySegments(fills).filter((s) => {
+  const segments = all.filter((s) => {
     const end = fills.find((f) => f.id === s.endId);
     return end != null && inWindow(end.date, window);
   });
@@ -41,7 +43,7 @@ function toTrendPoints(
   pick: (segment: EconomySegment) => number,
   digits: number,
 ): TrendPoint[] {
-  const { segments, byId } = trendSegments(fills, window);
+  const { segments, byId } = trendSegments(fills, window, computeEconomySegments(fills));
   const factor = 10 ** digits;
   return segments.map((segment) => ({
     value: Math.round(pick(segment) * factor) / factor,
@@ -119,7 +121,7 @@ export function distanceByMonth(
   fills: readonly FillUp[],
   window: DateWindow,
 ): MonthSpend[] {
-  const { segments, byId } = trendSegments(fills, window);
+  const { segments, byId } = trendSegments(fills, window, computeDistanceSegments(fills));
   const map = new Map<string, number>();
   for (const segment of segments) {
     const date = byId.get(segment.endId)?.date ?? '';
@@ -140,7 +142,7 @@ export function unitPriceTrend(
   window: DateWindow,
 ): TrendPoint[] {
   return [...fills]
-    .filter((f) => inWindow(f.date, window) && f.liters > 0)
+    .filter((f) => inWindow(f.date, window) && f.liters > 0 && !isGas(f))
     .sort((a, b) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt))
     .flatMap((f) => {
       const raw =

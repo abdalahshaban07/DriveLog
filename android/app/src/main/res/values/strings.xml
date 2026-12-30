@@ -1,5 +1,9 @@
-<?xml version='1.0' encoding='utf-8'?>
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">DriveLog</string>
-    <string name="title_activity_main">DriveLog</string>
+    <string name="app_name" translatable="false">DriveLog</string>
+    <string name="title_activity_main" translatable="false">DriveLog</string>
+    <!-- Seen only until the app has been opened. After that the texts come from the app. -->
+    <string name="widget_description">Your fuel average, this month’s fuel, what is due next, and a button to log a fill-up</string>
+    <string name="widget_add">+ Fill-up</string>
+    <string name="widget_empty">Open the app and add your car</string>
 </resources>
