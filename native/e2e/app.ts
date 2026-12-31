@@ -83,6 +83,13 @@ export class App {
     }
   }
 
+  /** Shortly after its own start Android sets the system colours and opens every screen again. */
+  async awake(): Promise<void> {
+    while (Number(this.sh('cat /proc/uptime').split('.')[0]) < 90) {
+      await wait(1000);
+    }
+  }
+
   start(): void {
     this.sh(`am start -n ${PKG}/.MainActivity`);
   }

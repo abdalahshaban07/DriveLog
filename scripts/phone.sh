@@ -118,17 +118,27 @@ case "$1" in
       settings put global transition_animation_scale 0
       settings put global animator_duration_scale 0
       settings put global verifier_verify_adb_installs 0"
-    # The first page after a start takes half a minute. This is that first page.
+    # The first page after a start takes half a minute. This is that first page: the published app.
     adb shell "cmd package compile -m speed -f com.google.android.webview" || true
-    adb shell "am start -W -a android.intent.action.VIEW -d 'data:text/html,ready' \
-      -n org.chromium.webview_shell/.WebViewBrowserActivity" || true
-    sleep 25
-    adb shell "input keyevent KEYCODE_HOME; am force-stop org.chromium.webview_shell" || true
-    sleep 10
+    if bash scripts/last-apk.sh && [ -f last.apk ]; then
+      app=io.github.abdalahshaban07.drivelog
+      adb install last.apk
+      adb shell "am start -W -n $app/.MainActivity"
+      sleep 30
+      adb shell "input keyevent KEYCODE_HOME; am force-stop $app; rm -rf /sdcard/Documents/DriveLog"
+      adb uninstall $app
+      rm last.apk
+    fi
+    # Zeros take no room in the saved phone, and free memory is full of what was there before.
+    adb shell "su 0 sh -c 'sync; echo 3 > /proc/sys/vm/drop_caches'"
+    free=$(($(adb shell "grep MemFree /proc/meminfo" | tr -dc 0-9) / 1024 - 300))
+    echo "$free MB of memory are free"
+    adb shell "su 0 sh -c 'dd if=/dev/zero of=/dev/zeros bs=1048576 count=$((free / 2)); dd if=/dev/zero of=/mnt/zeros bs=1048576 count=$((free / 2)); rm /dev/zeros /mnt/zeros'" || true
+    sleep 5
     adb emu avd snapshot save ready
     adb emu avd snapshot list
     stop
-    du -sh "$AVD" "$AVD"/* "$AVD"/snapshots/ready/*
+    du -h "$AVD"/* "$AVD"/snapshots/ready/* | sort -rh | head -12
     ;;
 
   run)

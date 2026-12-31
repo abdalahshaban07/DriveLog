@@ -32,8 +32,9 @@ run() {
 
 # The sample car, without the tests of the tour before it.
 quick=(--grep-invert 'a fresh install opens|after every reload')
-# The tests of 05-phone that go to the second phone. Every other one goes to the first.
-more='stations nearby|directions open|email opens|copying puts|the keyboard|large text'
+# The tests of 05-phone that go to other phones. Every other one stays in the part "phone".
+more='stations nearby|directions open|email opens|copying puts|the keyboard'
+large='pages fit the screen with large text'
 
 fetch
 adb shell dumpsys webviewupdate | head -4 || true
@@ -42,17 +43,19 @@ case "$1" in
     bash scripts/smoke-apk.sh apk/app.apk
     run 01-boot 09-widget
     ;;
-  records) run 01-boot 02-storage 03-backup "${quick[@]}" ;;
+  records)
+    run 01-boot 02-storage 03-backup "${quick[@]}"
+    run 05-phone --grep "$large"
+    ;;
   reminders) run 01-boot 04-reminders "${quick[@]}" ;;
-  restart) run 01-boot 90-update 95-restart "${quick[@]}" ;;
-  phone) run 01-boot 05-phone --grep-invert "a fresh install opens|after every reload|$more" ;;
+  restart) run 01-boot 04-reminders 90-update 95-restart --grep 'the sample car|turning reminders on|newer build installs|survive a restart' ;;
+  phone) RELOADS=8 run 01-boot 05-phone --grep-invert "a fresh install opens|$more|$large" ;;
   phone-more) run 01-boot 05-phone --grep "the sample car|$more" ;;
-  reloads) run 01-boot 05-phone --grep 'the sample car|after every reload' ;;
+  reloads) RELOADS=17 run 01-boot 05-phone --grep 'the sample car|after every reload' ;;
   updates) run 01-boot 10-live-update "${quick[@]}" ;;
   icon) run 01-boot 11-icon "${quick[@]}" ;;
   capture) run 01-boot 06-capture "${quick[@]}" ;;
-  screens-ar) run 01-boot 07-screens --grep 'the sample car|in Arabic' ;;
-  screens-en) run 01-boot 07-screens --grep 'the sample car|in English' ;;
+  screens-*) PAGES=${1#screens-}/3 run 01-boot 07-screens "${quick[@]}" ;;
   *)
     echo "no part $1"
     exit 1

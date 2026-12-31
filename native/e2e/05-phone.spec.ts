@@ -42,7 +42,8 @@ test('Back on a page that opened first goes home instead of closing', async ({ a
 test('the app starts again after every reload', async ({ app }) => {
   test.setTimeout(400_000);
   const page = await app.open();
-  for (let i = 1; i <= 25; i++) {
+  // 25 times in all: two parts of scripts/emulator-part.sh share them.
+  for (let i = 1; i <= Number(process.env['RELOADS'] ?? 25); i++) {
     await page.reload();
     await expect(page.locator('nav.nav'), `reload ${i}`).toBeVisible();
   }

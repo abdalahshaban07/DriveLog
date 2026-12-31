@@ -12,7 +12,7 @@ mkdir -p "$SHOTS"
 open_and_check() {
   adb logcat -c
   adb shell am start -n "$PKG/.MainActivity"
-  sleep 25
+  sleep 15
   adb exec-out screencap -p > "$SHOTS/$1.png"
   local front crash
   front=$(adb shell dumpsys activity activities | grep "topResumedActivity=" || true)
