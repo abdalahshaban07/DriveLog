@@ -17,31 +17,45 @@ concurrency:
 jobs:
   # A push builds, signs and tries everything once. A tag builds nothing: it publishes those same
   # files (scripts/publish-app.sh), so what goes out is what was tried, and nothing is left to fail.
+  # GitHub gives twenty machines at once, and this uses exactly those, so nothing waits for a turn.
   web:
     name: Web tests and build
     if: github.ref_type == 'branch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
       - run: npm ci
+      - name: Every phone test has a part that runs it
+        run: |
+          for spec in native/e2e/*.spec.ts; do
+            grep -q "$(basename "$spec" .spec.ts)" scripts/emulator-part.sh || { echo "::error::$spec runs nowhere"; exit 1; }
+          done
       - run: npm test
-      - run: npm run build:pages
+      # The website as it goes out: pages.yml publishes these files when this commit reaches main.
+      - run: bash scripts/site.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: dist/drivelog/browser
+          retention-days: 60
+          overwrite: true
 
-  # The tests in e2e, spread over machines so that all of them take a minute or so together.
-  # Six share the pages in every look and theme, which are the long ones. Seven share the rest.
+  # The tests in e2e. The pages in every look and theme are the long ones and have two machines.
   browser:
-    name: Browser tests (${{ matrix.shard }} of 13)
+    name: Browser tests (${{ matrix.shard }} of 6)
     if: github.ref_type == 'branch'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
+        shard: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -56,8 +70,8 @@ jobs:
           N: ${{ matrix.shard }}
           LONG: 'look \w+ x theme'
         run: |
-          if ((N <= 6)); then npx playwright test --grep "$LONG" --shard="$N/6"
-          else npx playwright test --grep-invert "$LONG" --shard="$((N - 6))/7"; fi
+          if ((N <= 2)); then npx playwright test --grep "$LONG" --shard="$N/2"
+          else npx playwright test --grep-invert "$LONG" --shard="$((N - 2))/4"; fi
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
@@ -65,10 +79,18 @@ jobs:
           path: test-results
           retention-days: 7
 
-  apk:
-    name: Build the test APK
+  # The pages in the app: for the emulators, and signed for the phones that have the app already.
+  app:
+    name: Build the app
     if: github.ref_type == 'branch'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DRIVELOG_E2E: '1'
+      # The certificate of the app's one key. Public, unlike the key.
+      CERT_SHA256: 594a8be2d13e567de0c92eaa9824d616b6e5395c871bcceca8eff283872ba9c5
+    outputs:
+      new_apk: ${{ steps.android.outputs.new_apk }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -77,38 +99,64 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - uses: actions/setup-java@v4
+      - run: npm ci
+      - run: node scripts/generate-whats-new.mjs
+      - run: npm run build:native
+      # What only an APK can bring changes seldom. Until it does, the Android side that was built
+      # last time gets the new pages. The number is the same one that phones compare.
+      - name: Is there anything new on the Android side
+        id: android
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          native=$(node scripts/native-code.mjs --print)
+          rest=$(cat android/app/src/test/**/*.java package-lock.json src/app/core/config.ts scripts/pages-into-apk.mjs | sha256sum | cut -c1-12)
+          echo "key=android-side-$native-$rest" >> "$GITHUB_OUTPUT"
+          bash scripts/last-apk.sh
+          theirs=$(unzip -p last.apk assets/public/native-code.txt || true)
+          new=false
+          if [ "$native" != "$theirs" ] || [[ $MESSAGE == *'[apk]'* ]]; then new=true; fi
+          echo "new_apk=$new" >> "$GITHUB_OUTPUT"
+          echo "native code $native, the published app has $theirs, a new APK: $new"
+        shell: bash -O globstar -eo pipefail {0}
+      - uses: actions/cache/restore@v4
+        id: side
+        with:
+          path: android-side.apk
+          key: ${{ steps.android.outputs.key }}
+      - if: steps.side.outputs.cache-hit != 'true'
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 21
           cache: gradle
-      - run: npm ci
-      - run: node scripts/generate-whats-new.mjs
-      - run: npm run build:native
-      - name: Copy the app into the Android project
-        env:
-          DRIVELOG_E2E: '1'
-        run: npx cap sync android
-      - name: Build the app and two updates for it
-        working-directory: android
-        env:
-          DRIVELOG_E2E: '1'
+      - if: steps.side.outputs.cache-hit != 'true'
+        name: Build the Android side and run its unit tests
         run: |
-          chmod +x gradlew
-          mkdir -p ../apk
+          npx cap sync android
+          chmod +x android/gradlew
+          (cd android && ANDROID_VERSION_CODE=1000 ./gradlew --parallel assembleRelease testDebugUnitTest)
+          cp android/app/build/outputs/apk/release/app-release.apk android-side.apk
+      - if: steps.side.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: android-side.apk
+          key: ${{ steps.android.outputs.key }}
+      - name: The app, a newer one, and two updates for it
+        run: |
+          mkdir -p apk
           # A key for this run only, so the signing here is the signing of a published app.
           export ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/test.p12" ANDROID_KEY_ALIAS=test
           ANDROID_KEYSTORE_PASSWORD=$(openssl rand -hex 16)
-          export ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_PASSWORD=$ANDROID_KEYSTORE_PASSWORD
+          export ANDROID_KEYSTORE_PASSWORD
           echo "::add-mask::$ANDROID_KEYSTORE_PASSWORD"
-          env | grep -E '^ANDROID_KEY' >> "$GITHUB_ENV"
           # The same old file format as the real key.
           keytool -J-Dkeystore.pkcs12.legacy -genkeypair -storetype PKCS12 -keystore "$ANDROID_KEYSTORE_FILE" -alias test \
             -storepass:env ANDROID_KEYSTORE_PASSWORD -keyalg RSA -keysize 2048 -validity 2 -dname CN=test
-          ANDROID_VERSION_CODE=1000 ./gradlew --parallel assembleRelease
-          cp app/build/outputs/apk/release/app-release.apk ../apk/app.apk
-          # Two updates newer than it: pages that work, and pages that do not start.
-          cd ..
+          node scripts/pages-into-apk.mjs android-side.apk dist/native/browser 1000 apk/app.apk
+          node scripts/pages-into-apk.mjs android-side.apk dist/native/browser 1010 apk/app-next.apk
+          # Pages that work, and pages that do not start.
           for kind in good:1002 broken:1003; do
             build=${kind#*:}
             pages="$RUNNER_TEMP/pages-$build"
@@ -118,45 +166,51 @@ jobs:
             if [ "$build" = 1003 ]; then echo 'throw new Error("broken")' | tee "$pages"/main-*.js; fi
             node scripts/web-update.mjs "$build" "apk/updates/${kind%:*}" "$pages"
           done
-      - name: Permissions and size
-        run: |
-          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          "$tools/aapt2" dump badging apk/app.apk | grep -E "^(package|sdkVersion|minSdkVersion|targetSdkVersion|uses-permission|application-label:)"
-          ls -lh apk
-          if "$tools/aapt2" dump badging apk/app.apk | grep -E "ACCESS_BACKGROUND_LOCATION|SCHEDULE_EXACT_ALARM"; then
-            echo "::error::a permission the app must not ask for is back"
-            exit 1
-          fi
-      - name: 16 KB pages
-        run: |
-          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          ZIPALIGN="$tools/zipalign" bash scripts/check-16kb.sh apk/app.apk
-      - name: The receipt reader, which the app downloads
-        run: node scripts/ocr-files.mjs apk/ocr
+          node scripts/ocr-files.mjs apk/ocr
       - uses: actions/upload-artifact@v4
         with:
           name: test-apk
           path: apk
+          compression-level: 0
           retention-days: 7
-      - name: A newer version, and the unit tests
-        working-directory: android
-        env:
-          DRIVELOG_E2E: '1'
-          ANDROID_VERSION_CODE: '1010'
+          overwrite: true
+      - name: Permissions, build number and 16 KB pages
         run: |
-          ./gradlew --parallel assembleRelease testDebugUnitTest
-          cp app/build/outputs/apk/release/app-release.apk ../app-next.apk
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$tools/aapt2" dump badging apk/app.apk > badging.txt
+          grep -E "^(package|sdkVersion|minSdkVersion|targetSdkVersion|uses-permission|application-label:)" badging.txt
+          ls -lh apk
+          grep -q "versionCode='1000'" badging.txt
+          "$tools/aapt2" dump badging apk/app-next.apk | grep -q "versionCode='1010'"
+          if grep -E "ACCESS_BACKGROUND_LOCATION|SCHEDULE_EXACT_ALARM" badging.txt; then
+            echo "::error::a permission the app must not ask for is back"
+            exit 1
+          fi
+          ZIPALIGN="$tools/zipalign" bash scripts/check-16kb.sh apk/app.apk
+      - name: Pack and sign the pages
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/drivelog.p12
+        run: |
+          [ -n "$KEYSTORE_BASE64" ] || { echo "::error::the signing key is not in the secrets"; exit 1; }
+          trap 'rm -f "$ANDROID_KEYSTORE_FILE"' EXIT
+          printf %s "$KEYSTORE_BASE64" | base64 -d > "$ANDROID_KEYSTORE_FILE"
+          openssl pkcs12 -legacy -in "$ANDROID_KEYSTORE_FILE" -passin env:ANDROID_KEYSTORE_PASSWORD -nokeys |
+            openssl x509 -outform DER | sha256sum | grep -q "^$CERT_SHA256 "
+          node scripts/web-update.mjs "$GITHUB_RUN_NUMBER" live
       - uses: actions/upload-artifact@v4
         with:
-          name: test-apk-next
-          path: app-next.apk
-          retention-days: 7
+          name: signed-pages
+          path: live
+          compression-level: 0
+          retention-days: 60
+          overwrite: true
 
-  # Starts while the APK is being built: an emulator needs two minutes before it can do
-  # anything. After the web tests, so these never take the machines publishing waits for.
+  # The tests in native/e2e. Starts together with the build, and waits for the APK when it is ready.
   emulator:
     name: Try it on an emulator (${{ matrix.part }})
-    needs: web
+    if: github.ref_type == 'branch'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     permissions:
@@ -166,7 +220,7 @@ jobs:
       fail-fast: false
       matrix:
         # What each part runs is in scripts/emulator-part.sh.
-        part: [records, reminders, phone, updates, icon, capture, screens-ar, screens-en]
+        part: [start, records, reminders, restart, phone, phone-more, reloads, updates, icon, capture, screens-ar, screens-en]
     env:
       APK: apk/app.apk
       APK_NEXT: apk/app-next.apk
@@ -174,12 +228,11 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - uses: ./.github/actions/on-emulator
+      - name: Playwright, the only package these tests need
+        run: |
+          version=$(node -p "require('./package-lock.json').packages['node_modules/@playwright/test'].version")
+          npm install --prefix native --no-save --no-audit --no-fund "@playwright/test@$version"
+      - uses: ./.github/actions/phone
         with:
           script: bash scripts/emulator-part.sh ${{ matrix.part }}
           shots: test-results/native-shots
@@ -190,11 +243,15 @@ jobs:
           path: test-results/native-shots
           if-no-files-found: ignore
           retention-days: 14
+          overwrite: true
 
-  # The app for the releases page, tried on top of the one people have.
+  # The app for the releases page, tried on top of the one people have. Only when the Android side
+  # has something new, or for a commit with [apk] in its message: other changes reach the phones
+  # as pages.
   signed:
     name: Build and sign the app
-    if: github.ref_type == 'branch'
+    needs: app
+    if: needs.app.outputs.new_apk == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
@@ -253,7 +310,7 @@ jobs:
           node -e "if (!require('./config.json').plugins.Phone.updates.startsWith('https://github.com/$GITHUB_REPOSITORY/')) process.exit(1)"
           "$tools/aapt2" dump xmltree --file AndroidManifest.xml "$APK" | grep -E 'usesCleartextTraffic.*=false'
           ZIPALIGN="$tools/zipalign" bash scripts/check-16kb.sh "$APK"
-      - uses: ./.github/actions/on-emulator
+      - uses: ./.github/actions/phone
         with:
           script: bash scripts/smoke-apk.sh "$APK" last.apk
           shots: test-results/smoke
@@ -271,48 +328,8 @@ jobs:
           retention-days: 60
           overwrite: true
 
-  # The same pages for phones that already have the app: they download these by themselves.
-  pack:
-    name: Pack the pages
-    if: github.ref_type == 'branch'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    env:
-      CERT_SHA256: 594a8be2d13e567de0c92eaa9824d616b6e5395c871bcceca8eff283872ba9c5
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - run: node scripts/generate-whats-new.mjs
-      - run: npm run build:native
-      - name: Pack and sign
-        env:
-          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/drivelog.p12
-        run: |
-          [ -n "$KEYSTORE_BASE64" ] || { echo "::error::the signing key is not in the secrets"; exit 1; }
-          trap 'rm -f "$ANDROID_KEYSTORE_FILE"' EXIT
-          printf %s "$KEYSTORE_BASE64" | base64 -d > "$ANDROID_KEYSTORE_FILE"
-          openssl pkcs12 -legacy -in "$ANDROID_KEYSTORE_FILE" -passin env:ANDROID_KEYSTORE_PASSWORD -nokeys |
-            openssl x509 -outform DER | sha256sum | grep -q "^$CERT_SHA256 "
-          node scripts/web-update.mjs "$GITHUB_RUN_NUMBER" live
-      - uses: actions/upload-artifact@v4
-        with:
-          name: signed-pages
-          path: live
-          retention-days: 60
-          overwrite: true
-
-  # app-v...     the APK on the releases page and the pages in app-live, after all the tests.
-  # app-web-...  the pages only, after the web tests. The emulators are about the Android side,
-  #              which is the one already on the phones, and a phone goes back by itself when new
-  #              pages do not start (native/e2e/10-live-update.spec.ts).
+  # app-v...     the APK on the releases page, and the pages in app-live.
+  # app-web-...  the pages only.
   publish:
     name: Publish
     if: github.ref_type == 'tag'

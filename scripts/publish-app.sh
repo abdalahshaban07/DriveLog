@@ -41,10 +41,7 @@ git merge-base --is-ancestor "$sha" origin/fe-mobile-app ||
   git merge-base --is-ancestor "$sha" origin/main ||
   stop "the tag is on neither fe-mobile-app nor main"
 
-if [ "$kind" = apk ]; then bash scripts/tests-passed.sh "$sha" all; else bash scripts/tests-passed.sh "$sha"; fi
-
-run=$(steady gh api "repos/$R/actions/workflows/android.yml/runs?branch=fe-mobile-app&event=push&head_sha=$sha" \
-  --jq '.workflow_runs[0].id')
+run=$(bash scripts/tests-passed.sh "$sha")
 steady gh run download "$run" -R "$R" -n signed-pages -D "$files/pages"
 note() { node -p "JSON.parse(JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8')).note).$2" "$1/web.json"; }
 build=$(note "$files/pages" build)
@@ -52,7 +49,8 @@ zip="$files/pages/web-$build.zip"
 [ "$(sha256sum < "$zip" | cut -d' ' -f1)" = "$(note "$files/pages" sha256)" ] || stop "the pages of build $build are damaged"
 
 if [ "$kind" = apk ]; then
-  steady gh run download "$run" -R "$R" -n signed-apk -D "$files/apk"
+  steady gh run download "$run" -R "$R" -n signed-apk -D "$files/apk" ||
+    stop "no APK was made: the Android side is the published one. Put [apk] in the message of a commit"
   apk="$files/apk/drivelog-$version-$build.apk"
   [ -f "$apk" ] || stop "the APK of build $build is not there"
 else

@@ -1,0 +1,145 @@
+#!/usr/bin/env bash
+# The phone that the tests in native/e2e use: an emulator on GitHub's machines.
+# Installing Android, starting it and opening the first page takes three minutes. That is done
+# once: the running phone is saved, and every later test starts from that same moment.
+# usage: phone.sh prepare        empties the place for it and prints which phone fits this machine
+#        phone.sh make           installs Android, starts it and saves it
+#        phone.sh run "<command>" <pictures folder>
+set -euo pipefail
+SDK=${ANDROID_HOME:?}
+IMAGE='system-images;android-36;google_apis;x86_64'
+AVD=$HOME/.android/avd/phone.avd
+LOG=${RUNNER_TEMP:-/tmp}/emulator.log
+# There is no graphics card here, so drawing is what everything waits for. Half as many pixels
+# each way is a quarter of the work, and pages keep the width they have on a Pixel 6.
+WIDTH=540 HEIGHT=1200 DENSITY=210
+# swangle, not swiftshader_indirect: on that one an emulator in six died while an app opened.
+flags=(-avd phone -port 5554 -no-window -gpu swangle -noaudio -no-boot-anim -no-metrics
+  -camera-back emulated -no-snapshot-save)
+
+setting() {
+  sed -i "/^${1//./\\.} *=/d" "$AVD/config.ini"
+  echo "$1=$2" >> "$AVD/config.ini"
+}
+
+ready() {
+  local end=$((SECONDS + $1))
+  while ((SECONDS < end)); do
+    kill -0 "$emulator" 2> /dev/null || return 1
+    if [ "$(timeout 10 adb shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = 1 ] &&
+      timeout 20 adb shell pm path android > /dev/null 2>&1; then return; fi
+    sleep 1
+  done
+  return 1
+}
+
+start() {
+  "$SDK/emulator/emulator" "${flags[@]}" "$@" > "$LOG" 2>&1 &
+  emulator=$!
+}
+
+stop() {
+  adb emu kill > /dev/null 2>&1 || true
+  for ((i = 0; i < 60; i++)); do
+    kill -0 "$emulator" 2> /dev/null || return 0
+    sleep 1
+  done
+  kill -9 "$emulator" 2> /dev/null || true
+}
+
+# From the saved moment. A phone that does not come back that way starts from the beginning.
+wake() {
+  local from=$SECONDS
+  start -snapshot ready
+  if ! ready 60; then
+    tail -20 "$LOG"
+    stop
+    start -no-snapshot-load
+    ready 300 || {
+      tail -40 "$LOG"
+      echo "::error::the phone does not start"
+      exit 1
+    }
+  fi
+  adb shell "su 0 date @$(date +%s)" > /dev/null
+  grep -iE 'snapshot|boot completed' "$LOG" || true
+  echo "the phone is on after $((SECONDS - from)) s"
+}
+
+case "$1" in
+  prepare)
+    rm -rf "$SDK/emulator"
+    # The saved moment holds the state of a processor, so each kind of machine has its own.
+    cpu=$(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2)
+    echo "machine:$cpu" >&2
+    echo "phone-$(sha256sum "$0" | cut -c1-12)-$(sha256sum <<< "$cpu" | cut -c1-8)"
+    ;;
+
+  make)
+    mkdir -p "$HOME/.android/avd"
+    tools=$SDK/cmdline-tools/latest/bin
+    (yes || true) | "$tools/sdkmanager" --licenses > /dev/null 2>&1 || true
+    "$tools/sdkmanager" --install emulator platform-tools "$IMAGE" > /dev/null
+    echo no | "$tools/avdmanager" create avd --force -n phone -k "$IMAGE" -d pixel_6
+    setting hw.ramSize 4096
+    setting hw.cpu.ncore 4
+    setting hw.lcd.width $WIDTH
+    setting hw.lcd.height $HEIGHT
+    setting hw.lcd.density $DENSITY
+    setting skin.name ${WIDTH}x$HEIGHT
+    setting skin.path ${WIDTH}x$HEIGHT
+    setting showDeviceFrame no
+    start -no-snapshot-load
+    ready 400 || {
+      tail -40 "$LOG"
+      echo "::error::the phone does not start"
+      exit 1
+    }
+    if [[ $(adb shell wm density) != *" $DENSITY"* ]]; then
+      # Android's own bars keep the old sizes until Android starts again.
+      adb shell "wm density $DENSITY"
+      adb shell "su 0 stop; su 0 setprop sys.boot_completed 0; su 0 start"
+      ready 200
+    fi
+    adb shell "wm size; wm density"
+    adb shell "input keyevent 82
+      settings put global window_animation_scale 0
+      settings put global transition_animation_scale 0
+      settings put global animator_duration_scale 0
+      settings put global verifier_verify_adb_installs 0"
+    # The first page after a start takes half a minute. This is that first page.
+    adb shell "cmd package compile -m speed -f com.google.android.webview" || true
+    adb shell "am start -W -a android.intent.action.VIEW -d 'data:text/html,ready' \
+      -n org.chromium.webview_shell/.WebViewBrowserActivity" || true
+    sleep 25
+    adb shell "input keyevent KEYCODE_HOME; am force-stop org.chromium.webview_shell" || true
+    sleep 10
+    adb emu avd snapshot save ready
+    adb emu avd snapshot list
+    stop
+    du -sh "$SDK/emulator" "$SDK/system-images" "$AVD" "$AVD"/snapshots/ready/*
+    ;;
+
+  run)
+    shots=$3
+    wake
+    if ! bash -c "$2"; then
+      # A real fault fails twice. What passes only the second time is named, so it can be mended.
+      names=$(cd "$shots" 2> /dev/null && ls | sed -n 's/^failed-\(.*\)\.txt$/\1/p' | paste -sd' ' || true)
+      echo "::warning title=A second try was needed::${names:-the phone itself}"
+      if [ -d "$shots" ]; then
+        mv "$shots" "$shots-first"
+        mkdir -p "$shots"
+        mv "$shots-first" "$shots/first-try"
+      fi
+      stop
+      wake
+      bash -c "$2"
+    fi
+    ;;
+
+  *)
+    echo "no $1"
+    exit 1
+    ;;
+esac

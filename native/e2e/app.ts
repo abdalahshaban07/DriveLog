@@ -127,11 +127,23 @@ export class App {
       () =>
         new Promise<void>((done) => {
           let left = 12;
-          const frame = (): void => void (left-- ? requestAnimationFrame(frame) : done());
+          // Then whatever still moves on the page, except what never stops.
+          const moving = (): boolean =>
+            document
+              .getAnimations()
+              .some(
+                (a) =>
+                  a.playState === 'running' && a.effect?.getComputedTiming().endTime !== Infinity,
+              );
+          const until = performance.now() + 4000;
+          const frame = (): void =>
+            void (left-- > 0 || (moving() && performance.now() < until)
+              ? requestAnimationFrame(frame)
+              : done());
           frame();
         }),
     );
-    await wait(1200);
+    await wait(300);
   }
 
   /** Times every change of page. Ask again later with the same call for what it saw. */

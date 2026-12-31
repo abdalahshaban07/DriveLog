@@ -7,7 +7,7 @@ on:
 
 permissions:
   contents: write
-  checks: read
+  actions: read
 
 concurrency:
   group: pages
@@ -19,48 +19,41 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
+      # The merge, and the commit of fe-mobile-app that it brings.
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - name: Test
-        run: npm test
-      - name: Generate whats-new.json
-        run: |
-          node scripts/generate-whats-new.mjs --self-check
-          node scripts/generate-whats-new.mjs
-      - name: Build
-        # Must go through a script that passes --base-href to `ng build` itself. `npm run build --
-        # --base-href /DriveLog/` appends the flag to the whole script string, so it lands on the SW
-        # script instead, the app ships with <base href="/"> and every asset 404s at the domain
-        # root: the site opens as an empty beige page.
-        run: npm run build:pages
-      - name: Assert the build targets the Pages subpath
-        run: |
-          grep -q '<base href="/DriveLog/">' dist/drivelog/browser/index.html || {
-            echo "::error::index.html base href is not /DriveLog/ - every asset would 404 at the domain root"
-            exit 1
-          }
-      - name: Keep PaddleOCR off the install prefetch
-        run: |
-          node scripts/ngsw-lazy-ocr.mjs --self-check
-          node scripts/ngsw-lazy-ocr.mjs
-      - name: SPA fallback for Pages
-        run: |
-          # ponytail: GitHub Pages has no SPA fallback; 404.html = index
-          cp dist/drivelog/browser/index.html dist/drivelog/browser/404.html
-          touch dist/drivelog/browser/.nojekyll
-      - name: The merged commit passed its web tests
-        # They run on the app's branch. A commit made straight on main has none.
+          fetch-depth: 2
+      # That commit was built and tried on its branch (android.yml), and main adds nothing to it.
+      # So the files that were tried go out as they are.
+      - name: The site that was tried
+        id: tried
         if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if merged=$(git rev-parse -q --verify HEAD^2); then bash scripts/tests-passed.sh "$merged"; fi
+          merged=$(git rev-parse -q --verify HEAD^2) || { echo "a commit of its own: it is built here"; exit 0; }
+          if ! git diff --quiet "$merged" HEAD -- . ':!fuel-eg.json'; then
+            echo "main has more than the branch: it is built here"
+            exit 0
+          fi
+          run=$(bash scripts/tests-passed.sh "$merged")
+          if gh run download "$run" -R "$GITHUB_REPOSITORY" -n site -D dist/drivelog/browser; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      # A commit made straight on main, or files that GitHub no longer keeps.
+      - if: steps.tried.outputs.ready != 'true'
+        run: git fetch -q --unshallow
+      - if: steps.tried.outputs.ready != 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - if: steps.tried.outputs.ready != 'true'
+        run: npm ci
+      - if: steps.tried.outputs.ready != 'true'
+        run: npm test
+      - if: steps.tried.outputs.ready != 'true'
+        run: bash scripts/site.sh
       - uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
@@ -73,15 +66,9 @@ jobs:
             echo "- Site: https://abdalahshaban07.github.io/DriveLog/"
             echo "- Commit: \`${GITHUB_SHA}\`"
             echo "- Users with the PWA installed get an update banner + optional browser notification when \`ngsw\` picks up the new build."
-            echo "- \`whats-new.json\` is generated for this deploy from recent commits."
-            if [ -f public/whats-new.json ]; then
-              echo ""
-              id=$(node -e "console.log(JSON.parse(require('fs').readFileSync('public/whats-new.json','utf8')).id)")
-              echo "- What's new id: \`${id}\`"
-              echo ""
-              echo "### whats-new.json"
-              echo '```json'
-              cat public/whats-new.json
-              echo '```'
-            fi
+            echo ""
+            echo "### whats-new.json"
+            echo '```json'
+            cat dist/drivelog/browser/whats-new.json
+            echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
