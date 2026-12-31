@@ -1,11 +1,26 @@
 #!/usr/bin/env bash
-# Waits until the web tests of a commit have passed, and fails as soon as one has not. They
-# run once, when the commit reaches fe-mobile-app. Publishing builds next to them and asks
-# here before anything goes out.
-# usage: tests-passed.sh <commit>
+# Waits until the tests of a commit have passed, and fails as soon as one has not. They run
+# once, when the commit reaches fe-mobile-app. Publishing builds next to them and asks here
+# before anything goes out.
+# usage: tests-passed.sh <commit> [all]
+# Without "all" only the web tests count: enough for pages, not for a new APK.
 set -euo pipefail
 sha=$1
 short=${sha:0:7}
+
+if [ "${2:-}" = all ]; then
+  for ((i = 0; i < 100; i++)); do
+    state=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/android.yml/runs?branch=fe-mobile-app&event=push&head_sha=$sha" \
+      --jq '.workflow_runs[0] | "\(.status) \(.conclusion)"' || true)
+    case "$state" in
+      'completed success') echo "all the tests of $short passed"; exit 0 ;;
+      completed*) echo "::error::the tests of $short did not pass ($state)"; exit 1 ;;
+    esac
+    sleep 15
+  done
+  echo "::error::the tests of $short take too long, or it was never pushed to fe-mobile-app"
+  exit 1
+fi
 
 # One line for each part. A part that ran more than once has passed when one of its runs has.
 parts() {
@@ -19,7 +34,7 @@ parts() {
        else "failed" end) + "\t" + .[0].name'
 }
 
-for ((i = 0; i < 80; i++)); do
+for ((i = 0; i < 100; i++)); do
   rows=$(parts || true)
   if grep '^failed' <<< "$rows"; then
     echo "::error::the web tests of $short did not pass"
@@ -31,11 +46,11 @@ for ((i = 0; i < 80; i++)); do
       echo "all $passed parts passed"
       exit 0
     fi
-  elif [ -z "$rows" ] && ((i >= 18)); then
+  elif [ -z "$rows" ] && ((i >= 20)); then
     echo "::error::$short has no web tests: push it to fe-mobile-app first"
     exit 1
   fi
-  sleep 4
+  sleep 3
 done
 echo "::error::the web tests of $short take too long"
 exit 1

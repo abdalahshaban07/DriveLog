@@ -15,31 +15,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # An app-v tag usually lands on a commit that has just passed on the branch. Only that very
-  # commit counts: any other goes through all the tests again. An app-web tag tests nothing
-  # here: see the job "pages".
-  tested:
-    name: Did this commit pass already
-    if: "!startsWith(github.ref, 'refs/tags/app-web-')"
-    runs-on: ubuntu-latest
-    permissions:
-      actions: read
-    outputs:
-      done: ${{ steps.look.outputs.done }}
-    steps:
-      - id: look
-        if: startsWith(github.ref, 'refs/tags/')
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/android.yml/runs?branch=fe-mobile-app&event=push&head_sha=$GITHUB_SHA&status=success" --jq .total_count)
-          echo "successful runs of $GITHUB_SHA: $passed"
-          if [ "$passed" -gt 0 ]; then echo "done=true" >> "$GITHUB_OUTPUT"; fi
-
+  # Everything is tested once, when it reaches the branch. A tag tests nothing: it builds what
+  # it publishes, and scripts/tests-passed.sh holds it until the tests of its commit pass.
   web:
     name: Web tests and build
-    needs: tested
-    if: needs.tested.outputs.done != 'true'
+    if: github.ref_type == 'branch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -52,16 +32,16 @@ jobs:
       - run: npm run build:pages
 
   # The tests in e2e, spread over machines so that all of them take a minute or so together.
+  # Six share the pages in every look and theme, which are the long ones. Seven share the rest.
   browser:
-    name: Browser tests (${{ matrix.shard }} of 10)
-    needs: tested
-    if: needs.tested.outputs.done != 'true'
+    name: Browser tests (${{ matrix.shard }} of 13)
+    if: github.ref_type == 'branch'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -71,7 +51,13 @@ jobs:
       - run: npm ci
       - run: node scripts/opencv-wasm.mjs
       - run: npx ng build --configuration development --output-path dist/e2e
-      - run: npx playwright test --shard=${{ matrix.shard }}/10
+      - name: Run this part
+        env:
+          N: ${{ matrix.shard }}
+          LONG: 'look \w+ x theme'
+        run: |
+          if ((N <= 6)); then npx playwright test --grep "$LONG" --shard="$N/6"
+          else npx playwright test --grep-invert "$LONG" --shard="$((N - 6))/7"; fi
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
@@ -81,8 +67,7 @@ jobs:
 
   apk:
     name: Build the test APK
-    needs: tested
-    if: needs.tested.outputs.done != 'true'
+    if: github.ref_type == 'branch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -352,16 +337,12 @@ jobs:
   # always a pre-release: "latest" there stays the website's.
   publish:
     name: Publish the app
-    needs: [tested, web, browser, apk, emulator, signed]
-    if: >-
-      !cancelled() && needs.signed.result == 'success' &&
-      (needs.tested.outputs.done == 'true' ||
-      (needs.web.result == 'success' && needs.browser.result == 'success' &&
-      needs.apk.result == 'success' && needs.emulator.result == 'success'))
+    needs: signed
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 35
     permissions:
       contents: write
+      actions: read
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -370,6 +351,8 @@ jobs:
         with:
           name: signed-apk
           path: signed
+      - name: All the tests of this commit passed, the emulators' too
+        run: bash scripts/tests-passed.sh "$GITHUB_SHA" all
       - name: Publish
         run: |
           version=$(sed -nE "s/.*APP_VERSION = '([^']+)'.*/\1/p" src/app/core/config.ts)

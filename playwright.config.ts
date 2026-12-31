@@ -8,11 +8,13 @@ const github = !!process.env['GITHUB_ACTIONS'];
 export default defineConfig({
   testDir: './e2e',
   timeout: 60_000,
+  // GitHub's machines have no graphics card, and the 3D start screen is slow on them.
+  expect: { timeout: github ? 15_000 : 5_000 },
   // One test at a time. Several specs drive the OCR engine and the map/price
   // fetches, and two browsers against the same dev server make them time out on
   // elements that are simply still loading: parallel workers produce failures
   // that do not exist when the suite runs serially.
-  workers: github ? 3 : 1,
+  workers: github ? 4 : 1,
   fullyParallel: github,
   forbidOnly: github,
   // A slow answer from the network is not a broken page. A test that needed it is still named.
