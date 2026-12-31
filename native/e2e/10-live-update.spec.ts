@@ -14,7 +14,7 @@ const UPDATE_JOB = 4110;
 type Files = Record<string, Buffer | string>;
 let served: Files = {};
 let server: Server;
-/** Half a minute for one file, to see the download at work. */
+/** Most of a minute for one file, to see the download at work. */
 let slowly = false;
 
 const made = (kind: 'good' | 'broken', name: string): Buffer =>
@@ -32,7 +32,7 @@ async function trickle(res: ServerResponse, file: Buffer): Promise<void> {
   const step = Math.ceil(file.length / 100);
   for (let at = 0; at < file.length && !res.destroyed; at += step) {
     res.write(file.subarray(at, at + step));
-    await wait(300);
+    await wait(450);
   }
   res.end();
 }
@@ -104,9 +104,11 @@ test('an update shows itself coming in, and starts the next time with the same r
   app.sh(`su 0 sed -i /looked/d ${notes}`);
   expect(app.sh(`su 0 cat ${notes}`)).not.toContain('looked');
   let page = await app.launch();
+  await app.settled();
   await expect(page.locator('.strip [role=progressbar]')).toBeVisible({ timeout: 60_000 });
   app.shot('10-update-coming');
   await expect(page.locator('.strip--ready')).toBeVisible({ timeout: 90_000 });
+  await wait(1500);
   app.shot('10-update-ready');
   slowly = false;
   expect((await pages(app)).ready).toBe(GOOD);

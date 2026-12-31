@@ -25,6 +25,25 @@ async function openRow(row: Locator) {
   if ((await line.getAttribute('aria-expanded')) !== 'true') await line.click();
 }
 
+/**
+ * Where the parts of an open row are. All at one moment: the row that was open is closing, and
+ * that moves the ones below it.
+ */
+async function parts(row: Locator) {
+  await expect(row.locator('.maint-row__icons')).toBeVisible();
+  return row.evaluate((el) => {
+    const at = (part: string) => {
+      const { x, y, width, height } = el.querySelector(part)!.getBoundingClientRect();
+      return { x, y, width, height };
+    };
+    return {
+      name: at('.maint-row__body strong'),
+      price: at('.maint-row__cost'),
+      actions: at('.maint-row__icons'),
+    };
+  });
+}
+
 async function prepare(page: Page) {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -131,9 +150,7 @@ test('Arabic mobile edit and new-service views remain readable', async ({ page }
   await page.screenshot({ path: '.qa/maintenance-history-viewport.png' });
   for (const row of await page.locator('.maint-row').all()) {
     await openRow(row);
-    const name = (await row.locator('.maint-row__body strong').boundingBox())!;
-    const price = (await row.locator('.maint-row__cost').boundingBox())!;
-    const actions = (await row.locator('.maint-row__icons').boundingBox())!;
+    const { name, price, actions } = await parts(row);
     // The cost sits on the name line (3-column row), actions underneath.
     expect(Math.abs(price.y - name.y)).toBeLessThan(name.height);
     expect(price.y + price.height).toBeLessThanOrEqual(actions.y);
@@ -180,17 +197,10 @@ test('history stays separate at 320px and desktop widths', async ({ page }) => {
     await expect(page.locator('.maint-row').first()).toBeVisible();
     for (const row of await page.locator('.maint-row').all()) {
       await openRow(row);
-      await expect(row.locator('.maint-row__icons')).toBeVisible();
-      // All at one moment: the row that was open is closing, and moves the ones below it.
-      const [name, price, actions] = await row.evaluate((el) =>
-        ['.maint-row__body strong', '.maint-row__cost', '.maint-row__icons'].map((part) => {
-          const { y, height } = el.querySelector(part)!.getBoundingClientRect();
-          return { y, height };
-        }),
-      );
+      const { name, price, actions } = await parts(row);
       // The cost sits on the name line (3-column row), actions underneath.
-      expect(Math.abs(price!.y - name!.y)).toBeLessThan(name!.height);
-      expect(price!.y + price!.height).toBeLessThanOrEqual(actions!.y);
+      expect(Math.abs(price.y - name.y)).toBeLessThan(name.height);
+      expect(price.y + price.height).toBeLessThanOrEqual(actions.y);
       expect(await row.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

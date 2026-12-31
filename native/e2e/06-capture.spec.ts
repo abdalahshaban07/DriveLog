@@ -40,6 +40,8 @@ test('the receipt reader downloads once, from Settings', async ({ app }) => {
       headers: { 'access-control-allow-origin': '*' },
     }),
   );
+  // On Wi-Fi the app has brought it by itself by now.
+  await page.evaluate(() => caches.delete('drivelog-reader'));
   await page.goto(`${HOST}/settings/phone`);
   const row = page.locator('#receipt-reader');
   await row.locator('button').click({ timeout: 60_000 });
