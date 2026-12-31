@@ -3,7 +3,9 @@
     [title]="i18n.t('otherExpenses.title')"
     [showBack]="true"
     (back)="router.navigateByUrl('/more')"
-  />
+  >
+    <app-page-line page="expenses" />
+  </app-page-header>
 
   <section class="card stack" [attr.aria-label]="i18n.t('otherExpenses.form')">
     @if (editId()) {

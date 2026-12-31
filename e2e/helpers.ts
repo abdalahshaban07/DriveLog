@@ -56,7 +56,7 @@ export async function ensureSampleCar(page: Page): Promise<void> {
 export const languageSelect = (page: Page) =>
   page.getByRole('button', { name: /^(Language|اللغة)\s/ });
 
-/** Pick a language on /settings and wait for the document to follow. */
+/** Pick a language on /settings/look and wait for the document to follow. */
 export async function pickLanguage(page: Page, target: 'en' | 'ar'): Promise<void> {
   await languageSelect(page).click();
   const option = target === 'en' ? /^(English|الإنجليزية)$/ : /^(Arabic|العربية)$/;
@@ -75,7 +75,7 @@ async function chooseSetting(page: Page, label: string, option: string): Promise
 export async function ensureEnglishUi(page: Page): Promise<void> {
   const root = page.locator('html');
   if ((await root.getAttribute('lang')) === 'en') return;
-  await page.goto('/settings');
+  await page.goto('/settings/look');
   // Let boot finish so a late whats-new sheet lands inside the dismiss window.
   await page.locator('h1').first().waitFor({ state: 'visible', timeout: 15_000 });
   await dismissWhatsNewIfOpen(page);
@@ -83,13 +83,13 @@ export async function ensureEnglishUi(page: Page): Promise<void> {
   await pickLanguage(page, 'en');
 }
 
-/** Drive /settings selects to a look + theme; both persist in the DB. */
+/** Drive the selects of /settings/look to a look + theme; both persist in the DB. */
 export async function setAppearance(
   page: Page,
   look: keyof typeof LOOK_LABELS,
   theme: keyof typeof THEME_LABELS,
 ): Promise<void> {
-  await page.goto('/settings');
+  await page.goto('/settings/look');
   await dismissWhatsNewIfOpen(page);
   const root = page.locator('html');
   if ((await root.getAttribute('data-theme')) !== theme) {

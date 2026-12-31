@@ -118,7 +118,8 @@ export class App {
   /** The splash is gone, so a picture shows the page and not what covers it. */
   async settled(): Promise<void> {
     const page = await this.open();
-    await page.waitForFunction(() => !document.getElementById('splash'));
+    // The first start draws the 3D tour under the splash, without a graphics card.
+    await page.waitForFunction(() => !document.getElementById('splash'), null, { timeout: 60_000 });
     // Counted in real frames: the emulator draws far fewer of them than a phone.
     await page.evaluate(
       () =>
@@ -312,6 +313,10 @@ export class App {
     add('log', () => this.sh('logcat -d -t 1500 | tail -700'));
     mkdirSync(SHOTS, { recursive: true });
     writeFileSync(`${SHOTS}/failed-${name}.txt`, parts.join('\n\n'));
+  }
+
+  forgetCrashes(): void {
+    execFileSync('adb', ['logcat', '-b', 'crash', '-c']);
   }
 
   crashes(): string {

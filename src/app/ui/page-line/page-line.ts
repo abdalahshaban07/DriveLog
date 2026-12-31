@@ -10,7 +10,7 @@ import { I18n } from '../../i18n/i18n';
 @Component({
   selector: 'app-page-line',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `@if (text(); as line) {
+  template: `@if (text() || fallback(); as line) {
     <p class="line">{{ line }}</p>
   }`,
   styles: `
@@ -30,6 +30,8 @@ import { I18n } from '../../i18n/i18n';
 })
 export class PageLine {
   readonly page = input.required<PageLineId>();
+  /** Said while the car has no records to speak about. */
+  readonly fallback = input('');
   /** Reports tab spend. Other pages leave these at 0. */
   readonly fuelSpend = input(0);
   readonly maintSpend = input(0);
@@ -48,6 +50,8 @@ export class PageLine {
   private readonly db = inject(Db);
   private readonly i18n = inject(I18n);
   private readonly openings = inject(Openings);
+  /** Counted once for each time the page is shown: a computed runs again only when that changes. */
+  private readonly visit = computed(() => this.openings.visit(this.page()));
   readonly text = computed((): string | null => {
     const page = this.page();
     // Also what makes an app left open overnight count its days from the new date.
@@ -89,6 +93,6 @@ export class PageLine {
     ) {
       bag.lens = lens;
     }
-    return localPageLine(page, bag, (key, params) => this.i18n.t(key, params), lang, turn);
+    return localPageLine(page, bag, (key, params) => this.i18n.t(key, params), lang, turn, this.visit());
   });
 }

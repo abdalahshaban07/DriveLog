@@ -11,36 +11,47 @@ const i18nStub = {
   formatNumber: (n: number) => String(n),
 };
 
+const db = {
+  car: () => null,
+  settings: () => ({ currency: 'EGP', occasionsOff: ['line'] }),
+  vehicleDocuments: () => [],
+  fillUps: () => [],
+  maintenance: () => [],
+  breakdowns: () => [],
+  catalog: () => [],
+  preTripChecks: () => [],
+  parts: () => [],
+  partOverrides: () => [],
+  chargeSessions: () => [],
+};
+
 describe('MorePage', () => {
-  it('renders grouped headings, hints, and support links without whats new', async () => {
+  it('fits its places in three rows of three and a short list', async () => {
     await TestBed.configureTestingModule({
       imports: [MorePage],
       providers: [
         provideRouter([]),
         { provide: I18n, useValue: i18nStub },
-        { provide: Db, useValue: { car: () => null } },
+        { provide: Db, useValue: db },
       ],
     }).compileComponents();
 
     const fixture = TestBed.createComponent(MorePage);
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
+    // Said while there are no records for a line of their own.
     expect(el.textContent).toContain('more.lead');
-    expect(el.textContent).toContain('more.group.app');
-    expect(el.textContent).toContain('more.group.logs');
-    expect(el.textContent).toContain('more.group.tools');
-    expect(el.textContent).toContain('more.help');
-    expect(el.textContent).toContain('more.help.hint');
-    expect(el.textContent).toContain('more.contact');
     expect(el.textContent).not.toContain('more.whatsNew');
-    expect(el.querySelector('a[href="/help"]')).toBeTruthy();
-    expect(el.querySelector('a[href="/contact"]')).toBeTruthy();
-    expect(el.querySelector('a[href="/history/fill-ups"]')).toBeNull();
-    expect(el.querySelectorAll('a.line').length).toBe(12);
+    expect([...el.querySelectorAll('.tiles')].map((x) => x.querySelectorAll('a.line').length)).toEqual([3, 3, 3]);
+    expect([...el.querySelectorAll('.list a.line')].map((x) => x.getAttribute('href'))).toEqual([
+      '/settings',
+      '/help',
+      '/contact',
+    ]);
     expect(el.querySelectorAll('.mark svg').length).toBe(12);
-    expect(el.querySelectorAll('.panel--tiles a.line').length).toBe(9);
-    expect(el.querySelector('.car-chip')).toBeNull();
+    expect(el.querySelector('a[href="/history/fill-ups"]')).toBeNull();
     expect(MORE_SECTIONS.map((s) => s.headingKey)).toEqual([
+      'more.group.car',
       'more.group.logs',
       'more.group.tools',
       'more.group.app',
@@ -50,24 +61,5 @@ describe('MorePage', () => {
         expect(moreIconPaths(item.icon).length).toBeGreaterThan(0);
       }
     }
-  });
-
-  it('shows the active car as a chip', async () => {
-    await TestBed.configureTestingModule({
-      imports: [MorePage],
-      providers: [
-        provideRouter([]),
-        { provide: I18n, useValue: i18nStub },
-        {
-          provide: Db,
-          useValue: { car: () => ({ nickname: 'Corolla', plate: 'ABC 123' }) },
-        },
-      ],
-    }).compileComponents();
-
-    const fixture = TestBed.createComponent(MorePage);
-    fixture.detectChanges();
-    const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('.car-chip')?.textContent).toContain('Corolla · ABC 123');
   });
 });

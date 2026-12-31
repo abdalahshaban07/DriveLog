@@ -1,509 +1,515 @@
 <div class="stack settings">
   <app-page-header
-    [title]="i18n.t('settings.title')"
+    [title]="i18n.t(titleKey())"
     [showBack]="true"
-    (back)="router.navigateByUrl('/more')"
+    (back)="router.navigateByUrl(section() ? '/settings' : '/more')"
   />
 
-  <section class="card list" [attr.aria-label]="i18n.t('settings.appearance')">
-    <p class="section-label">{{ i18n.t('settings.appearance') }}</p>
-    <app-select-field
-      class="as-row"
-      [label]="i18n.t('settings.theme')"
-      [options]="themeOptions()"
-      [value]="theme()"
-      (valueChange)="onTheme($event)"
-    />
-    <app-select-field
-      class="as-row"
-      [label]="i18n.t('settings.look')"
-      [options]="lookOptions()"
-      [value]="look()"
-      (valueChange)="onLook($event)"
-    />
-    <app-select-field
-      class="as-row"
-      [label]="i18n.t('settings.language')"
-      [options]="langOptions()"
-      [value]="i18n.language()"
-      (valueChange)="onLang($event)"
-    />
-    <app-select-field
-      class="as-row"
-      [label]="i18n.t('settings.currency')"
-      [options]="currencyOptions()"
-      [value]="currency()"
-      (valueChange)="onCurrency($event)"
-    />
-  </section>
-
-  <section class="card list" [attr.aria-label]="i18n.t('settings.vehicleSection')">
-    <p class="section-label">{{ i18n.t('settings.vehicleSection') }}</p>
-    <div class="vehicle-fields__body stack">
-    @if (showTankBanner()) {
-      <p class="tank-banner" role="status">{{ i18n.t('settings.tankSizeBanner') }}</p>
+  @switch (section()) {
+    @case ('look') {
+      <section class="card list" [attr.aria-label]="i18n.t('settings.appearance')">
+        <app-select-field
+          class="as-row"
+          [label]="i18n.t('settings.theme')"
+          [options]="themeOptions()"
+          [value]="theme()"
+          (valueChange)="onTheme($event)"
+        />
+        <app-select-field
+          class="as-row"
+          [label]="i18n.t('settings.look')"
+          [options]="lookOptions()"
+          [value]="look()"
+          (valueChange)="onLook($event)"
+        />
+        <app-select-field
+          class="as-row"
+          [label]="i18n.t('settings.language')"
+          [options]="langOptions()"
+          [value]="i18n.language()"
+          (valueChange)="onLang($event)"
+        />
+        <app-select-field
+          class="as-row"
+          [label]="i18n.t('settings.currency')"
+          [options]="currencyOptions()"
+          [value]="currency()"
+          (valueChange)="onCurrency($event)"
+        />
+      </section>
     }
-    <app-numeric-field
-      [label]="i18n.t('settings.tankCapacity')"
-      [value]="tankCapacity()"
-      [error]="tankCapacityError()"
-      (valueChange)="onTankCapacity($event)"
-    />
-    <app-numeric-field
-      id="odometer"
-      [label]="i18n.t('settings.correctOdometer')"
-      [value]="correctOdometer()"
-      [error]="odometerError()"
-      (valueChange)="onCorrectOdometer($event)"
-    />
-    <app-text-field
-      [label]="i18n.t('settings.plate')"
-      [value]="plate()"
-      (valueChange)="onPlate($event)"
-    />
-    <app-date-field
-      [label]="i18n.t('settings.license')"
-      [value]="license()"
-      mode="due"
-      (valueChange)="onLicense($event)"
-    />
-    <app-date-field
-      [label]="i18n.t('settings.registration')"
-      [value]="registration()"
-      mode="due"
-      (valueChange)="onRegistration($event)"
-    />
-    </div>
-  </section>
-
-  <section class="card list" [attr.aria-label]="i18n.t('settings.dataSection')">
-    <p class="section-label">{{ i18n.t('settings.dataSection') }}</p>
-    <button type="button" class="line" (click)="exportBackup()">
-      <span class="line__text">
-        <strong>{{ i18n.t('settings.export') }}</strong>
-      </span>
-    </button>
-
-    <label class="line line--file">
-      <span class="line__text">
-        <strong>{{ i18n.t('settings.import') }}</strong>
-        @if (importFileName()) {
-          <span class="line__sub">{{ importFileName() }}</span>
+    @case ('car') {
+      <section class="card list" [attr.aria-label]="i18n.t('settings.vehicleSection')">
+        <div class="vehicle-fields__body stack">
+        @if (showTankBanner()) {
+          <p class="tank-banner" role="status">{{ i18n.t('settings.tankSizeBanner') }}</p>
         }
-      </span>
-      @if (!importFileName()) {
-        <span class="line__meta">{{ i18n.t('settings.chooseFile') }}</span>
-      }
-      <input
-        id="backup-import"
-        class="line__input"
-        type="file"
-        [attr.accept]="autoBackup.automatic ? null : 'application/json,.json'"
-        aria-describedby="backup-import-hint"
-        (change)="onFile($event)"
-      />
-      <span id="backup-import-hint" class="sr-only">{{ i18n.t('settings.importHint') }}</span>
-    </label>
-
-    @if (pendingEncrypted()) {
-      <div class="decrypt-box">
-        <p class="line__sub">{{ i18n.t('backup.decryptHint') }}</p>
+        <app-numeric-field
+          [label]="i18n.t('settings.tankCapacity')"
+          [value]="tankCapacity()"
+          [error]="tankCapacityError()"
+          (valueChange)="onTankCapacity($event)"
+        />
+        <app-numeric-field
+          id="odometer"
+          [label]="i18n.t('settings.correctOdometer')"
+          [value]="correctOdometer()"
+          [error]="odometerError()"
+          (valueChange)="onCorrectOdometer($event)"
+        />
         <app-text-field
-          [label]="i18n.t('backup.decryptPassphrase')"
-          [value]="decryptPass()"
-          type="password"
-          (valueChange)="decryptPass.set($event)"
+          [label]="i18n.t('settings.plate')"
+          [value]="plate()"
+          (valueChange)="onPlate($event)"
         />
-        @if (decryptError()) {
-          <p class="error">{{ decryptError() }}</p>
-        }
-        <div class="decrypt-box__actions">
-          <button type="button" class="cta" (click)="decryptPending()">
-            {{ i18n.t('backup.decryptImport') }}
-          </button>
-          <button type="button" class="ghost-btn" (click)="cancelDecrypt()">
-            {{ i18n.t('backup.cancel') }}
-          </button>
-        </div>
-      </div>
-    }
-
-    @if (importError()) {
-      <p class="error" role="alert">{{ importError() }}</p>
-    }
-    @if (importOk()) {
-      <p class="ok">{{ i18n.t(autoBackup.automatic ? 'backup.doneApp' : 'backup.done') }}</p>
-    }
-    @if (importReport(); as report) {
-      <p class="ok">
-        {{ i18n.t('backup.skipped', { rows: report.skippedRows, cars: report.otherCars.length }) }}
-      </p>
-      @for (other of report.otherCars; track other.id) {
-        <button type="button" class="ghost-btn" (click)="downloadOtherCar(other.id)">
-          {{ i18n.t('backup.skippedDownload', { car: other.name, rows: other.rows }) }}
-        </button>
-      }
-    }
-  </section>
-
-  <section class="card list" [attr.aria-label]="i18n.t('backup.autoTitle')">
-    <p class="section-label">
-      {{ i18n.t(autoBackup.automatic ? 'backup.dailyTitle' : 'backup.autoTitle') }}
-    </p>
-    @if (autoBackup.supported()) {
-      @if (autoBackup.connected()) {
-        <div class="line">
-          <span class="line__text">
-            <strong dir="ltr">{{ autoBackup.folderName() }}</strong>
-            <span class="line__sub">{{ i18n.t('backup.lastBackup') }}: {{ lastBackupLabel() }}</span>
-            @if (autoBackup.automatic) {
-              <span class="line__sub">{{ i18n.t('backup.dailyHint') }}</span>
-            }
-          </span>
-        </div>
-        @if (autoBackup.overdue()) {
-          <p class="error">{{ i18n.t('backup.overdue') }}</p>
-        }
-        <button type="button" class="line" [disabled]="autoBusy()" (click)="runAutoBackup()">
-          <span class="line__text">
-            <strong>{{ i18n.t('backup.now') }}</strong>
-          </span>
-        </button>
-        <div class="auto-backup__pass">
-          <app-text-field
-            [label]="i18n.t('backup.passphrase')"
-            [value]="backupPass()"
-            type="password"
-            (valueChange)="backupPass.set($event); passSaved.set(false)"
-          />
-          <p class="line__sub">{{ i18n.t('backup.passphraseHint') }}</p>
-          <button type="button" class="ghost-btn" (click)="saveBackupPassphrase()">
-            {{ i18n.t('backup.passphraseSave') }}
-          </button>
-          @if (passSaved()) {
-            <p class="ok">{{ i18n.t('backup.passphraseSaved') }}</p>
-          }
-        </div>
-        @if (!autoBackup.automatic) {
-          <button type="button" class="line line--danger" (click)="stopAutoBackup()">
-            <span class="line__text">
-              <strong>{{ i18n.t('backup.stop') }}</strong>
-            </span>
-          </button>
-        }
-      } @else {
-        <div class="line">
-          <span class="line__text">
-            <span class="line__sub">{{ i18n.t('backup.lastBackup') }}: {{ lastBackupLabel() }}</span>
-          </span>
-        </div>
-        @if (autoBackup.overdue()) {
-          <p class="error">{{ i18n.t('backup.overdue') }}</p>
-        }
-        <p class="auto-backup__hint">{{ i18n.t('backup.autoHint') }}</p>
-        <button type="button" class="line" [disabled]="autoBusy()" (click)="chooseBackupFolder()">
-          <span class="line__text">
-            <strong>{{ i18n.t('backup.chooseFolder') }}</strong>
-          </span>
-        </button>
-      }
-    } @else {
-      <div class="line">
-        <span class="line__text">
-          <span class="line__sub">{{ i18n.t('backup.lastBackup') }}: {{ lastBackupLabel() }}</span>
-        </span>
-      </div>
-      @if (autoBackup.overdue()) {
-        <p class="error">{{ i18n.t('backup.overdue') }}</p>
-      }
-      <p class="auto-backup__hint">{{ i18n.t('backup.unsupported') }}</p>
-    }
-    @if (autoBackupError()) {
-      <p class="error">{{ autoBackupError() }}</p>
-    }
-    @if (autoBackupOk()) {
-      <p class="ok">{{ i18n.t('backup.saved') }}</p>
-    }
-  </section>
-
-  <section class="card list" [attr.aria-label]="i18n.t('settings.notifySection')">
-    <p class="section-label">{{ i18n.t('settings.notifySection') }}</p>
-    <label class="line">
-      <span class="line__text" [id]="remindersLbl">{{ i18n.t('settings.reminders') }}</span>
-      <span class="switch">
-        <input
-          type="checkbox"
-          class="switch__input"
-          role="switch"
-          [checked]="remindersEnabled()"
-          [attr.aria-checked]="remindersEnabled()"
-          [attr.aria-labelledby]="remindersLbl"
-          (change)="onReminders($event)"
+        <app-date-field
+          [label]="i18n.t('settings.license')"
+          [value]="license()"
+          mode="due"
+          (valueChange)="onLicense($event)"
         />
-        <span class="switch__track" aria-hidden="true"></span>
-      </span>
-    </label>
-
-    @if (remindersEnabled()) {
-      <p class="line line--hint">{{ i18n.t('settings.expiryHint') }}</p>
-      @if (notifyPerm() === 'default') {
-        <button type="button" class="line" (click)="enableNotify()">
-          <span class="line__text">
-            <strong>{{ i18n.t('settings.enableNotifications') }}</strong>
-          </span>
-          <span class="line__meta">{{ notifyStatus() }}</span>
-        </button>
-      } @else {
-        <div class="line">
-          <span class="line__text">
-            <strong>{{ i18n.t('settings.notifications') }}</strong>
-          </span>
-          <span class="line__meta">{{ notifyStatus() }}</span>
+        <app-date-field
+          [label]="i18n.t('settings.registration')"
+          [value]="registration()"
+          mode="due"
+          (valueChange)="onRegistration($event)"
+        />
         </div>
-      }
-      @if (push.available()) {
+      </section>
+    }
+    @case ('reminders') {
+      <section class="card list" [attr.aria-label]="i18n.t('settings.notifySection')">
         <label class="line">
-          <span class="line__text">
-            {{ i18n.t('settings.pushBackground') }}
-            <small class="line__hint">
-              {{ i18n.t(pushOn() ? 'settings.pushBackgroundOn' : 'settings.pushBackgroundOff') }}
-            </small>
-          </span>
+          <span class="line__text" [id]="remindersLbl">{{ i18n.t('settings.reminders') }}</span>
           <span class="switch">
             <input
               type="checkbox"
               class="switch__input"
               role="switch"
-              [checked]="pushOn()"
-              [attr.aria-checked]="pushOn()"
-              (change)="onPushBackground($event)"
+              [checked]="remindersEnabled()"
+              [attr.aria-checked]="remindersEnabled()"
+              [attr.aria-labelledby]="remindersLbl"
+              (change)="onReminders($event)"
             />
             <span class="switch__track" aria-hidden="true"></span>
           </span>
         </label>
-        @if (pushFailed()) {
-          <p class="line line--hint" role="alert">{{ i18n.t('settings.pushBackgroundFail') }}</p>
-        }
-      }
-      <label class="line">
-        <span class="line__text">{{ i18n.t('settings.notifyMaintenance') }}</span>
-        <span class="switch">
-          <input
-            type="checkbox"
-            class="switch__input"
-            role="switch"
-            [checked]="notifyMaintenance()"
-            [attr.aria-checked]="notifyMaintenance()"
-            (change)="onNotifyFlag('notifyMaintenance', $event)"
-          />
-          <span class="switch__track" aria-hidden="true"></span>
-        </span>
-      </label>
-      <label class="line">
-        <span class="line__text">{{ i18n.t('settings.notifyBudget') }}</span>
-        <span class="switch">
-          <input
-            type="checkbox"
-            class="switch__input"
-            role="switch"
-            [checked]="notifyBudget()"
-            [attr.aria-checked]="notifyBudget()"
-            (change)="onNotifyFlag('notifyBudget', $event)"
-          />
-          <span class="switch__track" aria-hidden="true"></span>
-        </span>
-      </label>
-      <label class="line">
-        <span class="line__text">{{ i18n.t('settings.notifyForecast') }}</span>
-        <span class="switch">
-          <input
-            type="checkbox"
-            class="switch__input"
-            role="switch"
-            [checked]="notifyForecast()"
-            [attr.aria-checked]="notifyForecast()"
-            (change)="onNotifyFlag('notifyForecast', $event)"
-          />
-          <span class="switch__track" aria-hidden="true"></span>
-        </span>
-      </label>
-      <label class="line">
-        <span class="line__text">{{ i18n.t('settings.notifyFuelPrices') }}</span>
-        <span class="switch">
-          <input
-            type="checkbox"
-            class="switch__input"
-            role="switch"
-            [checked]="notifyFuelPrices()"
-            [attr.aria-checked]="notifyFuelPrices()"
-            (change)="onNotifyFlag('notifyFuelPrices', $event)"
-          />
-          <span class="switch__track" aria-hidden="true"></span>
-        </span>
-      </label>
-      @defer (when native) {
-        <app-reminder-settings />
-      }
-      <div class="soon-block">
-        <p class="soon-block__label" id="soon-threshold-label">
-          {{ i18n.t('settings.soonThreshold') }}
-        </p>
-        <div
-          class="soon-chips"
-          role="radiogroup"
-          aria-labelledby="soon-threshold-label"
-          [attr.aria-describedby]="'soon-threshold-hint'"
-          (keydown)="onGroupKey($event)"
-        >
-          @for (opt of soonPresets; track opt.ratio) {
-            <button
-              type="button"
-              class="soon-chip"
-              role="radio"
-              [attr.aria-checked]="soonRatio() === opt.ratio"
-              [class.soon-chip--on]="soonRatio() === opt.ratio"
-              (click)="setSoonPreset(opt.ratio)"
-            >
-              {{ i18n.t(opt.labelKey) }}
+
+        @if (remindersEnabled()) {
+          <p class="line line--hint">{{ i18n.t('settings.expiryHint') }}</p>
+          @if (notifyPerm() === 'default') {
+            <button type="button" class="line" (click)="enableNotify()">
+              <span class="line__text">
+                <strong>{{ i18n.t('settings.enableNotifications') }}</strong>
+              </span>
+              <span class="line__meta">{{ notifyStatus() }}</span>
             </button>
+          } @else {
+            <div class="line">
+              <span class="line__text">
+                <strong>{{ i18n.t('settings.notifications') }}</strong>
+              </span>
+              <span class="line__meta">{{ notifyStatus() }}</span>
+            </div>
           }
-        </div>
-        <p class="line line--hint soon-block__hint" id="soon-threshold-hint">
-          {{
-            i18n.t('settings.soonThreshold.hint', {
-              pct: soonPercent(),
-              km: soonExampleKm(),
-            })
-          }}
+          @if (push.available()) {
+            <label class="line">
+              <span class="line__text">
+                {{ i18n.t('settings.pushBackground') }}
+                <small class="line__hint">
+                  {{ i18n.t(pushOn() ? 'settings.pushBackgroundOn' : 'settings.pushBackgroundOff') }}
+                </small>
+              </span>
+              <span class="switch">
+                <input
+                  type="checkbox"
+                  class="switch__input"
+                  role="switch"
+                  [checked]="pushOn()"
+                  [attr.aria-checked]="pushOn()"
+                  (change)="onPushBackground($event)"
+                />
+                <span class="switch__track" aria-hidden="true"></span>
+              </span>
+            </label>
+            @if (pushFailed()) {
+              <p class="line line--hint" role="alert">{{ i18n.t('settings.pushBackgroundFail') }}</p>
+            }
+          }
+          <label class="line">
+            <span class="line__text">{{ i18n.t('settings.notifyMaintenance') }}</span>
+            <span class="switch">
+              <input
+                type="checkbox"
+                class="switch__input"
+                role="switch"
+                [checked]="notifyMaintenance()"
+                [attr.aria-checked]="notifyMaintenance()"
+                (change)="onNotifyFlag('notifyMaintenance', $event)"
+              />
+              <span class="switch__track" aria-hidden="true"></span>
+            </span>
+          </label>
+          <label class="line">
+            <span class="line__text">{{ i18n.t('settings.notifyBudget') }}</span>
+            <span class="switch">
+              <input
+                type="checkbox"
+                class="switch__input"
+                role="switch"
+                [checked]="notifyBudget()"
+                [attr.aria-checked]="notifyBudget()"
+                (change)="onNotifyFlag('notifyBudget', $event)"
+              />
+              <span class="switch__track" aria-hidden="true"></span>
+            </span>
+          </label>
+          <label class="line">
+            <span class="line__text">{{ i18n.t('settings.notifyForecast') }}</span>
+            <span class="switch">
+              <input
+                type="checkbox"
+                class="switch__input"
+                role="switch"
+                [checked]="notifyForecast()"
+                [attr.aria-checked]="notifyForecast()"
+                (change)="onNotifyFlag('notifyForecast', $event)"
+              />
+              <span class="switch__track" aria-hidden="true"></span>
+            </span>
+          </label>
+          <label class="line">
+            <span class="line__text">{{ i18n.t('settings.notifyFuelPrices') }}</span>
+            <span class="switch">
+              <input
+                type="checkbox"
+                class="switch__input"
+                role="switch"
+                [checked]="notifyFuelPrices()"
+                [attr.aria-checked]="notifyFuelPrices()"
+                (change)="onNotifyFlag('notifyFuelPrices', $event)"
+              />
+              <span class="switch__track" aria-hidden="true"></span>
+            </span>
+          </label>
+          @defer (when native) {
+            <app-reminder-settings />
+          }
+          <div class="soon-block">
+            <p class="soon-block__label" id="soon-threshold-label">
+              {{ i18n.t('settings.soonThreshold') }}
+            </p>
+            <div
+              class="soon-chips"
+              role="radiogroup"
+              aria-labelledby="soon-threshold-label"
+              [attr.aria-describedby]="'soon-threshold-hint'"
+              (keydown)="onGroupKey($event)"
+            >
+              @for (opt of soonPresets; track opt.ratio) {
+                <button
+                  type="button"
+                  class="soon-chip"
+                  role="radio"
+                  [attr.aria-checked]="soonRatio() === opt.ratio"
+                  [class.soon-chip--on]="soonRatio() === opt.ratio"
+                  (click)="setSoonPreset(opt.ratio)"
+                >
+                  {{ i18n.t(opt.labelKey) }}
+                </button>
+              }
+            </div>
+            <p class="line line--hint soon-block__hint" id="soon-threshold-hint">
+              {{
+                i18n.t('settings.soonThreshold.hint', {
+                  pct: soonPercent(),
+                  km: soonExampleKm(),
+                })
+              }}
+            </p>
+          </div>
+        }
+          @if (settingsSaved()) {
+          <p class="ok" role="status">{{ i18n.t('common.saved') }}</p>
+        }
+
+      </section>
+    }
+    @case ('occasions') {
+      <section class="card list" id="occasions" [attr.aria-label]="i18n.t('settings.occasions')">
+        <app-occasion-settings />
+      </section>
+    }
+    @case ('assistant') {
+      <section class="card list" [attr.aria-label]="i18n.t('settings.assistantSection')">
+        <label class="line">
+          <span class="line__text" [id]="assistantOnlineLbl">{{
+            i18n.t('settings.assistantEnabled')
+          }}</span>
+          <span class="switch">
+            <input
+              type="checkbox"
+              class="switch__input"
+              role="switch"
+              [checked]="assistantOnline()"
+              [attr.aria-checked]="assistantOnline()"
+              [attr.aria-labelledby]="assistantOnlineLbl"
+              [attr.aria-describedby]="assistantOnlineLbl + '-hint'"
+              (change)="onAssistantOnline($event)"
+            />
+            <span class="switch__track" aria-hidden="true"></span>
+          </span>
+        </label>
+        <p class="line line--hint" [id]="assistantOnlineLbl + '-hint'">
+          {{ i18n.t('assistant.whenOn') }}
         </p>
-      </div>
+      </section>
     }
-      @if (settingsSaved()) {
-      <p class="ok" role="status">{{ i18n.t('common.saved') }}</p>
+    @case ('phone') {
+      <section class="card list" [attr.aria-label]="i18n.t('settings.phoneScreen')">
+        @defer (when native) {
+          <app-phone-screen-settings />
+        }
+      </section>
     }
-
-  </section>
-
-  @if (native) {
-    <section class="card list" [attr.aria-label]="i18n.t('settings.phoneScreen')">
-      <p class="section-label">{{ i18n.t('settings.phoneScreen') }}</p>
-      @defer (when native) {
-        <app-phone-screen-settings />
-      }
-    </section>
-  }
-
-  <section class="card list" id="occasions" [attr.aria-label]="i18n.t('settings.occasions')">
-    <p class="section-label">{{ i18n.t('settings.occasions') }}</p>
-    <app-occasion-settings />
-  </section>
-
-  <section class="card list" [attr.aria-label]="i18n.t('settings.assistantSection')">
-    <p class="section-label">{{ i18n.t('settings.assistantSection') }}</p>
-    <label class="line">
-      <span class="line__text" [id]="assistantOnlineLbl">{{
-        i18n.t('settings.assistantEnabled')
-      }}</span>
-      <span class="switch">
-        <input
-          type="checkbox"
-          class="switch__input"
-          role="switch"
-          [checked]="assistantOnline()"
-          [attr.aria-checked]="assistantOnline()"
-          [attr.aria-labelledby]="assistantOnlineLbl"
-          [attr.aria-describedby]="assistantOnlineLbl + '-hint'"
-          (change)="onAssistantOnline($event)"
-        />
-        <span class="switch__track" aria-hidden="true"></span>
-      </span>
-    </label>
-    <p class="line line--hint" [id]="assistantOnlineLbl + '-hint'">
-      {{ i18n.t('assistant.whenOn') }}
-    </p>
-  </section>
-
-  @if (!install.installed()) {
-    <section class="card list" [attr.aria-label]="i18n.t('settings.deviceSection')">
-      <p class="section-label">{{ i18n.t('settings.deviceSection') }}</p>
-      @if (install.canPrompt()) {
-        <button type="button" class="line" (click)="doInstall()">
+    @case ('data') {
+      <section class="card list" [attr.aria-label]="i18n.t('settings.dataSection')">
+        <button type="button" class="line" (click)="exportBackup()">
           <span class="line__text">
-            <strong>{{ i18n.t('settings.install') }}</strong>
+            <strong>{{ i18n.t('settings.export') }}</strong>
           </span>
         </button>
-      } @else if (install.isIos) {
-        <div class="line">
-          <span class="line__text">
-            <strong>{{ i18n.t('settings.install') }}</strong>
-            <span class="line__sub">{{
-              install.isSafari ? i18n.t('install.ios') : i18n.t('install.iosChrome')
-            }}</span>
-          </span>
-        </div>
-      } @else {
-        <div class="line">
-          <span class="line__text">
-            <strong>{{ i18n.t('settings.install') }}</strong>
-            <span class="line__sub">{{ i18n.t('install.androidFallback') }}</span>
-          </span>
-        </div>
-      }
-    </section>
-  }
 
-  <section class="card list" [attr.aria-label]="i18n.t('settings.supportSection')">
-    <p class="section-label">{{ i18n.t('settings.supportSection') }}</p>
-    <a class="line" routerLink="/settings/features">
-      <span class="line__text">
-        <strong>{{ i18n.t('settings.features') }}</strong>
-      </span>
-      <svg class="line__go" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M9 6l6 6-6 6" />
-      </svg>
-    </a>
-    <a class="line" routerLink="/help">
-      <span class="line__text">
-        <strong>{{ i18n.t('more.help') }}</strong>
-      </span>
-      <svg class="line__go" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M9 6l6 6-6 6" />
-      </svg>
-    </a>
-    <a class="line" routerLink="/legal">
-      <span class="line__text">
-        <strong>{{ i18n.t('more.legal') }}</strong>
-      </span>
-      <svg class="line__go" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M9 6l6 6-6 6" />
-      </svg>
-    </a>
-    <a class="line" routerLink="/about">
-      <span class="line__text">
-        <strong>{{ i18n.t('more.about') }}</strong>
-      </span>
-      <svg class="line__go" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M9 6l6 6-6 6" />
-      </svg>
-    </a>
-  </section>
+        <label class="line line--file">
+          <span class="line__text">
+            <strong>{{ i18n.t('settings.import') }}</strong>
+            @if (importFileName()) {
+              <span class="line__sub">{{ importFileName() }}</span>
+            }
+          </span>
+          @if (!importFileName()) {
+            <span class="line__meta">{{ i18n.t('settings.chooseFile') }}</span>
+          }
+          <input
+            id="backup-import"
+            class="line__input"
+            type="file"
+            [attr.accept]="autoBackup.automatic ? null : 'application/json,.json'"
+            aria-describedby="backup-import-hint"
+            (change)="onFile($event)"
+          />
+          <span id="backup-import-hint" class="sr-only">{{ i18n.t('settings.importHint') }}</span>
+        </label>
 
-  <section class="card list" [attr.aria-label]="i18n.t('settings.dangerSection')">
-    <p class="section-label">{{ i18n.t('settings.dangerSection') }}</p>
-    @if (db.hasCar()) {
-      <button type="button" class="line line--danger" (click)="askRemoveCar()">
-        <span class="line__text">
-          <strong>{{ i18n.t('settings.removeCar') }}</strong>
-        </span>
-      </button>
+        @if (pendingEncrypted()) {
+          <div class="decrypt-box">
+            <p class="line__sub">{{ i18n.t('backup.decryptHint') }}</p>
+            <app-text-field
+              [label]="i18n.t('backup.decryptPassphrase')"
+              [value]="decryptPass()"
+              type="password"
+              (valueChange)="decryptPass.set($event)"
+            />
+            @if (decryptError()) {
+              <p class="error">{{ decryptError() }}</p>
+            }
+            <div class="decrypt-box__actions">
+              <button type="button" class="cta" (click)="decryptPending()">
+                {{ i18n.t('backup.decryptImport') }}
+              </button>
+              <button type="button" class="ghost-btn" (click)="cancelDecrypt()">
+                {{ i18n.t('backup.cancel') }}
+              </button>
+            </div>
+          </div>
+        }
+
+        @if (importError()) {
+          <p class="error" role="alert">{{ importError() }}</p>
+        }
+        @if (importOk()) {
+          <p class="ok">{{ i18n.t(autoBackup.automatic ? 'backup.doneApp' : 'backup.done') }}</p>
+        }
+        @if (importReport(); as report) {
+          <p class="ok">
+            {{ i18n.t('backup.skipped', { rows: report.skippedRows, cars: report.otherCars.length }) }}
+          </p>
+          @for (other of report.otherCars; track other.id) {
+            <button type="button" class="ghost-btn" (click)="downloadOtherCar(other.id)">
+              {{ i18n.t('backup.skippedDownload', { car: other.name, rows: other.rows }) }}
+            </button>
+          }
+        }
+      </section>
+
+      <section class="card list" [attr.aria-label]="i18n.t('backup.autoTitle')">
+        <p class="section-label">
+          {{ i18n.t(autoBackup.automatic ? 'backup.dailyTitle' : 'backup.autoTitle') }}
+        </p>
+        @if (autoBackup.supported()) {
+          @if (autoBackup.connected()) {
+            <div class="line">
+              <span class="line__text">
+                <strong dir="ltr">{{ autoBackup.folderName() }}</strong>
+                <span class="line__sub">{{ i18n.t('backup.lastBackup') }}: {{ lastBackupLabel() }}</span>
+                @if (autoBackup.automatic) {
+                  <span class="line__sub">{{ i18n.t('backup.dailyHint') }}</span>
+                }
+              </span>
+            </div>
+            @if (autoBackup.overdue()) {
+              <p class="error">{{ i18n.t('backup.overdue') }}</p>
+            }
+            <button type="button" class="line" [disabled]="autoBusy()" (click)="runAutoBackup()">
+              <span class="line__text">
+                <strong>{{ i18n.t('backup.now') }}</strong>
+              </span>
+            </button>
+            <div class="auto-backup__pass">
+              <app-text-field
+                [label]="i18n.t('backup.passphrase')"
+                [value]="backupPass()"
+                type="password"
+                (valueChange)="backupPass.set($event); passSaved.set(false)"
+              />
+              <p class="line__sub">{{ i18n.t('backup.passphraseHint') }}</p>
+              <button type="button" class="ghost-btn" (click)="saveBackupPassphrase()">
+                {{ i18n.t('backup.passphraseSave') }}
+              </button>
+              @if (passSaved()) {
+                <p class="ok">{{ i18n.t('backup.passphraseSaved') }}</p>
+              }
+            </div>
+            @if (!autoBackup.automatic) {
+              <button type="button" class="line line--danger" (click)="stopAutoBackup()">
+                <span class="line__text">
+                  <strong>{{ i18n.t('backup.stop') }}</strong>
+                </span>
+              </button>
+            }
+          } @else {
+            <div class="line">
+              <span class="line__text">
+                <span class="line__sub">{{ i18n.t('backup.lastBackup') }}: {{ lastBackupLabel() }}</span>
+              </span>
+            </div>
+            @if (autoBackup.overdue()) {
+              <p class="error">{{ i18n.t('backup.overdue') }}</p>
+            }
+            <p class="auto-backup__hint">{{ i18n.t('backup.autoHint') }}</p>
+            <button type="button" class="line" [disabled]="autoBusy()" (click)="chooseBackupFolder()">
+              <span class="line__text">
+                <strong>{{ i18n.t('backup.chooseFolder') }}</strong>
+              </span>
+            </button>
+          }
+        } @else {
+          <div class="line">
+            <span class="line__text">
+              <span class="line__sub">{{ i18n.t('backup.lastBackup') }}: {{ lastBackupLabel() }}</span>
+            </span>
+          </div>
+          @if (autoBackup.overdue()) {
+            <p class="error">{{ i18n.t('backup.overdue') }}</p>
+          }
+          <p class="auto-backup__hint">{{ i18n.t('backup.unsupported') }}</p>
+        }
+        @if (autoBackupError()) {
+          <p class="error">{{ autoBackupError() }}</p>
+        }
+        @if (autoBackupOk()) {
+          <p class="ok">{{ i18n.t('backup.saved') }}</p>
+        }
+      </section>
+
+      <section class="card list" [attr.aria-label]="i18n.t('settings.dangerSection')">
+        <p class="section-label">{{ i18n.t('settings.dangerSection') }}</p>
+        @if (db.hasCar()) {
+          <button type="button" class="line line--danger" (click)="askRemoveCar()">
+            <span class="line__text">
+              <strong>{{ i18n.t('settings.removeCar') }}</strong>
+            </span>
+          </button>
+        }
+
+        <button type="button" class="line line--danger" (click)="askStartFresh()">
+          <span class="line__text">
+            <strong>{{ i18n.t('settings.startFresh') }}</strong>
+          </span>
+        </button>
+      </section>
     }
+    @default {
+      <nav class="card list" [attr.aria-label]="i18n.t('settings.title')">
+        @for (row of menu(); track row.section) {
+          <a class="line line--menu" [routerLink]="'/settings/' + row.section">
+            <span class="line__text">
+              <strong>{{ i18n.t(row.title) }}</strong>
+              <span class="line__sub" [class.line__sub--warn]="row.warn">{{ row.now }}</span>
+            </span>
+            <svg class="line__go" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M9 6l6 6-6 6" />
+            </svg>
+          </a>
+        }
+      </nav>
 
-    <button type="button" class="line line--danger" (click)="askStartFresh()">
-      <span class="line__text">
-        <strong>{{ i18n.t('settings.startFresh') }}</strong>
-      </span>
-    </button>
-  </section>
+      @if (!install.installed()) {
+        <section class="card list" [attr.aria-label]="i18n.t('settings.deviceSection')">
+          @if (install.canPrompt()) {
+            <button type="button" class="line" (click)="doInstall()">
+              <span class="line__text">
+                <strong>{{ i18n.t('settings.install') }}</strong>
+              </span>
+            </button>
+          } @else if (install.isIos) {
+            <div class="line">
+              <span class="line__text">
+                <strong>{{ i18n.t('settings.install') }}</strong>
+                <span class="line__sub">{{
+                  install.isSafari ? i18n.t('install.ios') : i18n.t('install.iosChrome')
+                }}</span>
+              </span>
+            </div>
+          } @else {
+            <div class="line">
+              <span class="line__text">
+                <strong>{{ i18n.t('settings.install') }}</strong>
+                <span class="line__sub">{{ i18n.t('install.androidFallback') }}</span>
+              </span>
+            </div>
+          }
+        </section>
+      }
+
+      <section class="card list" [attr.aria-label]="i18n.t('settings.supportSection')">
+        <a class="line" routerLink="/settings/features">
+          <span class="line__text">
+            <strong>{{ i18n.t('settings.features') }}</strong>
+          </span>
+          <svg class="line__go" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 6l6 6-6 6" />
+          </svg>
+        </a>
+        <a class="line" routerLink="/legal">
+          <span class="line__text">
+            <strong>{{ i18n.t('more.legal') }}</strong>
+          </span>
+          <svg class="line__go" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 6l6 6-6 6" />
+          </svg>
+        </a>
+        <a class="line" routerLink="/about">
+          <span class="line__text">
+            <strong>{{ i18n.t('more.about') }}</strong>
+          </span>
+          <svg class="line__go" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 6l6 6-6 6" />
+          </svg>
+        </a>
+      </section>
+    }
+  }
 
   @if (pendingImport()) {
     <app-confirm-bar
@@ -529,4 +535,4 @@
       (cancelled)="pendingDestructive.set(null)"
     />
   }
-    </div>
+</div>

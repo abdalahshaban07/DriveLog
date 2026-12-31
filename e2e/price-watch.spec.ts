@@ -123,7 +123,7 @@ test.describe('Fuel price watch', () => {
   test('settings toggle for fuel price notifications persists', async ({ page }) => {
     await ensureSampleCar(page);
     await ensureEnglishUi(page);
-    await page.goto('/settings');
+    await page.goto('/settings/reminders');
     await dismissWhatsNewIfOpen(page);
     // Sub-toggles render only while the master reminders switch is on.
     const master = page.getByRole('switch', { name: 'Reminders', exact: true });

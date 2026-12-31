@@ -24,6 +24,7 @@ describe('titleKeyForUrl', () => {
     expect(titleKeyForUrl('/fuel')).toBe('features.fuel.title');
     expect(titleKeyForUrl('/more')).toBe('nav.more');
     expect(titleKeyForUrl('/settings')).toBe('settings.title');
+    expect(titleKeyForUrl('/settings/data')).toBe('settings.dataSection');
   });
 
   it('names nested routes by their own entry', () => {

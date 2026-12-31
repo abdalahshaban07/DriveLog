@@ -1,6 +1,6 @@
 <div class="stack">
-  <app-page-header [title]="i18n.t('around.title')" [subtitle]="i18n.t('around.subtitle')">
-    <app-page-line page="around" />
+  <app-page-header [title]="i18n.t('around.title')">
+    <app-page-line page="around" [fallback]="i18n.t('around.subtitle')" />
   </app-page-header>
   <app-section-tabs [tabs]="tabs" [ariaLabel]="i18n.t('nav.fuel')" />
 

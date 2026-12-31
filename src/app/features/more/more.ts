@@ -1,9 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Db } from '../../data/db';
 import type { MsgKey } from '../../i18n/en';
 import { I18n } from '../../i18n/i18n';
 import { PageHeader } from '../../ui/page-header';
+import { PageLine } from '../../ui/page-line/page-line';
 
 export type MoreIcon =
   | 'settings'
@@ -19,16 +19,12 @@ export type MoreIcon =
   | 'help'
   | 'mail';
 
-export type MoreTone = 'fuel' | 'mint' | 'stop' | 'ink';
-
 export type MoreLayout = 'tiles' | 'list';
 
 type MoreLink = {
   route: string;
   labelKey: MsgKey;
-  hintKey: MsgKey;
   icon: MoreIcon;
-  tone: MoreTone;
 };
 
 export type MoreSection = {
@@ -74,105 +70,39 @@ export function moreIconPaths(icon: MoreIcon): readonly string[] {
 
 export const MORE_SECTIONS: readonly MoreSection[] = [
   {
+    headingKey: 'more.group.car',
+    layout: 'tiles',
+    items: [
+      { route: '/health', labelKey: 'more.health', icon: 'pulse' },
+      { route: '/vault', labelKey: 'more.vault', icon: 'vault' },
+      { route: '/passport', labelKey: 'more.passport', icon: 'passport' },
+    ],
+  },
+  {
     headingKey: 'more.group.logs',
     layout: 'tiles',
     items: [
-      {
-        route: '/breakdowns',
-        labelKey: 'more.breakdowns',
-        hintKey: 'more.breakdowns.hint',
-        icon: 'alert',
-        tone: 'stop',
-      },
-      {
-        route: '/other-expenses',
-        labelKey: 'more.otherExpenses',
-        hintKey: 'more.otherExpenses.hint',
-        icon: 'receipt',
-        tone: 'fuel',
-      },
-      {
-        route: '/fines',
-        labelKey: 'more.fines',
-        hintKey: 'more.fines.hint',
-        icon: 'fine',
-        tone: 'stop',
-      },
-      {
-        route: '/vault',
-        labelKey: 'more.vault',
-        hintKey: 'more.vault.hint',
-        icon: 'vault',
-        tone: 'ink',
-      },
-      {
-        route: '/passport',
-        labelKey: 'more.passport',
-        hintKey: 'more.passport.hint',
-        icon: 'passport',
-        tone: 'fuel',
-      },
+      { route: '/breakdowns', labelKey: 'more.breakdowns', icon: 'alert' },
+      { route: '/other-expenses', labelKey: 'more.otherExpenses', icon: 'receipt' },
+      { route: '/fines', labelKey: 'more.fines', icon: 'fine' },
     ],
   },
   {
     headingKey: 'more.group.tools',
     layout: 'tiles',
     items: [
-      {
-        route: '/health',
-        labelKey: 'more.health',
-        hintKey: 'more.health.hint',
-        icon: 'pulse',
-        tone: 'mint',
-      },
-      {
-        route: '/budget',
-        labelKey: 'more.budget',
-        hintKey: 'more.budget.hint',
-        icon: 'budget',
-        tone: 'fuel',
-      },
-      {
-        route: '/assistant',
-        labelKey: 'more.assistant',
-        hintKey: 'more.assistant.hint',
-        icon: 'spark',
-        tone: 'mint',
-      },
-      {
-        route: '/pre-trip',
-        labelKey: 'more.preTrip',
-        hintKey: 'more.preTrip.hint',
-        icon: 'checklist',
-        tone: 'fuel',
-      },
+      { route: '/pre-trip', labelKey: 'more.preTrip', icon: 'checklist' },
+      { route: '/budget', labelKey: 'more.budget', icon: 'budget' },
+      { route: '/assistant', labelKey: 'more.assistant', icon: 'spark' },
     ],
   },
   {
     headingKey: 'more.group.app',
     layout: 'list',
     items: [
-      {
-        route: '/settings',
-        labelKey: 'more.settings',
-        hintKey: 'more.settings.hint',
-        icon: 'settings',
-        tone: 'fuel',
-      },
-      {
-        route: '/help',
-        labelKey: 'more.help',
-        hintKey: 'more.help.hint',
-        icon: 'help',
-        tone: 'ink',
-      },
-      {
-        route: '/contact',
-        labelKey: 'more.contact',
-        hintKey: 'more.contact.hint',
-        icon: 'mail',
-        tone: 'mint',
-      },
+      { route: '/settings', labelKey: 'more.settings', icon: 'settings' },
+      { route: '/help', labelKey: 'more.help', icon: 'help' },
+      { route: '/contact', labelKey: 'more.contact', icon: 'mail' },
     ],
   },
 ];
@@ -180,23 +110,13 @@ export const MORE_SECTIONS: readonly MoreSection[] = [
 @Component({
   selector: 'app-more',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [PageHeader, RouterLink],
+  imports: [PageHeader, PageLine, RouterLink],
   templateUrl: './more.html',
   styleUrl: './more.scss',
 })
 export class MorePage {
   readonly i18n = inject(I18n);
-  private readonly db = inject(Db);
-  readonly sections = computed(() => MORE_SECTIONS);
-
-  readonly carLine = computed(() => {
-    const car = this.db.car();
-    if (!car) {
-      return '';
-    }
-    const plate = car.plate?.trim();
-    return plate ? `${car.nickname} · ${plate}` : car.nickname;
-  });
+  readonly sections = MORE_SECTIONS;
 
   iconPaths(icon: MoreIcon): readonly string[] {
     return moreIconPaths(icon);

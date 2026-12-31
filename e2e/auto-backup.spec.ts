@@ -58,7 +58,7 @@ async function stubPicker(page: Page, supported: boolean): Promise<void> {
 async function openSettings(page: Page): Promise<void> {
   await ensureSampleCar(page);
   await ensureEnglishUi(page);
-  await page.goto('/settings');
+  await page.goto('/settings/data');
   await dismissWhatsNewIfOpen(page);
 }
 
@@ -211,8 +211,14 @@ test('auto backup reads correctly in Arabic RTL', async ({ page }) => {
   await section.getByRole('button', { name: 'Choose backup folder' }).click();
   await expect(section.getByText('My Backups')).toBeVisible();
 
+  // Through the pages: a reload would lose the folder this test made up.
+  const back = page.locator('app-page-header button').first();
+  await back.click();
+  await page.locator('a[href="/settings/look"]').click();
   await pickLanguage(page, 'ar');
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+  await back.click();
+  await page.locator('a[href="/settings/data"]').click();
   const ar = autoSection(page, 'تذكير بالنسخ الاحتياطي');
   await expect(ar.getByText('احفظ نسخة دلوقتي')).toBeVisible();
   await shotSection(page, 'تذكير بالنسخ الاحتياطي', '.qa/auto-backup-ar.png');
@@ -258,7 +264,7 @@ test('overdue backup warns on home and in settings', async ({ page }) => {
   // cannot re-grant here and falls back to Settings (real handles keep methods;
   // the grant-then-write path is covered by auto-backup.spec.ts).
   await banner.click();
-  await expect(page).toHaveURL(/\/settings/);
+  await expect(page).toHaveURL(/\/settings\/data$/);
   await expect(autoSection(page).getByText(/Backup overdue/i)).toBeVisible();
   await expectNoAppErrors(issues);
 });

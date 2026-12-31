@@ -296,7 +296,7 @@ export class HomePage {
       maintenance: this.db.maintenance(),
     });
     const routes: Record<(typeof draft)[number]['id'], { labelKey: MsgKey; route: string }> = {
-      car: { labelKey: 'home.checklist.car', route: '/settings' },
+      car: { labelKey: 'home.checklist.car', route: '/settings/car' },
       fill: { labelKey: 'home.checklist.fillUp', route: '/fill-up' },
       due: { labelKey: 'home.checklist.due', route: '/maintenance' },
     };
@@ -350,7 +350,7 @@ export class HomePage {
     try {
       const ok = await this.autoBackup.grantAndBackUp();
       if (!ok) {
-        await this.router.navigateByUrl('/settings');
+        await this.router.navigateByUrl('/settings/data');
       }
     } finally {
       this.backupBusy.set(false);

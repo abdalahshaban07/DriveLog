@@ -41,6 +41,9 @@ const PAGE_LINE_IDS = [
   'health',
   'fuelLog',
   'maintLog',
+  'more',
+  'expenses',
+  'fines',
 ] as const;
 
 export type PageLineId = (typeof PAGE_LINE_IDS)[number];
@@ -171,41 +174,111 @@ export type PageLineFact =
   | { id: 'reportsEvenPeriod'; period: string }
   | { id: 'chartsUse'; dir: 'worse' | 'better' | 'flat'; period: string };
 
-/** `turn` counts the openings of the app: Home has several facts and says the next one each time. */
-export function pageLineFact(page: PageLineId, bag: PageLineBag, turn = 0): PageLineFact | null {
+/**
+ * Every page has several facts and says the next one each time it is shown. `turn` counts the
+ * openings of the app, `visit` the times this page was shown since the last of them.
+ */
+export function pageLineFact(
+  page: PageLineId,
+  bag: PageLineBag,
+  turn = 0,
+  visit = 0,
+): PageLineFact | null {
+  const facts = pageLineFacts(page, bag);
+  const near = occasionFact(bag);
+  // An occasion is looked for on Home, on its day: it comes first there on every opening.
+  if (near && page === 'home') {
+    const at = visit % (facts.length + 1);
+    return at ? facts[(turn + at - 1) % facts.length]! : near;
+  }
+  // The pages with a filter speak about what is filtered, whatever the visit.
+  const all = near && !FILTERED.has(page) ? [...facts.slice(0, 1), near, ...facts.slice(1)] : facts;
+  return all[(turn + visit) % all.length] ?? near;
+}
+
+const FILTERED: ReadonlySet<PageLineId> = new Set(['charts', 'reports', 'fuelLog', 'maintLog']);
+
+/** What `page` can say, its own facts first. A page with none says what Home says. */
+export function pageLineFacts(page: PageLineId, bag: PageLineBag): PageLineFact[] {
+  const facts = [...ownFacts(page, bag), ...relatedFacts(page, bag)].filter((f) => f != null);
+  const list = facts.length ? facts : homeFacts(bag);
+  return list.filter((fact, i) => list.findIndex((f) => saysSame(f, fact)) === i);
+}
+
+/** The same thing in other words: with a number, or without it. */
+function saysSame(a: PageLineFact, b: PageLineFact): boolean {
+  const worse = (f: PageLineFact) => f.id === 'fuelUse' || f.id === 'homeUse';
+  return JSON.stringify(a) === JSON.stringify(b) || (worse(a) && worse(b));
+}
+
+function ownFacts(page: PageLineId, bag: PageLineBag): (PageLineFact | null)[] {
   switch (page) {
-    case 'home': {
-      const facts = homeFacts(bag);
-      return facts[turn % facts.length] ?? null;
-    }
+    case 'home':
+    case 'more':
+    case 'expenses':
+      return homeFacts(bag);
     case 'fuel':
-      return fuelFact(bag);
+      return [fuelFact(bag)];
     case 'around':
-      return bag.currency === 'EGP' ? { id: 'aroundEg' } : { id: 'aroundNear' };
+      return [bag.currency === 'EGP' ? { id: 'aroundEg' } : { id: 'aroundNear' }];
     case 'charts':
-      return chartsFact(bag);
+      return [chartsFact(bag)];
     case 'reports':
-      return reportsFact(bag);
+      return [reportsFact(bag)];
     case 'maintenance':
-      return maintFact(bag);
+      return [maintFact(bag)];
     case 'upcoming':
-      return upcomingFact(bag);
+      return [upcomingFact(bag)];
     case 'pretrip':
-      return pretripFact(bag);
+      return [pretripFact(bag)];
     case 'vault':
-      return vaultFact(bag);
+      return [vaultFact(bag)];
     case 'breakdowns':
-      return breakdownFact(bag);
+      return [breakdownFact(bag)];
     case 'budget':
-      return budgetFact(bag);
+      return [budgetFact(bag)];
     case 'passport':
-      return passportFact(bag);
+      return [passportFact(bag)];
     case 'health':
-      return healthFact(bag);
+      return [healthFact(bag)];
     case 'fuelLog':
-      return fuelLogFact(bag);
+      return [fuelLogFact(bag)];
     case 'maintLog':
-      return maintLogFact(bag);
+      return [maintLogFact(bag)];
+    case 'fines':
+      return [];
+    default: {
+      const _never: never = page;
+      return _never;
+    }
+  }
+}
+
+/** True things from next door, so a page does not repeat one sentence until its records change. */
+function relatedFacts(page: PageLineId, bag: PageLineBag): (PageLineFact | null)[] {
+  switch (page) {
+    case 'fuel':
+    case 'around':
+      return [useFact(bag), cadenceFact(gradeFills(bag), bag.today)];
+    case 'maintenance':
+    case 'upcoming':
+    case 'breakdowns':
+    case 'budget':
+    case 'passport':
+    case 'health':
+      return careFacts(bag);
+    case 'pretrip':
+    case 'vault':
+    case 'fines':
+      return [licenseFact(bag), urgentDue(bag)];
+    case 'home':
+    case 'more':
+    case 'expenses':
+    case 'charts':
+    case 'reports':
+    case 'fuelLog':
+    case 'maintLog':
+      return [];
     default: {
       const _never: never = page;
       return _never;
@@ -374,6 +447,14 @@ export function pageLineSentence(
 
 /** Everything true right now that is worth a line on Home. The most urgent comes first. */
 function homeFacts(bag: PageLineBag): PageLineFact[] {
+  const [due, ...care] = careFacts(bag);
+  return [due, useFact(bag), cadenceFact(gradeFills(bag), bag.today), ...care, chartsFact(bag)].filter(
+    (fact) => fact != null,
+  );
+}
+
+/** What the car needs, and when it was last looked after. */
+function careFacts(bag: PageLineBag): (PageLineFact | null)[] {
   const due = urgentDue(bag);
   const health = healthFact(bag);
   // One late part is already the line above, and "nothing urgent" would contradict it.
@@ -383,15 +464,11 @@ function homeFacts(bag: PageLineBag): PageLineFact[] {
     !!bag.tireCheckedOn && -daysUntil(bag.tireCheckedOn, bag.today) > TIRE_STALE_DAYS;
   return [
     due,
-    occasionFact(bag),
-    useFact(bag),
-    cadenceFact(gradeFills(bag), bag.today),
     maintFact(bag),
     heard ? null : health,
-    tiresOld ? ({ id: 'pretripTires' } as const) : null,
-    chartsFact(bag),
+    tiresOld ? { id: 'pretripTires' } : null,
     passportFact(bag),
-  ].filter((fact) => fact != null);
+  ];
 }
 
 function occasionFact({ occasion }: PageLineBag): PageLineFact | null {
@@ -401,7 +478,7 @@ function occasionFact({ occasion }: PageLineBag): PageLineFact | null {
 }
 
 function useFact(bag: PageLineBag): PageLineFact | null {
-  const vs = tankEconomyVsAvg(bag.fills);
+  const vs = tankEconomyVsAvg(gradeFills(bag));
   if (!vs) return null;
   if (vs.direction === 'flat') return { id: 'homeFlat' };
   const pct = Math.round(Math.abs(vs.deltaPct));
@@ -522,6 +599,13 @@ function upcomingFact(bag: PageLineBag): PageLineFact | null {
   if (urgent.length === 1) return { id: 'upcomingOne', name };
   if (urgent.length === 2) return { id: 'upcomingTwo', name };
   return { id: 'upcoming', count: urgent.length, name };
+}
+
+function licenseFact(bag: PageLineBag): PageLineFact | null {
+  if (!bag.licenseExpiry) return null;
+  const days = daysUntilExpiry(bag.licenseExpiry, bag.today);
+  if (days > LICENSE_WINDOW_DAYS) return null;
+  return days < 0 ? { id: 'pretripLicenseOver' } : { id: 'pretripLicense', days };
 }
 
 function pretripFact(bag: PageLineBag): PageLineFact | null {

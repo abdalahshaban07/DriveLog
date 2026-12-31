@@ -66,7 +66,7 @@ test('revision captures previous service, restore updates same id and preserves 
   expect(restored.revisions.some((r: any) => r.snapshot.cost === 1999)).toBe(true);
   await page.reload();
   await expect(page.locator('.revision-entry')).toHaveCount(2);
-  await page.goto('/settings');
+  await page.goto('/settings/look');
   await pickLanguage(page, 'ar');
   await page.goto('/maintenance?id=' + old.id);
   await page.locator('.revisions').scrollIntoViewIfNeeded();
@@ -126,7 +126,7 @@ test('maintenance saved draft clears, revisions round-trip through backup and re
   await expect(page.locator('.maint-form__edit')).toHaveCount(0);
   await page.goto('/maintenance?id=' + old.id);
   await expect(page.getByRole('button', { name: 'Discard draft', exact: true })).toHaveCount(0);
-  await page.goto('/settings');
+  await page.goto('/settings/data');
   const event = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export backup', exact: true }).click();
   const download = await event;
@@ -147,7 +147,7 @@ test('Arabic draft status is visible and saved fuel drafts do not return after s
   await page.goto('/fill-up');
   await page.locator('app-numeric-field').first().locator('input').fill('321');
   await page.locator('app-numeric-field').nth(1).locator('input').fill('27');
-  await page.goto('/settings');
+  await page.goto('/settings/look');
   await pickLanguage(page, 'ar');
   await page.goto('/fill-up');
   await expect(

@@ -7,11 +7,21 @@ const KEY = 'drivelog.openings';
 export class Openings {
   private readonly counted = signal(next());
   readonly count = this.counted.asReadonly();
+  private visits = { opening: -1, of: new Map<string, number>() };
 
   constructor() {
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') this.counted.set(next());
     });
+  }
+
+  /** How often `page` was already shown since the app last came to the screen. Counts this time. */
+  visit(page: string): number {
+    const opening = this.counted();
+    if (this.visits.opening !== opening) this.visits = { opening, of: new Map() };
+    const before = this.visits.of.get(page) ?? 0;
+    this.visits.of.set(page, before + 1);
+    return before;
   }
 }
 

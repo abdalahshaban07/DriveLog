@@ -1,11 +1,10 @@
 <div class="stack pre-trip page-narrow">
   <app-page-header
     [title]="i18n.t('preTrip.title')"
-    [subtitle]="i18n.t('preTrip.lead')"
     [showBack]="true"
     (back)="router.navigateByUrl('/more')"
   >
-    <app-page-line page="pretrip" />
+    <app-page-line page="pretrip" [fallback]="i18n.t('preTrip.lead')" />
   </app-page-header>
 
   @if (docsExpired()) {
