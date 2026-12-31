@@ -70,12 +70,17 @@ test('an update downloads by itself and starts the next time, with the same reco
 }) => {
   const before = await app.rows('fillUps');
   expect(before.length).toBeGreaterThan(0);
+  // A look that failed earlier (this server starts late) waits to be repeated. With the app closed
+  // it would bring the update before the start below, which would then open it at once.
+  const waits = app.sh(`dumpsys jobscheduler ${PKG}`).includes(`/${UPDATE_JOB}: `);
+  console.log(waits ? 'an earlier look was waiting' : 'no earlier look was waiting');
+  app.sh(`cmd jobscheduler cancel ${PKG} ${UPDATE_JOB} || true`);
+  await app.leaveAndKill();
+  expect(app.pid()).toBe(0);
   served = {
     'web.json': made('good', 'web.json'),
     [`web-${GOOD}.zip`]: made('good', `web-${GOOD}.zip`),
   };
-  await app.leaveAndKill();
-  expect(app.pid()).toBe(0);
   // An hour has to pass between two looks, so forget the ones above. The app writes this file too.
   const notes = `/data/data/${PKG}/shared_prefs/web-update.xml`;
   app.sh(`su 0 sed -i /looked/d ${notes}`);

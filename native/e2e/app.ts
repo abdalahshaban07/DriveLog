@@ -307,7 +307,7 @@ export class App {
     ]).catch((e: unknown) => String(e));
     add('page', () => seen ?? 'none');
     add('own log', () =>
-      this.sh('logcat -d -s PriceJob Capacitor Capacitor/Console chromium | tail -80'),
+      this.sh('logcat -d -s PriceJob ChoresJob WebUpdate Capacitor Capacitor/Console chromium | tail -80'),
     );
     add('log', () => this.sh('logcat -d -t 1500 | tail -700'));
     mkdirSync(SHOTS, { recursive: true });
