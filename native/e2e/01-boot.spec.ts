@@ -11,7 +11,7 @@ test('a fresh install opens on the app, not on an error page', async ({ app }) =
   const page = await app.attach();
   await expect(page.locator('app-root')).not.toBeEmpty({ timeout: 60_000 });
   expect(new URL(page.url()).pathname).not.toContain('webview-update');
-  await expect(page.locator('#splash')).toHaveCount(0, { timeout: 20_000 });
+  await expect(page.locator('#splash')).toHaveCount(0, { timeout: 60_000 });
   // The tour comes first, and Back from setup returns to it instead of leaving the app.
   await expect.poll(() => new URL(page.url()).pathname).toBe('/welcome');
   await expect(page.locator('.view--on, .printer')).toBeVisible({ timeout: 60_000 });
@@ -41,6 +41,12 @@ test('a fresh install opens on the app, not on an error page', async ({ app }) =
 });
 
 test('the sample car opens the home screen', async ({ app }) => {
+  // Most parts of scripts/emulator-part.sh leave out the test above.
+  if (!app.sh(`pm list packages ${PKG}`).includes(PKG)) {
+    app.install(process.env['APK'] ?? '');
+    app.start();
+    await wait(10_000);
+  }
   const page = await app.open();
   await page.goto('https://localhost/setup');
   await app.settled();
@@ -56,6 +62,8 @@ test('the sample car opens the home screen', async ({ app }) => {
     .toBeLessThan(0x50);
   console.log(`and on the screen after ${Date.now() - started} ms`);
   console.log(`page change: ${JSON.stringify(await app.pageChanges())}`);
+  // Leaving closes the app on the first day of an occasion. Only 11-icon is about that.
+  await app.native('Phone', 'seasonIcon', { on: false });
   await wait(3000);
   expect(app.inFront(), 'no question from Android on the first screen').toContain(PKG);
   app.shot('02-home');

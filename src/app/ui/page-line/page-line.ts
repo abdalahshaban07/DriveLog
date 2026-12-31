@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { Openings } from '../../core/openings';
 import { Db } from '../../data/db';
 import { localPageLine, pageLineBag } from '../../data/page-line';
 import type { FuelGrade } from '../../domain/models';
@@ -46,8 +47,11 @@ export class PageLine {
 
   private readonly db = inject(Db);
   private readonly i18n = inject(I18n);
+  private readonly openings = inject(Openings);
   readonly text = computed((): string | null => {
     const page = this.page();
+    // Also what makes an app left open overnight count its days from the new date.
+    const turn = this.openings.count();
     const lang = this.i18n.language();
     const periodFrom = this.periodFrom();
     const periodTo = this.periodTo();
@@ -85,6 +89,6 @@ export class PageLine {
     ) {
       bag.lens = lens;
     }
-    return localPageLine(page, bag, (key, params) => this.i18n.t(key, params), lang);
+    return localPageLine(page, bag, (key, params) => this.i18n.t(key, params), lang, turn);
   });
 }

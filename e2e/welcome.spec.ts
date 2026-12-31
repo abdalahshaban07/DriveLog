@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { APP_VERSION } from '../src/app/core/config';
 import { dismissWhatsNewIfOpen } from './helpers';
 
 test.describe('Welcome page', () => {
@@ -7,6 +8,13 @@ test.describe('Welcome page', () => {
     await page.route('**ipapi.co/**', (route) =>
       route.fulfill({ status: 200, contentType: 'application/json', body: '{"currency":"EGP"}' }),
     );
+  });
+
+  test('the start screen and the first page say which version this is', async ({ page }) => {
+    await page.goto('/', { waitUntil: 'commit' });
+    await expect(page.locator('#splash .version')).toHaveText(APP_VERSION);
+    await expect(page.locator('.brand__version')).toBeVisible();
+    await expect(page.locator('.brand__version')).toHaveText(APP_VERSION);
   });
 
   test('greets a new visitor and keeps the chosen language in setup', async ({ page }) => {
@@ -46,7 +54,7 @@ test.describe('Welcome page', () => {
     await dismissWhatsNewIfOpen(page);
     await page.getByRole('link', { name: 'Releases' }).click();
     await expect(page.locator('#releases')).toBeInViewport();
-    await expect(page.locator('#releases')).toContainText('Version 0.9');
+    await expect(page.locator('#releases')).toContainText(`Version ${APP_VERSION}`);
     await expect(page.locator('#releases li').first()).toBeVisible();
     await expect(page.getByRole('link', { name: 'Open my car' })).toBeVisible();
   });

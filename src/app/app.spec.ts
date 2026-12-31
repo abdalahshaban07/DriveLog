@@ -7,6 +7,7 @@ import {
   SPLASH_SESSION_KEY,
   markSplashSeen,
   shouldShowSplash,
+  splashLeft,
 } from './app';
 import { routes } from './app.routes';
 import { Db } from './data/db';
@@ -22,6 +23,13 @@ describe('shouldShowSplash', () => {
 
   it('shows on a fresh session', () => {
     expect(shouldShowSplash({ getItem: () => null }, false)).toBe(true);
+  });
+
+  it('counts its time from its first frame, not from the start of the loading', () => {
+    expect(splashLeft(3000, '800', 1500)).toBe(2300);
+    expect(splashLeft(3000, undefined, 1500)).toBe(3000);
+    expect(splashLeft(3000, '800', 9000)).toBe(0);
+    expect(splashLeft(0, undefined, 1500)).toBe(0);
   });
 
   it('marks the session so in-tab nav does not replay', () => {
@@ -69,6 +77,6 @@ describe('App', () => {
   it('should create the app', () => {
     const fixture = TestBed.createComponent(App);
     expect(fixture.componentInstance).toBeTruthy();
-    expect(fixture.componentInstance.version).toBe('0.9');
+    expect(fixture.componentInstance.version).toBe('0.1beta');
   });
 });

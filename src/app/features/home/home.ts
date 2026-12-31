@@ -2,13 +2,15 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
-  afterNextRender,
   computed,
+  effect,
   inject,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Openings } from '../../core/openings';
 import { isNative } from '../../core/platform';
 import { Db } from '../../data/db';
 import {
@@ -107,6 +109,7 @@ export class HomePage {
   readonly i18n = inject(I18n);
   readonly db = inject(Db);
   private readonly route = inject(ActivatedRoute);
+  private readonly openings = inject(Openings);
   private readonly router = inject(Router);
   private readonly install = inject(InstallPwa);
   private readonly autoBackup = inject(AutoBackup);
@@ -455,8 +458,10 @@ export class HomePage {
         this.view.set(v);
       }
     });
-    afterNextRender(() => {
-      void this.loadWeather();
+    // Again when the app comes back: Home may have been left on the screen since the morning.
+    effect(() => {
+      this.openings.count();
+      untracked(() => void this.loadWeather());
     });
   }
 
@@ -468,7 +473,7 @@ export class HomePage {
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
       return;
     }
-    this.weatherBusy.set(true);
+    this.weatherBusy.set(!this.weather());
     try {
       // GPS often stays blank (denied, or the prompt never finishes). City weather does not need it.
       let coords = await coarseCoords();
@@ -480,7 +485,7 @@ export class HomePage {
         return;
       }
       const now = await currentWeather(coords.lat, coords.lon);
-      this.weather.set(now);
+      if (now) this.weather.set(now);
       recentWeather = now && { at: Date.now(), now };
     } finally {
       this.weatherBusy.set(false);

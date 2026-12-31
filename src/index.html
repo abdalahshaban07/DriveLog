@@ -217,6 +217,13 @@
         color: #f3c766;
         animation-delay: 0.9s;
       }
+      #splash .version {
+        inset-inline: 0;
+        inset-block-end: calc(1.5rem + env(safe-area-inset-bottom, 0px));
+        font-size: 0.85rem;
+        text-shadow: 0 1px 10px var(--ink);
+        animation: splash-in 0.45s 0.45s both;
+      }
 
       @keyframes splash-in {
         from {
@@ -311,6 +318,8 @@
       <div class="meter" dir="ltr"></div>
       <p></p>
       <p></p>
+      <!-- APP_VERSION in src/app/core/config.ts. e2e/welcome.spec.ts checks they are the same. -->
+      <small class="version" dir="ltr">0.1beta</small>
     </div>
     <script>
       // Shows what pwa/glance.ts left on this device: the last odometer reading and what is
@@ -383,7 +392,14 @@
         lines[0].dir = lines[1].dir = saved.lang === 'en' ? 'ltr' : 'rtl';
         lines[0].textContent = saved.title || '';
         lines[1].textContent = saved.next || '';
+        // The time on the screen counts from here, not from the start of the loading.
+        requestAnimationFrame(function () {
+          splash.dataset.at = performance.now();
+        });
       })();
+      if (window.Capacitor && window.Capacitor.nativePromise) {
+        window.Capacitor.nativePromise('Phone', 'pageIsThere', {}).catch(function () {});
+      }
     </script>
     <noscript>Please enable JavaScript to continue using this application.</noscript>
     <!-- Store audit tools (PWABuilder) only detect registrations in HTML; same URL as provideServiceWorker, so it is idempotent. -->

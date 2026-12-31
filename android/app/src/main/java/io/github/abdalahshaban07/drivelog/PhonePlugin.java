@@ -70,6 +70,13 @@ public class PhonePlugin extends Plugin {
         }
     }
 
+    /** Called by the script in index.html, before the app's own code is loaded. */
+    @PluginMethod
+    public void pageIsThere(PluginCall call) {
+        ((MainActivity) getActivity()).pageIsThere();
+        call.resolve();
+    }
+
     @PluginMethod
     public void openAppSettings(PluginCall call) {
         Uri app = Uri.fromParts("package", getContext().getPackageName(), null);

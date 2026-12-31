@@ -5,8 +5,8 @@ import { APP_VERSION } from './core/config';
 import { Shell } from './layout/shell';
 
 export const SPLASH_SESSION_KEY = 'drivelog-splash';
-/** Long enough for the drums to settle and the line under them to be read. A tap skips it. */
-const SPLASH_MS = 1900;
+/** From its first frame: the drums settle, then the line under them is read. A tap skips it. */
+const SPLASH_MS = 3400;
 const SPLASH_FADE_MS = 350;
 
 export function shouldShowSplash(
@@ -21,6 +21,11 @@ export function shouldShowSplash(
   } catch {
     return true;
   }
+}
+
+/** How much longer the splash stays. One that has not been drawn yet gets all of its time. */
+export function splashLeft(hold: number, drawnAt: string | undefined, now: number): number {
+  return hold && Math.max(0, hold - (now - Number(drawnAt ?? now)));
 }
 
 export function markSplashSeen(storage: Pick<Storage, 'setItem'> | null): void {
@@ -55,8 +60,9 @@ export class App {
       )
       .subscribe(() => {
         markSplashSeen(storage);
-        const timer = setTimeout(hideSplash, Math.max(0, hold - performance.now()));
-        document.getElementById('splash')?.addEventListener('pointerdown', () => {
+        const splash = document.getElementById('splash');
+        const timer = setTimeout(hideSplash, splashLeft(hold, splash?.dataset['at'], performance.now()));
+        splash?.addEventListener('pointerdown', () => {
           clearTimeout(timer);
           hideSplash();
         });

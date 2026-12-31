@@ -36,6 +36,9 @@ import { I18n } from '../../../../i18n/i18n';
             }
           }
         </svg>
+        @if (temp(); as degrees) {
+          <bdi class="wx__temp">{{ degrees }}</bdi>
+        }
         <span>{{ i18n.t(tipKey()) }}</span>
       </p>
     }
@@ -65,6 +68,10 @@ import { I18n } from '../../../../i18n/i18n';
       font-weight: 600;
       line-height: 1.4;
     }
+    .wx__temp {
+      flex: none;
+      font-weight: 700;
+    }
     .wx__skel {
       block-size: 1.4rem;
     }
@@ -81,6 +88,13 @@ export class WeatherTipCard {
       return 'home.weather.tip.other' as const;
     }
     return weatherTipKey(wx.tempC, wx.weatherCode);
+  });
+
+  readonly temp = computed(() => {
+    const t = this.weather()?.tempC;
+    return t != null && Number.isFinite(t)
+      ? `${this.i18n.formatNumber(t, { maximumFractionDigits: 0 })}°`
+      : null;
   });
 
   readonly kind = computed(() => {

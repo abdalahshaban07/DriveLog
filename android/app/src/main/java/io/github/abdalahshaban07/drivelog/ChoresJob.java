@@ -14,7 +14,7 @@ public class ChoresJob extends JobService {
 
     /** A few times a day. */
     static final int ICON = 4108;
-    /** Soon after the app was left with the wrong icon. */
+    /** For when the app was left with the wrong icon and MainActivity could not change it. */
     static final int ICON_SOON = 4109;
     static final int UPDATE = 4110;
 
