@@ -56,6 +56,8 @@ test('the sample car opens the home screen', async ({ app }) => {
     .toBeLessThan(0x50);
   console.log(`and on the screen after ${Date.now() - started} ms`);
   console.log(`page change: ${JSON.stringify(await app.pageChanges())}`);
+  // Leaving closes the app on the first day of an occasion. Only 11-icon is about that.
+  await app.native('Phone', 'seasonIcon', { on: false });
   await wait(3000);
   expect(app.inFront(), 'no question from Android on the first screen').toContain(PKG);
   app.shot('02-home');

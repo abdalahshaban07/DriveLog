@@ -21,6 +21,40 @@ async function shootApps(app: App, name: string): Promise<void> {
   app.sh('input keyevent KEYCODE_HOME');
 }
 
+test('leaving the app is enough for the icon of the day', async ({ app }) => {
+  test.setTimeout(300_000);
+  try {
+    await app.clockTo(Date.parse('2027-11-10T09:00:00Z'));
+    await app.launch();
+    await app.native('Phone', 'seasonIcon', { on: true });
+    await expect.poll(() => icon(app)).toBe('normal');
+    await app.clockTo(Date.parse('2027-12-25T09:00:00Z'));
+
+    // A phone that went to sleep, or a screen the app opened itself: the app is still there after.
+    app.sh('input keyevent KEYCODE_SLEEP');
+    await wait(6000);
+    app.sh('input keyevent KEYCODE_WAKEUP');
+    app.sh('wm dismiss-keyguard');
+    await expect.poll(() => app.inFront()).toContain(PKG);
+    expect(icon(app), 'asleep').toBe('normal');
+    await app.native('Phone', 'openAppSettings');
+    await expect.poll(() => app.inFront()).not.toContain(PKG);
+    await wait(6000);
+    expect(icon(app), 'in the settings of the phone').toBe('normal');
+    app.sh('input keyevent KEYCODE_BACK');
+    await expect.poll(() => app.inFront()).toContain(PKG);
+
+    app.sh('input keyevent KEYCODE_HOME');
+    await expect.poll(() => icon(app), { timeout: 15_000 }).toBe('christmas');
+    app.sh(`monkey -p ${PKG} -c android.intent.category.LAUNCHER 1`);
+    const page = await app.attach();
+    await expect(page.locator('nav.nav')).toBeVisible({ timeout: 60_000 });
+    expect(app.crashes()).toBe('');
+  } finally {
+    await app.clockTo(Date.now());
+  }
+});
+
 test('the icon follows the occasions, and the app still opens from it', async ({ app }) => {
   test.setTimeout(420_000);
   await app.launch();
@@ -71,7 +105,5 @@ test('the icon follows the occasions, and the app still opens from it', async ({
   } finally {
     await app.clockTo(Date.now());
   }
-  await app.launch();
-  await app.native('Phone', 'seasonIcon', { on: true });
   expect(app.crashes()).toBe('');
 });

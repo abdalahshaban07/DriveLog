@@ -383,7 +383,14 @@
         lines[0].dir = lines[1].dir = saved.lang === 'en' ? 'ltr' : 'rtl';
         lines[0].textContent = saved.title || '';
         lines[1].textContent = saved.next || '';
+        // The time on the screen counts from here, not from the start of the loading.
+        requestAnimationFrame(function () {
+          splash.dataset.at = performance.now();
+        });
       })();
+      if (window.Capacitor && window.Capacitor.nativePromise) {
+        window.Capacitor.nativePromise('Phone', 'pageIsThere', {}).catch(function () {});
+      }
     </script>
     <noscript>Please enable JavaScript to continue using this application.</noscript>
     <!-- Store audit tools (PWABuilder) only detect registrations in HTML; same URL as provideServiceWorker, so it is idempotent. -->

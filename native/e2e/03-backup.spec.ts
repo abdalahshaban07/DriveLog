@@ -75,6 +75,7 @@ test('removing the app keeps the copy, and it restores on a fresh install', asyn
   await wait(2000);
   await expect(page.locator('dialog[open]')).toHaveCount(0);
   expect(await everything(app)).toEqual(saved);
+  await app.native('Phone', 'seasonIcon', { on: false });
 });
 
 test('the fresh install still writes its own copy next to the old one', async ({ app }) => {
