@@ -15,8 +15,29 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # A tag usually lands on a commit that has just passed on the branch. Only that very
+  # commit counts: any other goes through all the tests again.
+  tested:
+    name: Did this commit pass already
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    outputs:
+      done: ${{ steps.look.outputs.done }}
+    steps:
+      - id: look
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/android.yml/runs?branch=fe-mobile-app&event=push&head_sha=$GITHUB_SHA&status=success" --jq .total_count)
+          echo "successful runs of $GITHUB_SHA: $passed"
+          if [ "$passed" -gt 0 ]; then echo "done=true" >> "$GITHUB_OUTPUT"; fi
+
   web:
     name: Web tests and build
+    needs: tested
+    if: needs.tested.outputs.done != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -30,6 +51,8 @@ jobs:
 
   apk:
     name: Build the test APK
+    needs: tested
+    if: needs.tested.outputs.done != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -46,12 +69,17 @@ jobs:
           cache: gradle
       - run: npm ci
       - run: node scripts/generate-whats-new.mjs
+      - name: The receipt models of the last APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # Their own server is slow. The build checks them byte for byte, and gets them there if need be.
+        run: bash scripts/last-apk.sh
       - run: npm run build:native
       - name: Copy the app into the Android project
         env:
           DRIVELOG_E2E: '1'
         run: npx cap sync android
-      - name: Build two versions, the second one newer
+      - name: Build the app and two updates for it
         working-directory: android
         env:
           DRIVELOG_E2E: '1'
@@ -62,14 +90,14 @@ jobs:
           export ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/test.p12" ANDROID_KEY_ALIAS=test
           ANDROID_KEYSTORE_PASSWORD=$(openssl rand -hex 16)
           export ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_PASSWORD=$ANDROID_KEYSTORE_PASSWORD
+          echo "::add-mask::$ANDROID_KEYSTORE_PASSWORD"
+          env | grep -E '^ANDROID_KEY' >> "$GITHUB_ENV"
           # The same old file format as the real key.
           keytool -J-Dkeystore.pkcs12.legacy -genkeypair -storetype PKCS12 -keystore "$ANDROID_KEYSTORE_FILE" -alias test \
             -storepass:env ANDROID_KEYSTORE_PASSWORD -keyalg RSA -keysize 2048 -validity 2 -dname CN=test
-          ANDROID_VERSION_CODE=1000 ./gradlew --no-daemon assembleRelease
+          ANDROID_VERSION_CODE=1000 ./gradlew --parallel assembleRelease
           cp app/build/outputs/apk/release/app-release.apk ../apk/app.apk
-          ANDROID_VERSION_CODE=1010 ./gradlew --no-daemon assembleRelease testDebugUnitTest
-          cp app/build/outputs/apk/release/app-release.apk ../apk/app-next.apk
-          # Two updates between those versions: pages that work, and pages that do not start.
+          # Two updates newer than it: pages that work, and pages that do not start.
           cd ..
           for kind in good:1002 broken:1003; do
             build=${kind#*:}
@@ -98,28 +126,41 @@ jobs:
           name: test-apk
           path: apk
           retention-days: 7
+      - name: A newer version, and the unit tests
+        working-directory: android
+        env:
+          DRIVELOG_E2E: '1'
+          ANDROID_VERSION_CODE: '1010'
+        run: |
+          ./gradlew --parallel assembleRelease testDebugUnitTest
+          cp app/build/outputs/apk/release/app-release.apk ../app-next.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: test-apk-next
+          path: app-next.apk
+          retention-days: 7
 
+  # Starts together with the build: an emulator needs two minutes before it can do anything.
   emulator:
     name: Try it on an emulator (${{ matrix.part }})
-    needs: apk
+    needs: tested
+    if: needs.tested.outputs.done != 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      actions: read
     strategy:
       fail-fast: false
       matrix:
+        # What each part runs is in scripts/emulator-part.sh.
+        part: [records, reminders, phone, updates, icon, capture, screens-ar, screens-en]
         include:
-          # Each part starts from a fresh install. Short runs: an emulator that
-          # draws without a graphics card tends to die in a long one.
-          - part: phone
-            gpu: swiftshader_indirect
-            specs: 01-boot 02-storage 03-backup 04-reminders 05-phone 09-widget 95-restart
-          - part: updates
-            gpu: swiftshader_indirect
-            specs: 01-boot 10-live-update 11-icon 90-update
+          - gpu: swiftshader_indirect
           # The older renderer crashes on the health page's ring, about every second time.
-          - part: screens
-            gpu: swangle
-            specs: 01-boot 06-capture 07-screens
+          - { part: capture, gpu: swangle }
+          - { part: screens-ar, gpu: swangle }
+          - { part: screens-en, gpu: swangle }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -127,10 +168,6 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - uses: actions/download-artifact@v4
-        with:
-          name: test-apk
-          path: apk
       - name: Allow the emulator to use KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -143,6 +180,7 @@ jobs:
           APK: apk/app.apk
           APK_NEXT: apk/app-next.apk
           NEXT_CODE: '1010'
+          GH_TOKEN: ${{ github.token }}
         with:
           api-level: 36
           target: google_apis
@@ -152,10 +190,7 @@ jobs:
           ram-size: 4096M
           disable-animations: true
           emulator-options: -no-snapshot-save -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -camera-back emulated
-          script: |
-            adb shell dumpsys webviewupdate | head -20
-            if [ "${{ matrix.part }}" = phone ]; then bash scripts/smoke-apk.sh apk/app.apk; fi
-            npx playwright test -c native/playwright.config.ts ${{ matrix.specs }}
+          script: bash scripts/emulator-part.sh ${{ matrix.part }}
       - name: A test failed
         if: steps.first.outcome == 'failure' && hashFiles('test-results/emulator-died') == ''
         run: exit 1
@@ -166,6 +201,7 @@ jobs:
           APK: apk/app.apk
           APK_NEXT: apk/app-next.apk
           NEXT_CODE: '1010'
+          GH_TOKEN: ${{ github.token }}
         with:
           api-level: 36
           target: google_apis
@@ -175,10 +211,7 @@ jobs:
           ram-size: 4096M
           disable-animations: true
           emulator-options: -no-snapshot-save -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -camera-back emulated
-          script: |
-            adb shell dumpsys webviewupdate | head -20
-            if [ "${{ matrix.part }}" = phone ]; then bash scripts/smoke-apk.sh apk/app.apk; fi
-            npx playwright test -c native/playwright.config.ts ${{ matrix.specs }}
+          script: bash scripts/emulator-part.sh ${{ matrix.part }}
       - if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -187,16 +220,12 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-  # A tag app-v... on the app's branch puts a signed APK on the releases page. It is
-  # always a pre-release: "latest" there stays the website's.
-  publish:
-    name: Publish the app
+  # The app for the releases page. Made while the tests run, so it is ready when they pass.
+  signed:
+    name: Build and sign the app
     if: startsWith(github.ref, 'refs/tags/app-v')
-    needs: [web, emulator]
     runs-on: ubuntu-latest
-    timeout-minutes: 45
-    permissions:
-      contents: write
+    timeout-minutes: 25
     env:
       GH_TOKEN: ${{ github.token }}
       # The certificate of the app's one key. Public, unlike the key.
@@ -216,7 +245,6 @@ jobs:
             git merge-base --is-ancestor "$GITHUB_SHA" origin/main ||
             { echo "::error::the tag is on neither fe-mobile-app nor main"; exit 1; }
           echo "APK=drivelog-$version-$GITHUB_RUN_NUMBER.apk" >> "$GITHUB_ENV"
-          echo "TITLE=DriveLog Android $version ($GITHUB_RUN_NUMBER)" >> "$GITHUB_ENV"
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -228,6 +256,11 @@ jobs:
           cache: gradle
       - run: npm ci
       - run: node scripts/generate-whats-new.mjs
+      - name: The receipt models of the last APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # Their own server is slow. The build checks them byte for byte, and gets them there if need be.
+        run: bash scripts/last-apk.sh
       - run: npm run build:native
       - run: npx cap sync android
       - name: Build and sign
@@ -242,7 +275,7 @@ jobs:
           [ -n "$KEYSTORE_BASE64" ] || { echo "::error::the signing key is not in the secrets"; exit 1; }
           printf %s "$KEYSTORE_BASE64" | base64 -d > "$ANDROID_KEYSTORE_FILE"
           chmod +x android/gradlew
-          (cd android && ./gradlew --no-daemon assembleRelease)
+          (cd android && ./gradlew --parallel assembleRelease)
           rm "$ANDROID_KEYSTORE_FILE"
           cp android/app/build/outputs/apk/release/app-release.apk "$APK"
       - name: Signed with the app's own key, and closed to debuggers
@@ -257,12 +290,6 @@ jobs:
           node -e "if (!require('./config.json').plugins.Phone.updates.startsWith('https://github.com/$GITHUB_REPOSITORY/')) process.exit(1)"
           "$tools/aapt2" dump xmltree --file AndroidManifest.xml "$APK" | grep -E 'usesCleartextTraffic.*=false'
           ZIPALIGN="$tools/zipalign" bash scripts/check-16kb.sh "$APK"
-      - name: The app that is out there now
-        run: |
-          last=$(gh release list --limit 50 --json tagName,publishedAt --jq '[.[] | select(.tagName | startswith("app-v"))] | sort_by(.publishedAt) | last | .tagName // empty')
-          if [ -n "$last" ]; then
-            gh release download "$last" --pattern 'drivelog-*.apk' --output previous.apk
-          fi
       - name: Allow the emulator to use KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -277,7 +304,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash scripts/smoke-apk.sh "$APK" previous.apk
+          script: bash scripts/smoke-apk.sh "$APK" last.apk
       - if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -285,18 +312,48 @@ jobs:
           path: test-results/smoke
           if-no-files-found: ignore
           retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: signed-apk
+          path: ${{ env.APK }}
+          retention-days: 1
+
+  # A tag app-v... on the app's branch puts a signed APK on the releases page. It is
+  # always a pre-release: "latest" there stays the website's.
+  publish:
+    name: Publish the app
+    needs: [tested, web, apk, emulator, signed]
+    if: >-
+      !cancelled() && needs.signed.result == 'success' &&
+      (needs.tested.outputs.done == 'true' ||
+      (needs.web.result == 'success' && needs.apk.result == 'success' && needs.emulator.result == 'success'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: signed-apk
+          path: signed
       - name: Publish
         run: |
-          gh release create "$GITHUB_REF_NAME" "$APK" --verify-tag --prerelease --title "$TITLE" --notes-file native/release-notes.md
+          version=$(sed -nE "s/.*APP_VERSION = '([^']+)'.*/\1/p" src/app/core/config.ts)
+          gh release create "$GITHUB_REF_NAME" signed/drivelog-*.apk --verify-tag --prerelease \
+            --title "DriveLog Android $version ($GITHUB_RUN_NUMBER)" --notes-file native/release-notes.md
 
   # The same pages for phones that already have the app: they download these by themselves.
   # A tag app-web-... publishes only this, and fails when the change needs an APK.
   pages:
     name: Publish the pages
-    needs: [web, emulator, publish]
+    needs: [tested, web, apk, emulator, publish]
     if: >-
       !cancelled() && startsWith(github.ref, 'refs/tags/app-') &&
-      needs.web.result == 'success' && needs.emulator.result == 'success' &&
+      (needs.tested.outputs.done == 'true' ||
+      (needs.web.result == 'success' && needs.apk.result == 'success' && needs.emulator.result == 'success')) &&
       (needs.publish.result == 'success' ||
       (needs.publish.result == 'skipped' && startsWith(github.ref, 'refs/tags/app-web-')))
     runs-on: ubuntu-latest
@@ -322,12 +379,11 @@ jobs:
       - run: npm ci
       - name: The newest APK can use these pages
         run: |
-          last=$(gh release list --limit 50 --json tagName,publishedAt --jq '[.[] | select(.tagName | startswith("app-v"))] | sort_by(.publishedAt) | last | .tagName')
-          gh release download "$last" --pattern 'drivelog-*.apk' --output last.apk
+          bash scripts/last-apk.sh
           theirs=$(unzip -p last.apk assets/public/native-code.txt || true)
           ours=$(node scripts/native-code.mjs --print)
           [ "$ours" = "$theirs" ] ||
-            { echo "::error::this change needs a new APK: use a tag app-v... ($last has '$theirs', this is '$ours')"; exit 1; }
+            { echo "::error::this change needs a new APK: use a tag app-v... (the last one has '$theirs', this is '$ours')"; exit 1; }
       - run: node scripts/generate-whats-new.mjs
       - run: npm run build:native
       - name: Pack and sign

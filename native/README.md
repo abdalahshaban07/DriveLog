@@ -19,15 +19,17 @@ the phone app lives on `fe-mobile-app` and publishes from there.
 ## Build and test
 
 There is no need for Android Studio. Every push to `fe-mobile-app` runs
-`.github/workflows/android.yml`: unit tests, an APK, and `native/e2e` on an emulator.
-Screenshots of every page are in the run's `emulator-shots-screens`.
+`.github/workflows/android.yml`: unit tests, an APK, and `native/e2e` on eight emulators side by
+side (`scripts/emulator-part.sh` says what each one runs; a new spec file goes in there too).
+Screenshots of every page are in the run's `emulator-shots-screens-ar` and `-en`.
 
 ## Publish
 
 1. Raise `APP_VERSION` in `src/app/core/config.ts` when the version changes.
 2. Put a tag on the commit: `app-v` + that version, with a counter after it (`app-v0.9.1`, `app-v0.9.2`).
-3. Push the tag. The workflow repeats all tests, signs the APK, opens it on an emulator
-   on top of the previous one, and adds it to the releases page as a pre-release.
+3. Push the tag. The workflow runs all tests, unless this very commit has already passed them on
+   the branch. Meanwhile it signs the APK and opens it on an emulator on top of the previous one.
+   When both are fine it adds the APK to the releases page as a pre-release.
 
 The build number inside the APK is the number of the workflow run, so it always grows.
 The app looks at the releases page once a day and offers a newer build.
@@ -37,7 +39,7 @@ The app looks at the releases page once a day and offers a newer build.
 Most changes are in the pages, and the installed app can bring those by itself:
 
 1. Put a tag `app-web-` + the date and a counter on the commit (`app-web-2027.01.05-1`) and push it.
-2. The workflow repeats all tests, signs the pages with the APK's key, and puts them in the
+2. The workflow runs the tests in the same way, signs the pages with the APK's key, and puts them in the
    `app-live` release. Phones look there when the app opens and use them the next time it opens.
 
 It stops when the change touches what only an APK can bring (`android/`, a plugin, the receipt

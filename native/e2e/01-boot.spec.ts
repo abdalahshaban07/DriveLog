@@ -41,6 +41,12 @@ test('a fresh install opens on the app, not on an error page', async ({ app }) =
 });
 
 test('the sample car opens the home screen', async ({ app }) => {
+  // Most parts of scripts/emulator-part.sh leave out the test above.
+  if (!app.sh(`pm list packages ${PKG}`).includes(PKG)) {
+    app.install(process.env['APK'] ?? '');
+    app.start();
+    await wait(10_000);
+  }
   const page = await app.open();
   await page.goto('https://localhost/setup');
   await app.settled();
