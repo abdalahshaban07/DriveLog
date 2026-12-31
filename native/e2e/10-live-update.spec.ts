@@ -9,7 +9,6 @@ test.describe.configure({ mode: 'serial' });
 /** The workflow makes these two: pages that work, then pages whose main script fails. */
 const GOOD = 1002;
 const BROKEN = 1003;
-const UPDATE_JOB = 4110;
 
 type Files = Record<string, Buffer | string>;
 let served: Files = {};
@@ -87,11 +86,6 @@ test('an update shows itself coming in, and starts the next time with the same r
   test.setTimeout(240_000);
   const before = await app.rows('fillUps');
   expect(before.length).toBeGreaterThan(0);
-  // A look that failed earlier (this server starts late) waits to be repeated. With the app closed
-  // it would bring the update before the start below, which would then open it at once.
-  const waits = app.sh(`dumpsys jobscheduler ${PKG}`).includes(`/${UPDATE_JOB}: `);
-  console.log(waits ? 'an earlier look was waiting' : 'no earlier look was waiting');
-  app.sh(`cmd jobscheduler cancel ${PKG} ${UPDATE_JOB} || true`);
   await app.leaveAndKill();
   expect(app.pid()).toBe(0);
   served = {

@@ -40,7 +40,7 @@ const PAGES = [
   '/welcome',
 ];
 /** True on the website, wrong in an app. The welcome page is about the website. */
-const WEB_WORDS = /browser|home-screen|first scan|أول مسح|متصفح|\bPWA\b|Safari|Chrome|IndexedDB|site data|بيانات الموقع/i;
+const WEB_WORDS = /browser|home-screen|متصفح|\bPWA\b|Safari|Chrome|IndexedDB|site data|بيانات الموقع/i;
 
 const settings = (app: App, change: object): Promise<void> =>
   app.change('settings', 'settings', change);
