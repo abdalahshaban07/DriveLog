@@ -1,6 +1,30 @@
 {
-  "id": "notes-5af842c6",
+  "id": "notes-1aa32b93",
   "en": [
+    {
+      "icon": "sparkle",
+      "kicker": "Android",
+      "title": "See the update arrive",
+      "body": "A strip on top of the page shows the download, with a button that starts the new version at once. No need to close the app."
+    },
+    {
+      "icon": "palette",
+      "kicker": "Bottom bar",
+      "title": "The bar tells you more",
+      "body": "How many services are close, and a dot when a paper runs out soon. The + button reminds you of the last fill-up and the next service."
+    },
+    {
+      "icon": "wrench",
+      "kicker": "Pages",
+      "title": "Calmer pages",
+      "body": "Maintenance, fines and breakdowns open on your records, with a button below to add one. Home has one section for what needs you."
+    },
+    {
+      "icon": "sparkle",
+      "kicker": "Android",
+      "title": "A lighter app",
+      "body": "The receipt reader now downloads once, by itself on Wi-Fi or with your first scan, and then works without internet."
+    },
     {
       "icon": "sparkle",
       "kicker": "Settings",
@@ -24,12 +48,6 @@
       "kicker": "Home",
       "title": "A new line each time",
       "body": "The line under the title says something different about your car each time, now on every page. A feast that is near comes first on Home."
-    },
-    {
-      "icon": "sparkle",
-      "kicker": "Android",
-      "title": "The app updates itself",
-      "body": "New features arrive while you use it and start the next time you open it. A new file to install is rarely needed."
     },
     {
       "icon": "palette",
@@ -71,6 +89,30 @@
   "ar": [
     {
       "icon": "sparkle",
+      "kicker": "أندرويد",
+      "title": "التحديث قدام عينك",
+      "body": "شريط فوق الصفحة بيوريك التحديث وهو بينزل، وزرار يشغّله في ساعتها من غير ما تقفل التطبيق."
+    },
+    {
+      "icon": "palette",
+      "kicker": "الشريط اللي تحت",
+      "title": "الشريط بقى بيقولك",
+      "body": "عدد الصيانات اللي قرّب ميعادها، ونقطة لو ورقة قربت تخلص. وزرار + بيفكّرك بآخر تعبئة والصيانة الجاية."
+    },
+    {
+      "icon": "wrench",
+      "kicker": "الصفحات",
+      "title": "صفحات أهدى",
+      "body": "الصيانة والمخالفات والأعطال بتفتح على سجلّك، والتسجيل بزرار تحت. والرئيسية بقى فيها قسم واحد للحاجات اللي محتاجاك."
+    },
+    {
+      "icon": "sparkle",
+      "kicker": "أندرويد",
+      "title": "تطبيق أخف",
+      "body": "قارئ الإيصالات بقى بينزل مرة واحدة لوحده على الواي فاي أو مع أول تصوير، وبعدها بيشتغل من غير نت."
+    },
+    {
+      "icon": "sparkle",
       "kicker": "الإعدادات",
       "title": "كل حاجة أسهل توصلها",
       "body": "المزيد بقت شاشة واحدة. والإعدادات قايمة قصيرة بتقولك كل جزء مظبوط على إيه، وكل جزء بيفتح في صفحة لوحده."
@@ -92,12 +134,6 @@
       "kicker": "الرئيسية",
       "title": "سطر جديد كل ما تفتح",
       "body": "السطر اللي تحت اسم الصفحة بيقولك حاجة مختلفة عن عربيتك كل مرة، ودلوقتي في كل الصفحات. ولو فيه مناسبة قريبة بتظهر الأول في الرئيسية."
-    },
-    {
-      "icon": "sparkle",
-      "kicker": "أندرويد",
-      "title": "التطبيق بيحدّث نفسه",
-      "body": "المميزات الجديدة بتنزل لوحدها وتشتغل المرة الجاية اللي تفتحه فيها. نادرًا ما هتحتاج تثبّت ملف جديد."
     },
     {
       "icon": "palette",
