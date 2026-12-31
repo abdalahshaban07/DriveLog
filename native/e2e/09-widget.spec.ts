@@ -9,6 +9,9 @@ test('the widget is added from Settings, and its button logs a fill-up', async (
   const page = await app.launch();
   expect(app.sh(providers)).toContain('CarWidget');
   await page.goto(`${HOST}/settings`);
+  // Also for someone who keeps the reminders off, as here.
+  await expect(page.locator('app-reminder-settings')).toHaveCount(0);
+  await expect(page.locator('#season-icon')).toBeAttached({ timeout: 60_000 });
   await page.locator('#add-widget').scrollIntoViewIfNeeded({ timeout: 60_000 });
   await page.locator('#add-widget').click({ noWaitAfter: true });
   await wait(4000);

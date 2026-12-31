@@ -38,6 +38,7 @@ import { PageHeader } from '../../ui/page-header';
 import { groupKeys } from '../../ui/group-keys';
 import { SelectField } from '../../ui/select-field';
 import { TextField } from '../../ui/text-field';
+import { PhoneScreenSettings } from './phone-screen-settings';
 import { ReminderSettings } from './reminder-settings';
 
 type DestructiveAction = 'removeCar' | 'startFresh';
@@ -74,6 +75,7 @@ function snapSoonRatio(raw: number | undefined): number {
     TextField,
     NumericField,
     ReminderSettings,
+    PhoneScreenSettings,
   ],
   templateUrl: './settings.html',
   styleUrl: './settings.scss',
