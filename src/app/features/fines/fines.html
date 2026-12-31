@@ -7,60 +7,31 @@
     <app-page-line page="fines" />
   </app-page-header>
 
-  <section class="card stack" [attr.aria-label]="i18n.t('fines.check')">
-    <h2 class="section-title">{{ i18n.t('fines.check') }}</h2>
-    @if (inEgypt()) {
-      <p class="fines-text">{{ i18n.t('fines.need') }}</p>
-      @if (db.car()?.plate; as plate) {
-        <p class="fines-plate">
-          <span>{{ i18n.t('settings.plate') }}</span>
-          <strong><bdi>{{ plate }}</bdi></strong>
-        </p>
-      } @else {
-        <a class="fines-link" routerLink="/settings/car">{{ i18n.t('fines.addPlate') }}</a>
-      }
-      <a class="cta" [href]="site" target="_blank" rel="noopener noreferrer">{{
-        i18n.t('fines.open')
-      }}</a>
-      <p class="fines-text">{{ i18n.t('fines.notConnected') }}</p>
-    }
-    <button type="button" class="ghost-btn" (click)="checkedToday()">
-      {{ i18n.t('fines.checkedToday') }}
-    </button>
-    <p class="fines-text" role="status">
-      @if (db.car()?.finesCheckedAt; as checked) {
-        {{ i18n.t('fines.lastChecked', { date: i18n.formatDate(checked) }) }}
-      } @else {
-        {{ i18n.t('fines.neverChecked') }}
-      }
-    </p>
-  </section>
-
-  <section class="card stack" [attr.aria-label]="i18n.t('fines.add')">
-    <h2 class="section-title">{{ i18n.t(editing() ? 'fines.edit' : 'fines.add') }}</h2>
-    <div class="pair">
-      <app-numeric-field
-        [label]="i18n.t('otherExpenses.amount')"
-        [(value)]="amount"
-        [error]="amountError()"
-      />
-      <app-date-field [label]="i18n.t('fines.date')" [(value)]="date" />
-    </div>
-    <app-text-field [label]="i18n.t('fines.label')" [(value)]="label" />
-    <div class="form-actions">
-      @if (editing()) {
-        <button type="button" class="ghost-btn" (click)="resetForm()">
+  @if (formOpen()) {
+    <section class="card stack" [attr.aria-label]="i18n.t('fines.add')">
+      <h2 class="section-title">{{ i18n.t(editing() ? 'fines.edit' : 'fines.add') }}</h2>
+      <div class="pair">
+        <app-numeric-field
+          [label]="i18n.t('otherExpenses.amount')"
+          [(value)]="amount"
+          [error]="amountError()"
+        />
+        <app-date-field [label]="i18n.t('fines.date')" [(value)]="date" />
+      </div>
+      <app-text-field [label]="i18n.t('fines.label')" [(value)]="label" />
+      <div class="form-actions">
+        <button type="button" class="ghost-btn" (click)="closeForm()">
           {{ i18n.t('common.cancel') }}
         </button>
-      }
-      <app-primary-button
-        [stretch]="true"
-        [label]="i18n.t('fines.save')"
-        [disabled]="saving()"
-        (pressed)="save()"
-      />
-    </div>
-  </section>
+        <app-primary-button
+          [stretch]="true"
+          [label]="i18n.t('fines.save')"
+          [disabled]="saving()"
+          (pressed)="save()"
+        />
+      </div>
+    </section>
+  }
 
   <div class="fines-head">
     <h2 class="section-title">{{ i18n.t('fines.unpaid') }}</h2>
@@ -94,6 +65,35 @@
     <p class="fines-text">{{ i18n.t('fines.unpaidHint') }}</p>
   }
 
+  <section class="card stack" [attr.aria-label]="i18n.t('fines.check')">
+    <h2 class="section-title">{{ i18n.t('fines.check') }}</h2>
+    @if (inEgypt()) {
+      <p class="fines-text">{{ i18n.t('fines.need') }}</p>
+      @if (db.car()?.plate; as plate) {
+        <p class="fines-plate">
+          <span>{{ i18n.t('settings.plate') }}</span>
+          <strong><bdi>{{ plate }}</bdi></strong>
+        </p>
+      } @else {
+        <a class="fines-link" routerLink="/settings/car">{{ i18n.t('fines.addPlate') }}</a>
+      }
+      <a class="cta" [href]="site" target="_blank" rel="noopener noreferrer">{{
+        i18n.t('fines.open')
+      }}</a>
+      <p class="fines-text">{{ i18n.t('fines.notConnected') }}</p>
+    }
+    <button type="button" class="ghost-btn" (click)="checkedToday()">
+      {{ i18n.t('fines.checkedToday') }}
+    </button>
+    <p class="fines-text" role="status">
+      @if (db.car()?.finesCheckedAt; as checked) {
+        {{ i18n.t('fines.lastChecked', { date: i18n.formatDate(checked) }) }}
+      } @else {
+        {{ i18n.t('fines.neverChecked') }}
+      }
+    </p>
+  </section>
+
   @if (paid().length) {
     <h2 class="section-title">{{ i18n.t('fines.paid') }}</h2>
     <ul class="record-list">
@@ -117,6 +117,16 @@
         </li>
       }
     </ul>
+  }
+
+  @if (!formOpen()) {
+    <div class="dock">
+      <app-primary-button
+        [stretch]="true"
+        [label]="i18n.t('fines.add')"
+        (pressed)="openForm()"
+      />
+    </div>
   }
 
   @if (pendingDelete()) {

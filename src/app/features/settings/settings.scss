@@ -119,6 +119,24 @@ button.line:active {
   white-space: nowrap;
 }
 
+.line__act {
+  flex-shrink: 0;
+  min-block-size: 44px;
+  padding-inline: var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--fuel) 55%, var(--hairline));
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.line__act:disabled {
+  opacity: 0.5;
+}
+
 .line__go {
   flex-shrink: 0;
   width: 22px;

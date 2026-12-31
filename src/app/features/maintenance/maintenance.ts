@@ -1,5 +1,6 @@
 import { FormDrafts, bindFormDraft } from '../../data/form-draft';
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -160,6 +161,10 @@ export class MaintenancePage {
   readonly extras = signal<ExtraPart[]>([]);
   readonly saving = signal(false);
   readonly editId = signal<string | null>(null);
+  /** The page is a list first. The form comes with a tap, a link to it, or a kept draft. */
+  readonly formOpen = signal(false);
+  /** The record whose buttons are showing. */
+  readonly openRow = signal<string | null>(null);
   readonly pendingDelete = signal<string | null>(null);
   readonly odoError = signal('');
   readonly costError = signal('');
@@ -347,16 +352,8 @@ export class MaintenancePage {
     const partQ = this.route.snapshot.queryParamMap.get('partId');
     const serviceFor = this.route.snapshot.queryParamMap.get('serviceFor');
     if (serviceFor && !id) {
-      const previous = this.db.maintenance().find((m) => m.id === serviceFor);
-      if (previous) {
-        const part =
-          previous.partDefinitionId ??
-          this.db.catalog().find((p) => {
-            const legacy = legacyTypeForPart(p);
-            return legacy.type === previous.type && legacy.otherLabel === previous.otherLabel;
-          })?.id;
-        if (part) this.partId.set(part);
-      }
+      const part = this.partOf(serviceFor);
+      if (part) this.partId.set(part);
     }
     if (partQ) this.partId.set(partQ);
     if (id) {
@@ -364,7 +361,53 @@ export class MaintenancePage {
       if (row) this.startEdit(row);
     }
     this.bindDraft();
+    const asked = this.route.snapshot.queryParamMap.has('add') || id || partQ || serviceFor;
+    this.formOpen.set(!!asked || this.hasDraft());
     void this.loadHolidays();
+  }
+
+  private hasDraft(): boolean {
+    return this.draft?.restored() === true;
+  }
+
+  /** The catalog part of a saved service. Old records have a type and a name only. */
+  private partOf(maintenanceId: string | undefined): string | undefined {
+    const row = maintenanceId && this.db.maintenance().find((m) => m.id === maintenanceId);
+    return row
+      ? (row.partDefinitionId ??
+          this.db.catalog().find((p) => {
+            const legacy = legacyTypeForPart(p);
+            return legacy.type === row.type && legacy.otherLabel === row.otherLabel;
+          })?.id)
+      : undefined;
+  }
+
+  /** Papers are due too, but they are not logged here. */
+  partDue(due: DueItem): string | undefined {
+    return this.partOf(due.maintenanceId);
+  }
+
+  openForm(): void {
+    this.openRow.set(null);
+    this.formOpen.set(true);
+    afterNextRender(
+      () => {
+        this.serviceForm()?.nativeElement.focus({ preventScroll: true });
+        document.scrollingElement?.scrollTo(0, 0);
+      },
+      { injector: this.injector },
+    );
+  }
+
+  /** Back to the lists. A new service that was half written waits as a draft. */
+  closeForm(): void {
+    if (this.editId()) {
+      this.draft?.stop();
+      this.resetForm();
+      this.bindDraft();
+    }
+    this.formOpen.set(false);
+    void this.router.navigate([], { relativeTo: this.route, replaceUrl: true });
   }
 
   private draftKey(): string {
@@ -491,7 +534,7 @@ export class MaintenancePage {
     if (partId) this.drafts.remove(this.draftKey());
     this.partId.set(partId);
     this.bindDraft();
-    this.serviceForm()?.nativeElement.focus();
+    this.openForm();
     void this.router.navigate([], {
       relativeTo: this.route,
       queryParams: partId ? { partId } : {},
@@ -520,6 +563,7 @@ export class MaintenancePage {
     this.condition.set(row.condition ?? '');
     this.extras.set([]);
     if (this.draft) this.bindDraft();
+    this.openForm();
   }
 
   onSubmit(event: Event): void {
@@ -599,7 +643,10 @@ export class MaintenancePage {
         await this.db.updateSettings({ firstDueAt: new Date().toISOString() });
       }
       this.draft?.clear();
-      this.startNewService();
+      this.draft?.stop();
+      this.resetForm();
+      this.bindDraft();
+      this.closeForm();
     } finally {
       this.saving.set(false);
     }
@@ -618,7 +665,7 @@ export class MaintenancePage {
     this.pendingDelete.set(null);
     if (!id) return;
     await this.db.deleteMaintenance(id);
-    if (this.editId() === id) this.resetForm();
+    if (this.editId() === id) this.closeForm();
   }
 
   formatMoney(value: number | undefined): string {

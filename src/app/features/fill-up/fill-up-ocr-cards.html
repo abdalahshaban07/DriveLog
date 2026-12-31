@@ -9,7 +9,7 @@
 }
 
 @if (scan.stage() === 'review' && scan.candidates()) {
-  <section class="card ocr-review" [attr.aria-label]="i18n.t('fillUp.ocrReview')">
+  <section #review class="card ocr-review" [attr.aria-label]="i18n.t('fillUp.ocrReview')">
     <h2 class="ocr-review__title">{{ i18n.t('fillUp.ocrReview') }}</h2>
     <app-numeric-field
       [label]="i18n.t('fillUp.liters')"

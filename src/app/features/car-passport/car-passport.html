@@ -140,7 +140,12 @@
           </svg>
         </a>
 
-        <a class="pass__row" routerLink="/maintenance" data-urgency="none">
+        <a
+          class="pass__row"
+          routerLink="/maintenance"
+          [queryParams]="{ add: 1 }"
+          data-urgency="none"
+        >
           <span class="pass__copy">
             <span class="pass__label">{{ i18n.t('health.detail.lastService') }}</span>
             @if (p.lastService; as svc) {

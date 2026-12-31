@@ -108,7 +108,7 @@
   </section>
 
   <div class="health__actions">
-    <a routerLink="/maintenance" class="health__cta">{{ i18n.t('health.detail.logService') }}</a>
+    <a routerLink="/maintenance" [queryParams]="{ add: 1 }" class="health__cta">{{ i18n.t('health.detail.logService') }}</a>
     <a routerLink="/parts/custom" class="health__secondary">{{ i18n.t('parts.addCustomCta') }}</a>
   </div>
 
@@ -132,7 +132,7 @@
           <ul class="health__list list-reveal">
             @for (item of grouped()[sec.key]; track item.partDefinitionId) {
               <li>
-                <app-health-row [item]="item" [rich]="true" />
+                <app-health-row [item]="item" />
               </li>
             }
           </ul>

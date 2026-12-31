@@ -1,3 +1,25 @@
+<div class="line" id="receipt-reader">
+  <span class="line__text">
+    <strong>{{ i18n.t('reader.title') }}</strong>
+    <span role="status">{{
+      reader() !== null
+        ? i18n.t('reader.loading') + ' (' + percent() + ')'
+        : i18n.t(readerFailed() ? 'reader.failed' : readerIsHere() ? 'reader.here' : 'reader.hint', {
+            mb: readerMb,
+          })
+    }}</span>
+  </span>
+  @if (!readerIsHere()) {
+    <button
+      type="button"
+      class="line__act"
+      [disabled]="reader() !== null"
+      (click)="getReader()"
+    >
+      {{ i18n.t('reader.get') }}
+    </button>
+  }
+</div>
 <button type="button" class="line" id="add-widget" (click)="addWidget()">
   <span class="line__text">
     <strong>{{ i18n.t('widget.add') }}</strong>

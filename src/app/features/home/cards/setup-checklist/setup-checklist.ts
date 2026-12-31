@@ -15,6 +15,7 @@ export type ChecklistItem = {
   done: boolean;
   labelKey: MsgKey;
   route: string;
+  query?: Record<string, string>;
 };
 
 @Component({
@@ -45,6 +46,7 @@ export type ChecklistItem = {
               class="checklist__row"
               [class.checklist__row--focus]="item.id === focusId()"
               [routerLink]="item.route"
+              [queryParams]="item.query"
             >
               <span class="checklist__check" [class.checklist__check--on]="item.done" aria-hidden="true"></span>
               <span>{{ i18n.t(item.labelKey) }}</span>

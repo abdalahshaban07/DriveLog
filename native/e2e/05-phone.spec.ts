@@ -107,7 +107,7 @@ test('the icon has three shortcuts, and one opens its page from closed', async (
   );
   const page = await app.attach();
   await expect.poll(() => path(page), { timeout: 60_000 }).toBe('/maintenance');
-  await page.locator('app-page-header').first().waitFor();
+  await page.locator('.maint-list').waitFor();
   app.shot('12-shortcut');
 });
 

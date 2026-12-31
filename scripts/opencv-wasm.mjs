@@ -2,9 +2,9 @@
 /**
  * OpenCV (used by the receipt reader) arrives as one JavaScript file with its
  * engine inside as text, which packs a third larger than the engine itself.
- * This puts the engine next to it as opencv.wasm, and angular.json copies that
- * file to ocr/. Every build script runs it first. Without it the reader still
- * works, only larger.
+ * This puts the engine next to it as opencv.wasm, which the reader downloads on the
+ * first scan with the rest (src/app/core/reader-files.ts). Every build script runs it
+ * first. Without it the reader still works, only larger.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -12,7 +12,8 @@ import { fileURLToPath } from 'node:url';
 
 const START = 'var wasmBinaryFile="data:application/octet-stream;base64,';
 const END = '";if(!isDataURI(wasmBinaryFile)){wasmBinaryFile=locateFile(wasmBinaryFile)}';
-const SPLIT = 'var wasmBinaryFile=new URL("ocr/opencv.wasm",document.baseURI).href;';
+const SPLIT =
+  'var wasmBinaryFile=globalThis.opencvWasm||new URL("ocr/opencv.wasm",document.baseURI).href;';
 
 /** The two files, or null when there is nothing to split. */
 export function splitOpencv(source) {

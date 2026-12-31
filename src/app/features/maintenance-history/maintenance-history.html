@@ -42,7 +42,7 @@
       </button>
     } @else {
       <p class="empty-state">{{ i18n.t('maint.empty') }}</p>
-      <a routerLink="/maintenance" class="cta">{{ i18n.t('maint.add') }}</a>
+      <a routerLink="/maintenance" [queryParams]="{ add: 1 }" class="cta">{{ i18n.t('maint.add') }}</a>
     }
   } @else {
     @let totals = periodTotals();

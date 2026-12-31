@@ -115,7 +115,6 @@
     var(--border-width, 1px) solid var(--hairline)
   );
   border-radius: var(--nav-radius, 0);
-  overflow: var(--nav-clip, visible);
   background-color: var(--nav-fill, var(--bg));
   background-image: var(--nav-mesh, var(--mesh-canvas));
   padding-block-end: var(--nav-safe-pad, env(safe-area-inset-bottom, 0px));
@@ -126,99 +125,63 @@
 .nav__inner {
   display: grid;
   /* "Maintenance" is the longest label, so its column gets the spare room. */
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 3.25rem minmax(0, 1.4fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 4.25rem minmax(0, 1.25fr) minmax(0, 1fr);
   align-items: stretch;
-  gap: 0;
   inline-size: 100%;
   max-inline-size: var(--shell);
   margin-inline: auto;
-  min-height: var(--nav-inner-min, var(--tap));
-  padding-inline: 0;
+  min-height: var(--nav-inner-min, 64px);
 }
 
 .nav a {
   position: relative;
   display: flex;
   flex-direction: column;
-  flex-wrap: nowrap;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: 3px;
+  min-inline-size: 0;
   min-height: var(--tap);
-  overflow: hidden;
-  text-decoration: none;
+  padding: 6px 2px;
   color: var(--muted);
   font-size: var(--type-nav);
   font-weight: 600;
-  letter-spacing: 0.02em;
-  border-radius: var(--nav-link-radius, calc(var(--radius) - var(--space-3)));
-  margin: var(--nav-link-margin, 0px);
   text-align: center;
-  padding: 0 2px;
+  text-decoration: none;
   cursor: pointer;
-  transition:
-    color var(--motion-fast) var(--ease-out),
-    background var(--motion-fast) var(--ease-out);
+  -webkit-tap-highlight-color: transparent;
+  transition: color var(--motion-fast) var(--ease-out);
 }
 
-.nav a:active {
-  transform: scale(0.97);
+/* The amber mark sits behind the icon only, so the name stays ink on the bar. Between pages
+   it travels from one tab to the next (_layout.scss). */
+.nav__spot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 56px;
+  max-inline-size: 100%;
+  block-size: 30px;
+  border-radius: var(--nav-spot-radius, 999px);
+  transition: transform var(--motion-fast) var(--ease-out);
 }
 
-.nav a:first-child {
-  border-start-start-radius: var(--nav-cap-radius, 0px);
-  border-end-start-radius: var(--nav-cap-radius, 0px);
+.nav a:active .nav__spot {
+  transform: scale(0.9);
 }
 
-.nav a:last-child {
-  border-start-end-radius: var(--nav-cap-radius, 0px);
-  border-end-end-radius: var(--nav-cap-radius, 0px);
-}
-
-.nav a > span {
+.nav__label {
   max-inline-size: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  line-height: 1.2;
-}
-
-/* Ink, not amber: amber marks the page you are on. */
-.nav__add {
-  place-self: center;
-  display: grid;
-  place-items: center;
-  inline-size: 48px;
-  block-size: 48px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: var(--text);
-  color: var(--bg);
-  box-shadow: var(--shadow-soft);
-  cursor: pointer;
-  transition: transform var(--motion-fast) var(--ease-out);
-}
-
-.nav .nav__add svg {
-  width: 24px;
-  height: 24px;
-  stroke-width: 2.2;
-}
-
-.nav__add:active {
-  transform: scale(0.94);
-}
-
-.nav__add:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
+  line-height: 1.25;
 }
 
 .nav svg {
   flex-shrink: 0;
-  width: 20px;
-  height: 20px;
+  inline-size: 22px;
+  block-size: 22px;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.7;
@@ -227,10 +190,114 @@
 }
 
 .nav a.active {
-  color: var(--cta-text);
-  background: var(--gradient-fuel, var(--cta));
+  color: var(--text);
+  font-weight: 800;
+}
+
+.nav a.active .nav__spot {
+  background: var(--nav-spot, var(--gradient-fuel, var(--cta)));
   box-shadow: var(--nav-active-shadow, 0 4px 14px var(--glow), var(--elev-1));
-  font-weight: 700;
+  color: var(--cta-text);
+}
+
+.nav a.active svg {
+  stroke-width: 2;
+}
+
+.nav a.active svg path:first-child {
+  fill: color-mix(in srgb, currentColor 16%, transparent);
+}
+
+.nav a:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -3px;
+  border-radius: 16px;
+}
+
+/* How many services are due, on the corner of the icon. */
+.nav__count,
+.nav__dot {
+  position: absolute;
+  inset-block-start: 3px;
+  inset-inline-start: calc(50% + 7px);
+  border-radius: 999px;
+  background: var(--text);
+  box-shadow: 0 0 0 2px var(--bg);
+  color: var(--bg);
+}
+
+.nav__count {
+  display: grid;
+  place-items: center;
+  min-inline-size: 18px;
+  block-size: 18px;
+  padding-inline: 5px;
+  font-size: 0.6875rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.nav__count--late {
+  background: var(--stop);
+}
+
+.nav__dot {
+  inset-block-start: 6px;
+  inset-inline-start: calc(50% + 10px);
+  inline-size: 9px;
+  block-size: 9px;
+  background: var(--stop);
+}
+
+.nav__said {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Ink, not amber: amber marks the page you are on. It rises over the edge of the bar. */
+.nav__add {
+  align-self: start;
+  justify-self: center;
+  display: grid;
+  place-items: center;
+  inline-size: 60px;
+  block-size: 60px;
+  margin-block-start: -14px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--text);
+  color: var(--bg);
+  box-shadow:
+    0 0 0 5px var(--bg),
+    0 10px 22px color-mix(in srgb, #000 28%, transparent);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--motion-normal) var(--ease-out);
+}
+
+.nav .nav__add svg {
+  inline-size: 28px;
+  block-size: 28px;
+  stroke-width: 2.3;
+  transition: transform var(--motion-normal) var(--ease-out);
+}
+
+.nav__add:active {
+  transform: scale(0.92);
+}
+
+.nav__add:active svg {
+  transform: rotate(90deg);
+}
+
+.nav__add:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 5px;
 }
 
 .nav a.active svg {
@@ -267,9 +334,12 @@
 
 @media (max-width: 360px) {
   .nav a {
-    letter-spacing: 0;
-    font-size: 0.65rem;
-    padding: 0;
+    padding-inline: 0;
+    font-size: 0.6875rem;
+  }
+
+  .nav__inner {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 4rem minmax(0, 1.4fr) minmax(0, 1fr);
   }
 }
 
@@ -290,8 +360,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .nav a:active,
-  .nav__add:active {
+  .nav a:active .nav__spot,
+  .nav__add:active,
+  .nav__add:active svg {
     transform: none;
   }
 }

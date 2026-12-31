@@ -1,0 +1,18 @@
+@if (download() !== null) {
+  <div #box class="reader-load" role="status">
+    <p>
+      <strong>{{ i18n.t('reader.loading') }}</strong>
+      <span aria-hidden="true">{{ percent() }}</span>
+    </p>
+    <div
+      class="reader-load__bar"
+      role="progressbar"
+      aria-valuemin="0"
+      aria-valuemax="100"
+      [attr.aria-label]="i18n.t('reader.loading')"
+      [attr.aria-valuenow]="download()"
+    >
+      <span [style.inline-size.%]="download()"></span>
+    </div>
+  </div>
+}

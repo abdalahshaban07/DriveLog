@@ -41,6 +41,7 @@ export class FinesPage {
   readonly inEgypt = computed(() => countryFromCurrency(this.db.settings().currency) === 'EG');
 
   readonly editing = signal<OtherExpense | null>(null);
+  readonly formOpen = signal(false);
   readonly pendingDelete = signal<string | null>(null);
   readonly saving = signal(false);
   readonly label = signal('');
@@ -63,7 +64,13 @@ export class FinesPage {
     await this.db.updateCar({ finesCheckedAt: todayDateOnly() });
   }
 
-  resetForm(): void {
+  openForm(): void {
+    this.formOpen.set(true);
+    document.scrollingElement?.scrollTo(0, 0);
+  }
+
+  closeForm(): void {
+    this.formOpen.set(false);
     this.editing.set(null);
     this.label.set('');
     this.amount.set('');
@@ -77,6 +84,7 @@ export class FinesPage {
     this.amount.set(String(row.amount));
     this.date.set(row.fineDate ?? row.date);
     this.amountError.set('');
+    this.openForm();
   }
 
   async save(): Promise<void> {
@@ -99,7 +107,7 @@ export class FinesPage {
         fine: row?.fine ?? 'unpaid',
         fineDate: this.date(),
       });
-      this.resetForm();
+      this.closeForm();
     } finally {
       this.saving.set(false);
     }
@@ -107,7 +115,7 @@ export class FinesPage {
 
   async pay(row: OtherExpense): Promise<void> {
     if (this.editing()?.id === row.id) {
-      this.resetForm();
+      this.closeForm();
     }
     await this.db.saveOtherExpense({
       ...row,
@@ -124,7 +132,7 @@ export class FinesPage {
       return;
     }
     if (this.editing()?.id === id) {
-      this.resetForm();
+      this.closeForm();
     }
     await this.db.deleteOtherExpense(id);
   }

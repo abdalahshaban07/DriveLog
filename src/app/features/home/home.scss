@@ -468,14 +468,13 @@
   box-shadow: var(--btn-press-shadow, var(--press-inset));
 }
 
-.needs,
 .coming {
   margin-block-end: var(--space-4);
 }
 
 .coming__head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
   margin-block-end: var(--space-2);
@@ -506,6 +505,9 @@
 }
 
 .coming__all {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
   color: var(--muted);
   font-size: 0.85rem;
   font-weight: 700;
@@ -544,72 +546,6 @@
 
 .coming__more:active {
   background: color-mix(in srgb, var(--text) 9%, transparent);
-}
-
-.needs__head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin-block-end: var(--space-2);
-}
-
-.needs__title {
-  margin: 0;
-  font-size: 1.05rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-
-.needs__all {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  color: var(--muted);
-  font-size: 0.85rem;
-  font-weight: 700;
-  text-decoration: none;
-}
-
-.needs__list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  border-block-start: 1px solid var(--hairline);
-}
-
-.needs__row {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-3);
-  min-height: var(--tap);
-  padding-block: var(--space-3);
-  border-block-end: 1px solid var(--hairline);
-  color: inherit;
-  text-decoration: none;
-}
-
-.needs__name {
-  min-width: 0;
-  font-weight: 700;
-}
-
-.needs__detail {
-  flex: 0 0 auto;
-  color: var(--muted);
-  font-size: 0.85rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  text-align: end;
-}
-
-.needs__row--soon .needs__detail {
-  color: var(--fuel-ink, var(--warn));
-}
-
-.needs__row--overdue .needs__detail {
-  color: var(--stop);
 }
 
 .stack-bar__track {
@@ -684,48 +620,6 @@
 .ask-entry:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
-}
-
-.vehicle-status {
-  margin-block-end: var(--space-4);
-}
-
-.vehicle-status__head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-
-.vehicle-status__head h2 {
-  margin: 0;
-  font-size: 1.05rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-
-.vehicle-status__head a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  color: var(--muted);
-  font-size: 0.85rem;
-  font-weight: 700;
-  text-decoration: none;
-}
-
-.vehicle-status__count {
-  margin: var(--space-2) 0 0;
-  font-weight: 700;
-}
-
-.vehicle-status__list {
-  list-style: none;
-  margin: var(--space-3) 0 0;
-  padding: 0;
-  display: grid;
-  gap: var(--space-2);
-  border-block-start: 1px solid var(--hairline);
 }
 
 .backup-nudge--btn {

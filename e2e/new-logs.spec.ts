@@ -99,6 +99,7 @@ test('a fine is spending only after it is paid', async ({ page }) => {
   await page.getByRole('button', { name: 'I looked today' }).click();
   await expect(page.getByText(/Last looked up/)).toBeVisible();
   const before = await rows(page, 'otherExpenses');
+  await page.getByRole('button', { name: 'Add a fine' }).click();
   await field(page, /amount/i).fill('350');
   await page.getByRole('button', { name: 'Save the fine' }).click();
   const [fine] = await added(page, 'otherExpenses', before);
@@ -148,6 +149,7 @@ test('stations that arrive late do not push away the field being typed in', asyn
   });
   await page.goto('/fill-up');
   await dismissWhatsNewIfOpen(page);
+  await page.locator('.fill-more > summary').click();
   const note = field(page, /^note/i);
   await note.click();
   // The keyboard leaves half the screen, with the field at its edge.

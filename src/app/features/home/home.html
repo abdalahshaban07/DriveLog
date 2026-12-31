@@ -206,64 +206,40 @@
           <app-quick-log (saved)="onQuickSaved()" />
         }
 
-        @if (attention().length) {
-          <section class="needs" [attr.aria-label]="i18n.t('home.needsYou')">
-            <header class="needs__head">
-              <h2 class="needs__title">{{ i18n.t('home.needsYou') }}</h2>
-              <a class="needs__all" routerLink="/upcoming">{{ i18n.t('home.seeMore') }}</a>
-            </header>
-            <ul class="needs__list">
-              @for (item of attention(); track item.id) {
-                <li>
-                  <a
-                    class="needs__row"
-                    [class.needs__row--soon]="item.tone === 'soon'"
-                    [class.needs__row--overdue]="item.tone === 'overdue'"
-                    [routerLink]="item.route"
-                  >
-                    <span class="needs__name">{{ item.title }}</span>
-                    @if (item.detail) {
-                      <span class="needs__detail">{{ item.detail }}</span>
-                    }
-                  </a>
-                </li>
-              }
-            </ul>
-          </section>
-        } @else if (upcomingTop().length) {
-          <section class="coming" [attr.aria-label]="i18n.t('home.upcoming')">
+        @if (listed().length) {
+          @let title = i18n.t(needs().length ? 'home.needsYou' : 'home.upcoming');
+          <section class="coming" [attr.aria-label]="title">
             <header class="coming__head">
               <h2 class="coming__title">
-                {{ i18n.t('home.upcoming') }}
-                <span class="coming__count">{{ upcoming().length }}</span>
+                {{ title }}
+                <span class="coming__count">{{
+                  i18n.formatNumber(needs().length || upcoming().length)
+                }}</span>
               </h2>
-              @if (upcomingMore()) {
+              @if (upcoming().length) {
                 <a class="coming__all" routerLink="/upcoming">{{ i18n.t('home.seeMore') }}</a>
               }
             </header>
             <ul class="coming__list">
-              @for (item of upcomingTop(); track item.id) {
+              @for (row of listed(); track row.id) {
                 <li>
-                  <a
-                    class="coming__link"
-                    [routerLink]="item.route"
-                    [queryParams]="comingQuery(item)"
-                  >
+                  <a class="coming__link" [routerLink]="row.route" [queryParams]="row.query">
                     <app-due-row
-                      [title]="comingTitle(item)"
-                      [meta]="comingMeta(item)"
-                      [statusLabel]="comingStatus(item)"
-                      [statusSub]="comingKmSub(item)"
-                      [status]="item.status"
-                      [kind]="comingKind(item)"
+                      [title]="row.title"
+                      [meta]="row.meta"
+                      [statusLabel]="row.statusLabel"
+                      [statusSub]="row.statusSub"
+                      [status]="row.status"
+                      [kind]="row.kind"
                     />
                   </a>
                 </li>
               }
             </ul>
-            @if (upcomingMore()) {
-              <a class="coming__more" routerLink="/upcoming">
-                {{ i18n.t('home.seeAllUpcoming', { count: upcoming().length }) }}
+            @if (healthAttention(); as count) {
+              <a class="coming__more" routerLink="/health">
+                {{ i18n.t('home.vehicleStatus') }}:
+                {{ i18n.t(count === 1 ? 'health.attentionOne' : 'health.attentionCount', { count }) }}
               </a>
             }
           </section>
@@ -282,31 +258,6 @@
             <span>{{ i18n.t('home.askHint') }}</span>
           </span>
         </a>
-
-        @if (healthAttention() > 0) {
-          <section class="vehicle-status" [attr.aria-label]="i18n.t('home.vehicleStatus')">
-            <header class="vehicle-status__head">
-              <h2>{{ i18n.t('home.vehicleStatus') }}</h2>
-              <a routerLink="/health">{{ i18n.t('health.viewAll') }}</a>
-            </header>
-            <p class="vehicle-status__count">
-              {{
-                i18n.t(healthAttention() === 1 ? 'health.attentionOne' : 'health.attentionCount', {
-                  count: healthAttention(),
-                })
-              }}
-            </p>
-            @if (healthTop().length) {
-              <ul class="vehicle-status__list">
-                @for (item of healthTop(); track item.partDefinitionId) {
-                  <li>
-                    <app-health-row [item]="item" />
-                  </li>
-                }
-              </ul>
-            }
-          </section>
-        }
 
         <app-season-card />
 

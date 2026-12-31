@@ -1,7 +1,7 @@
 /**
- * A fingerprint of everything that only an APK can bring: the Android project, its plugins,
- * and the files that an update leaves out. The APK and every update carry it, and the app
- * takes only updates with its own (WebUpdate.java).
+ * A fingerprint of everything that only an APK can bring: the Android project and its
+ * plugins. The APK and every update carry it, and the app takes only updates with its own
+ * (WebUpdate.java).
  *
  *   node scripts/native-code.mjs           writes it next to the built pages
  *   node scripts/native-code.mjs --print   only prints it
@@ -26,7 +26,6 @@ export function nativeCode() {
       ':!android/app/src/test',
       'capacitor.config.ts',
       'native/public',
-      'scripts/ocr-models.mjs',
     ],
     { cwd: root, encoding: 'utf8' },
   );

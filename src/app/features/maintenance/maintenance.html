@@ -15,6 +15,185 @@
   }
   <app-section-tabs [tabs]="sectionTabs" [ariaLabel]="i18n.t('maint.title')" />
 
+  @if (formOpen()) {
+    <section
+      #serviceForm
+      tabindex="-1"
+      class="card card--paper stack maint-form"
+      [attr.aria-label]="i18n.t('maint.add')"
+    >
+      @if (editId()) {
+        <div class="maint-form__edit" role="status">
+          <p class="maint-form__edit-label">{{ i18n.t('maint.editing') }}</p>
+          <button type="button" class="ghost" (click)="closeForm()">
+            {{ i18n.t('maint.cancelEdit') }}
+          </button>
+        </div>
+      }
+
+      <div class="maint-form__intro">
+        @if (editId()) {
+          <p class="maint-form__hint">{{ i18n.t('maint.editHint') }}</p>
+          <button type="button" class="ghost maint-form__new" (click)="startNewService(partId())">
+            + {{ newServiceLabel() }}
+          </button>
+        } @else {
+          <div class="maint-form__head">
+            <h2 class="section-title">{{ newServiceLabel() }}</h2>
+            <button
+              type="button"
+              class="icon-action"
+              [attr.aria-label]="i18n.t('common.cancel')"
+              (click)="closeForm()"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17" /></svg>
+            </button>
+          </div>
+          <p class="maint-form__hint">{{ i18n.t('maint.newHint') }}</p>
+        }
+      </div>
+
+      <div class="maint-form__essentials">
+        <app-select-field
+          [label]="i18n.t('maint.step.part')"
+          [options]="freeOptions()[0]!"
+          [(value)]="partId"
+        />
+        <p class="maint-form__link-row">
+          <a routerLink="/parts/custom" class="maint-form__link">{{
+            i18n.t('parts.addCustomCta')
+          }}</a>
+        </p>
+
+        <div class="maint-form__pair">
+          <app-numeric-field
+            [label]="i18n.t('maint.step.odo')"
+            [(value)]="odometer"
+            [error]="odoError()"
+          />
+          <app-date-field [label]="i18n.t('maint.step.date')" [(value)]="date" />
+        </div>
+        <app-numeric-field
+          [label]="i18n.t('maint.step.cost')"
+          [(value)]="cost"
+          [error]="costError()"
+        />
+      </div>
+
+      <div class="maint-form__pair">
+        <app-text-field [label]="i18n.t('maint.step.brand')" [(value)]="partModel" />
+        <app-select-field
+          [label]="i18n.t('maint.step.condition')"
+          [options]="conditionOptions()"
+          [(value)]="condition"
+        />
+      </div>
+      <div class="maint-form__pair">
+        <app-numeric-field [label]="i18n.t('maint.dueKm')" [(value)]="dueKm" />
+        <app-date-field [label]="i18n.t('maint.dueDate')" [(value)]="dueDate" mode="due" />
+      </div>
+      @if (intervalHint()) {
+        <p class="maint-form__hint">{{ intervalHint() }}</p>
+      }
+      @for (extra of extras(); track $index; let i = $index) {
+        <fieldset class="visit-part">
+          <legend>{{ i18n.t('maint.visit.part', { n: i + 2 }) }}</legend>
+          <app-select-field
+            [label]="i18n.t('maint.step.part')"
+            [options]="freeOptions()[i + 1]!"
+            [value]="extra.partId"
+            (valueChange)="setExtraPart(i, $event)"
+          />
+          <div class="maint-form__pair">
+            <app-numeric-field
+              [label]="i18n.t('maint.step.cost')"
+              [value]="extra.cost"
+              [error]="extraCostError(extra)"
+              (valueChange)="setExtra(i, { cost: $event })"
+            />
+            <app-text-field
+              [label]="i18n.t('maint.step.brand')"
+              [value]="extra.brand"
+              (valueChange)="setExtra(i, { brand: $event })"
+            />
+          </div>
+          <div class="maint-form__pair">
+            <app-numeric-field
+              [label]="i18n.t('maint.dueKm')"
+              [value]="extra.dueKm"
+              (valueChange)="setExtra(i, { dueKm: $event })"
+            />
+            <app-date-field
+              [label]="i18n.t('maint.dueDate')"
+              [value]="extra.dueDate"
+              mode="due"
+              (valueChange)="setExtra(i, { dueDate: $event })"
+            />
+          </div>
+          <button type="button" class="ghost" (click)="removeExtra(i)">
+            {{ i18n.t('maint.visit.remove') }}
+          </button>
+        </fieldset>
+      }
+      @if (!editId()) {
+        <button type="button" class="ghost-btn" (click)="addExtra()">
+          + {{ i18n.t('maint.visit.add') }}
+        </button>
+      }
+      @if (extras().length) {
+        <p class="visit-total" role="status">
+          <span>{{ i18n.t('maint.visit.total') }}</span>
+          <strong><bdi dir="ltr">{{ formatMoney(visitTotal()) }}</bdi></strong>
+        </p>
+      }
+      <app-text-field [label]="i18n.t('maint.step.notes')" [(value)]="note" [multiline]="true" />
+    </section>
+
+    <div class="maint-form__save">
+      <app-primary-button
+        [label]="editId() ? i18n.t('maint.saveCorrection') : i18n.t('maint.saveNewService')"
+        [disabled]="!canSave() || saving()"
+        [stretch]="true"
+        type="submit"
+      />
+      @if (!canSave() && !saving()) {
+        <p class="save-hint" role="status">{{ i18n.t('common.completeFields') }}</p>
+      }
+    </div>
+
+    @if (editId()) {
+      <section
+        class="card stack revisions card--pad-sm"
+        [attr.aria-label]="i18n.t('revision.title')"
+      >
+        <h2 class="section-title">{{ i18n.t('revision.title') }}</h2>
+        @if (!revisions().length) {
+          <p>{{ i18n.t('revision.empty') }}</p>
+        }
+        @for (revision of revisions(); track revision.id) {
+          <div class="revision-entry">
+            <strong>{{ revisionTime(revision.savedAt) }}</strong>
+            <p>{{ i18n.t('revision.date') }}: {{ i18n.formatDate(revision.snapshot.date) }}</p>
+            <p>
+              {{ revision.snapshot.partModel || rowLabel(revision.snapshot) }} ·
+              {{ formatMoney(revision.snapshot.cost) }}
+            </p>
+            <p>
+              {{ i18n.formatNumber(revision.snapshot.odometer, { maximumFractionDigits: 0 }) }}
+              {{ i18n.t('common.km') }}
+            </p>
+            <button type="button" class="ghost" (click)="pendingRestore.set(revision.id)">
+              {{ i18n.t('revision.restore') }}
+            </button>
+          </div>
+        }
+        @if (restoreError()) {
+          <p role="alert">{{ i18n.t('revision.failed') }}</p>
+        }
+      </section>
+    }
+  }
+
   @if (feastNudge(); as text) {
     <p class="maint-holiday" role="status">{{ text }}</p>
   } @else if (holidayNudge(); as h) {
@@ -42,177 +221,16 @@
             <span class="maint-due__meta">{{ dueMeta(d) }}</span>
           </div>
           <span class="maint-due__state">{{ dueStateLabel(d.status) }}</span>
+          @if (partDue(d); as part) {
+            <button type="button" class="maint-due__log" (click)="startNewService(part)">
+              {{ i18n.t('maint.logIt') }}
+            </button>
+          }
         </div>
       }
     </section>
   }
 
-  <section
-    #serviceForm
-    tabindex="-1"
-    class="card card--paper stack maint-form"
-    [attr.aria-label]="i18n.t('maint.add')"
-  >
-    @if (editId()) {
-      <div class="maint-form__edit" role="status">
-        <p class="maint-form__edit-label">{{ i18n.t('maint.editing') }}</p>
-        <button type="button" class="ghost" (click)="startNewService()">
-          {{ i18n.t('maint.cancelEdit') }}
-        </button>
-      </div>
-    }
-
-    <div class="maint-form__intro">
-      @if (editId()) {
-        <p class="maint-form__hint">{{ i18n.t('maint.editHint') }}</p>
-        <button type="button" class="ghost maint-form__new" (click)="startNewService(partId())">
-          + {{ newServiceLabel() }}
-        </button>
-      } @else {
-        <h2 class="section-title">{{ newServiceLabel() }}</h2>
-        <p class="maint-form__hint">{{ i18n.t('maint.newHint') }}</p>
-      }
-    </div>
-
-    <div class="maint-form__essentials">
-      <app-select-field
-        [label]="i18n.t('maint.step.part')"
-        [options]="freeOptions()[0]!"
-        [(value)]="partId"
-      />
-      <p class="maint-form__link-row">
-        <a routerLink="/parts/custom" class="maint-form__link">{{
-          i18n.t('parts.addCustomCta')
-        }}</a>
-      </p>
-
-      <div class="maint-form__pair">
-        <app-numeric-field
-          [label]="i18n.t('maint.step.odo')"
-          [(value)]="odometer"
-          [error]="odoError()"
-        />
-        <app-date-field [label]="i18n.t('maint.step.date')" [(value)]="date" />
-      </div>
-      <app-numeric-field
-        [label]="i18n.t('maint.step.cost')"
-        [(value)]="cost"
-        [error]="costError()"
-      />
-    </div>
-
-    <div class="maint-form__pair">
-      <app-text-field [label]="i18n.t('maint.step.brand')" [(value)]="partModel" />
-      <app-select-field
-        [label]="i18n.t('maint.step.condition')"
-        [options]="conditionOptions()"
-        [(value)]="condition"
-      />
-    </div>
-    <div class="maint-form__pair">
-      <app-numeric-field [label]="i18n.t('maint.dueKm')" [(value)]="dueKm" />
-      <app-date-field [label]="i18n.t('maint.dueDate')" [(value)]="dueDate" mode="due" />
-    </div>
-    @if (intervalHint()) {
-      <p class="maint-form__hint">{{ intervalHint() }}</p>
-    }
-    @for (extra of extras(); track $index; let i = $index) {
-      <fieldset class="visit-part">
-        <legend>{{ i18n.t('maint.visit.part', { n: i + 2 }) }}</legend>
-        <app-select-field
-          [label]="i18n.t('maint.step.part')"
-          [options]="freeOptions()[i + 1]!"
-          [value]="extra.partId"
-          (valueChange)="setExtraPart(i, $event)"
-        />
-        <div class="maint-form__pair">
-          <app-numeric-field
-            [label]="i18n.t('maint.step.cost')"
-            [value]="extra.cost"
-            [error]="extraCostError(extra)"
-            (valueChange)="setExtra(i, { cost: $event })"
-          />
-          <app-text-field
-            [label]="i18n.t('maint.step.brand')"
-            [value]="extra.brand"
-            (valueChange)="setExtra(i, { brand: $event })"
-          />
-        </div>
-        <div class="maint-form__pair">
-          <app-numeric-field
-            [label]="i18n.t('maint.dueKm')"
-            [value]="extra.dueKm"
-            (valueChange)="setExtra(i, { dueKm: $event })"
-          />
-          <app-date-field
-            [label]="i18n.t('maint.dueDate')"
-            [value]="extra.dueDate"
-            mode="due"
-            (valueChange)="setExtra(i, { dueDate: $event })"
-          />
-        </div>
-        <button type="button" class="ghost" (click)="removeExtra(i)">
-          {{ i18n.t('maint.visit.remove') }}
-        </button>
-      </fieldset>
-    }
-    @if (!editId()) {
-      <button type="button" class="ghost-btn" (click)="addExtra()">
-        + {{ i18n.t('maint.visit.add') }}
-      </button>
-    }
-    @if (extras().length) {
-      <p class="visit-total" role="status">
-        <span>{{ i18n.t('maint.visit.total') }}</span>
-        <strong><bdi dir="ltr">{{ formatMoney(visitTotal()) }}</bdi></strong>
-      </p>
-    }
-    <app-text-field [label]="i18n.t('maint.step.notes')" [(value)]="note" [multiline]="true" />
-  </section>
-
-  <div class="maint-form__save">
-    <app-primary-button
-      [label]="editId() ? i18n.t('maint.saveCorrection') : i18n.t('maint.saveNewService')"
-      [disabled]="!canSave() || saving()"
-      [stretch]="true"
-      type="submit"
-    />
-    @if (!canSave() && !saving()) {
-      <p class="save-hint" role="status">{{ i18n.t('common.completeFields') }}</p>
-    }
-  </div>
-
-  @if (editId()) {
-    <section
-      class="card stack revisions card--pad-sm"
-      [attr.aria-label]="i18n.t('revision.title')"
-    >
-      <h2 class="section-title">{{ i18n.t('revision.title') }}</h2>
-      @if (!revisions().length) {
-        <p>{{ i18n.t('revision.empty') }}</p>
-      }
-      @for (revision of revisions(); track revision.id) {
-        <div class="revision-entry">
-          <strong>{{ revisionTime(revision.savedAt) }}</strong>
-          <p>{{ i18n.t('revision.date') }}: {{ i18n.formatDate(revision.snapshot.date) }}</p>
-          <p>
-            {{ revision.snapshot.partModel || rowLabel(revision.snapshot) }} ·
-            {{ formatMoney(revision.snapshot.cost) }}
-          </p>
-          <p>
-            {{ i18n.formatNumber(revision.snapshot.odometer, { maximumFractionDigits: 0 }) }}
-            {{ i18n.t('common.km') }}
-          </p>
-          <button type="button" class="ghost" (click)="pendingRestore.set(revision.id)">
-            {{ i18n.t('revision.restore') }}
-          </button>
-        </div>
-      }
-      @if (restoreError()) {
-        <p role="alert">{{ i18n.t('revision.failed') }}</p>
-      }
-    </section>
-  }
   @if (pendingRestore()) {
     <app-confirm-bar
       [message]="i18n.t('revision.confirm')"
@@ -230,8 +248,13 @@
   } @else {
     <ul class="maint-list list-reveal">
       @for (m of recentHistory(); track m.id) {
-        <li class="maint-row">
-          <button type="button" class="maint-row__link" (click)="startEdit(m)">
+        <li class="maint-row" [class.maint-row--open]="openRow() === m.id">
+          <button
+            type="button"
+            class="maint-row__link"
+            [attr.aria-expanded]="openRow() === m.id"
+            (click)="openRow.set(openRow() === m.id ? null : m.id)"
+          >
             <span class="maint-day">
               <strong>{{ dayNumber(m.date) }}</strong>
               <span>{{ monthShort(m.date) }}</span>
@@ -248,45 +271,60 @@
             @if (m.cost != null) {
               <strong class="maint-row__cost">{{ formatMoney(m.cost) }}</strong>
             }
+            <svg class="maint-row__more" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
           </button>
-          <div class="maint-row__icons">
-            <button
-              type="button"
-              class="maint-row__new"
-              (click)="startNewService(m.partDefinitionId)"
-            >
-              + {{ newServiceFor(m) }}
-            </button>
-            <button
-              type="button"
-              class="icon-action"
-              [attr.aria-label]="i18n.t('maint.correctRecord')"
-              (click)="startEdit(m)"
-            >
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M12 20h9" />
-                <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
-              </svg>
-            </button>
-            <button
-              type="button"
-              class="icon-action icon-action--danger"
-              [attr.aria-label]="i18n.t('maint.delete')"
-              (click)="askDelete(m.id)"
-            >
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M3 6h18" />
-                <path d="M8 6V4h8v2" />
-                <path d="M19 6l-1 14H6L5 6" />
-              </svg>
-            </button>
-          </div>
+          @if (openRow() === m.id) {
+            <div class="maint-row__icons">
+              <button
+                type="button"
+                class="maint-row__new"
+                (click)="startNewService(m.partDefinitionId)"
+              >
+                + {{ newServiceFor(m) }}
+              </button>
+              <button
+                type="button"
+                class="icon-action"
+                [attr.aria-label]="i18n.t('maint.correctRecord')"
+                (click)="startEdit(m)"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 20h9" />
+                  <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                class="icon-action icon-action--danger"
+                [attr.aria-label]="i18n.t('maint.delete')"
+                (click)="askDelete(m.id)"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M3 6h18" />
+                  <path d="M8 6V4h8v2" />
+                  <path d="M19 6l-1 14H6L5 6" />
+                </svg>
+              </button>
+            </div>
+          }
         </li>
       }
     </ul>
     @if (hasMoreHistory()) {
       <a routerLink="/history/maintenance" class="maint-see-all">{{ i18n.t('maint.seeAll') }}</a>
     }
+  }
+
+  @if (!formOpen()) {
+    <div class="dock">
+      <app-primary-button
+        [label]="i18n.t('maint.newService')"
+        [stretch]="true"
+        (pressed)="openForm()"
+      />
+    </div>
   }
 
   @if (pendingDelete()) {

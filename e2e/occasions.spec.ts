@@ -96,6 +96,7 @@ test('a trip is held against what is due by km, and its fuel is worked out', asy
   await ownCarOn(page, '2027-01-03');
   await open(page, '/pre-trip');
   const trip = page.locator('app-trip-check');
+  await page.getByRole('tab', { name: 'Trip cost' }).click();
   await trip.getByLabel('How many km, there and back?').fill('10');
   await expect(trip).toContainText('No service comes due on this trip.');
   await trip.getByLabel('How many km, there and back?').fill('4000');

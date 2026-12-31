@@ -21,12 +21,12 @@ import {
   type WeatherNow,
 } from '../../data/remote';
 import { todayDateOnly } from '../../domain/dues';
-import { nextExpiringDoc, vaultExpiryForKind } from '../../domain/vehicle-docs';
-import { daysUntil, inActivePeriod, periodTotals } from '../../domain/expense-period';
+import { nextExpiringDoc } from '../../domain/vehicle-docs';
+import { inActivePeriod, periodTotals } from '../../domain/expense-period';
 import { fuelBoard, fuelDashboardMetrics, sparklineGeometry } from '../../domain/fuel-dashboard';
 import { tankEconomyVsAvg, TANK_ECONOMY_FLAT_PCT } from '../../domain/economy';
 import { type DateWindow } from '../../domain/insights';
-import type { Car, ExpenseCategory, ExpensePeriod } from '../../domain/models';
+import type { Car, DueStatus, ExpenseCategory, ExpensePeriod } from '../../domain/models';
 import { buildUpcoming, upcomingKmLabel, upcomingMeta, upcomingStatusLabel, upcomingTitle, type UpcomingItem } from '../../domain/upcoming';
 import { reminderLimits } from '../../domain/reminder-limits';
 import { SAMPLE_CAR_ID } from '../../domain/sample-data';
@@ -39,10 +39,11 @@ import { buildReportBrief, recurringBreakdownCount } from '../../domain/smart-re
 import { rangeBoundsForPreset, type HistoryRangePreset } from '../../domain/export-history';
 import { lastPeriod } from '../../domain/occasions';
 import { pageLinePeriod, type PageLineId } from '../../domain/page-line';
+import { partDefinitionLabel } from '../../domain/part-name';
 import { homeHealthSummary } from '../../domain/vehicle-facts';
+import type { HealthItem } from '../../domain/vehicle-health';
 import { I18n } from '../../i18n/i18n';
 import { DueRow } from '../../ui/due-row';
-import { HealthRow } from '../../ui/health-row/health-row';
 import type { MsgKey } from '../../i18n/en';
 import { AutoBackup } from '../../pwa/auto-backup';
 import { InstallPwa } from '../../pwa/install-pwa';
@@ -63,22 +64,17 @@ import { YearCard } from './cards/year-card/year-card';
 import { HomeCharts } from './home-charts';
 
 type HomeView = 'dashboard' | 'reports' | 'charts';
-type AttentionTone = 'soon' | 'overdue';
-type PaperTone = 'plain' | AttentionTone;
-
-interface AttentionRow {
+/** One line of what needs the driver, or of what comes next. */
+interface NeedRow {
   id: string;
   title: string;
-  detail: string;
-  tone: AttentionTone;
-  route: string;
-}
-
-interface PaperLine {
-  id: 'license' | 'registration';
-  name: string;
-  value: string;
-  tone: PaperTone;
+  meta: string;
+  status: DueStatus;
+  statusLabel: string;
+  statusSub: string;
+  kind: 'service' | 'paper';
+  route: string | string[];
+  query: Record<string, string> | null;
 }
 
 /** The weather outlives the page: coming back to Home asks for nothing for a while. */
@@ -102,7 +98,6 @@ let recentWeather: { at: number; now: WeatherNow } | null = null;
     SeasonCard,
     YearCard,
     QuickLog,
-    HealthRow,
     DueRow,
     WeatherTipCard,
     PageLine,
@@ -295,16 +290,18 @@ export class HomePage {
       fills: this.db.fillUps(),
       maintenance: this.db.maintenance(),
     });
-    const routes: Record<(typeof draft)[number]['id'], { labelKey: MsgKey; route: string }> = {
+    const routes: Record<
+      (typeof draft)[number]['id'],
+      { labelKey: MsgKey; route: string; query?: Record<string, string> }
+    > = {
       car: { labelKey: 'home.checklist.car', route: '/settings/car' },
       fill: { labelKey: 'home.checklist.fillUp', route: '/fill-up' },
-      due: { labelKey: 'home.checklist.due', route: '/maintenance' },
+      due: { labelKey: 'home.checklist.due', route: '/maintenance', query: { add: '1' } },
     };
     return draft.map((d) => ({
       id: d.id,
       done: d.done,
-      labelKey: routes[d.id].labelKey,
-      route: routes[d.id].route,
+      ...routes[d.id],
     }));
   });
   readonly showChecklist = computed(() =>
@@ -361,7 +358,8 @@ export class HomePage {
     if (this.showChecklist()) return 'checklist';
     const nextDoc = this.nextVaultDoc();
     const alreadyListed =
-      nextDoc != null && this.attention().some((row) => row.id === nextDoc.kind);
+      nextDoc != null &&
+      this.upcoming().some((row) => row.status !== 'future' && row.docKind === nextDoc.kind);
     if (nextDoc && !alreadyListed) return 'vault';
     if (this.showInstallCard()) return 'install';
     return null;
@@ -409,36 +407,70 @@ export class HomePage {
       limits: reminderLimits(this.db.settings()),
     });
   });
-  /** Home shows the next three; the full list lives on /upcoming. */
-  readonly upcomingTop = computed(() => this.upcoming().slice(0, 3));
-  readonly upcomingMore = computed(() => this.upcoming().length > 3);
   readonly healthSummary = computed(() => homeHealthSummary(this.db));
   readonly healthAttention = computed(() => this.healthSummary().attention);
-  readonly healthTop = computed(() => this.healthSummary().top);
-  /** Dated papers only. Part health stays in the vehicle-status block. */
-  readonly attention = computed((): AttentionRow[] => {
-    const car = this.db.car();
-    if (!car) {
-      return [];
-    }
-    return this.paperLines(car)
-      .filter((paper): paper is PaperLine & { tone: AttentionTone } => paper.tone !== 'plain')
-      .sort((a, b) => this.paperRank(a.tone) - this.paperRank(b.tone))
-      .map((paper) => ({
-        id: paper.id,
-        title: paper.name,
-        detail: paper.value,
-        tone: paper.tone,
-        route: '/vault',
-      }));
+  /** Dates, papers and parts in one list, each of them once, the late ones first. */
+  readonly needs = computed((): NeedRow[] => {
+    const due = this.upcoming()
+      .filter((item) => item.status !== 'future')
+      .map((item) => this.dueRow(item));
+    const named = new Set(due.map((row) => row.title));
+    const parts = (this.healthSummary().facts?.healthItems ?? [])
+      .filter((item) => item.status !== 'good' && item.status !== 'unknown')
+      .map((item) => this.partRow(item))
+      .filter((row) => !named.has(row.title));
+    return [...due, ...parts].sort(
+      (a, b) => Number(b.status === 'overdue') - Number(a.status === 'overdue'),
+    );
   });
+  /** Four that need the driver, or the next three when nothing does. */
+  readonly listed = computed((): NeedRow[] =>
+    this.needs().length
+      ? this.needs().slice(0, 4)
+      : this.upcoming()
+          .slice(0, 3)
+          .map((item) => this.dueRow(item)),
+  );
+
+  private dueRow(item: UpcomingItem): NeedRow {
+    return {
+      id: item.id,
+      title: this.comingTitle(item),
+      meta: upcomingMeta(item, (day) => this.i18n.formatDate(day)),
+      status: item.status,
+      statusLabel: this.comingStatus(item),
+      statusSub: this.comingKmSub(item),
+      kind: item.maintenanceId ? 'service' : 'paper',
+      route: item.route,
+      query: item.maintenanceId ? { serviceFor: item.maintenanceId } : null,
+    };
+  }
+
+  private partRow(item: HealthItem): NeedRow {
+    const km = item.remainingKm;
+    const n = (value: number) => this.i18n.formatNumber(value, { maximumFractionDigits: 0 });
+    return {
+      id: `part-${item.partDefinitionId}`,
+      title: partDefinitionLabel(item.part, (key) => this.i18n.t(key as MsgKey)),
+      meta: item.lastServiceDate
+        ? `${this.i18n.t('health.detail.lastService')} ${this.i18n.formatDate(item.lastServiceDate)}`
+        : '',
+      status: item.status === 'soon' || item.status === 'inspect' ? 'dueSoon' : 'overdue',
+      statusLabel: this.i18n.t(`health.status.${item.status}` as MsgKey),
+      statusSub:
+        km == null
+          ? ''
+          : km < 0
+            ? this.i18n.t('health.row.overdueKm', { n: n(-km) })
+            : `${n(km)} ${this.i18n.t('common.km')}`,
+      kind: 'service',
+      route: ['/health', item.partDefinitionId],
+      query: null,
+    };
+  }
 
   comingTitle(item: UpcomingItem): string {
     return upcomingTitle(item, this.db.maintenance(), this.db.catalog(), this.comingTranslate);
-  }
-
-  comingMeta(item: UpcomingItem): string {
-    return upcomingMeta(item, (day) => this.i18n.formatDate(day));
   }
 
   comingStatus(item: UpcomingItem): string {
@@ -449,14 +481,6 @@ export class HomePage {
     return item.dueDate && item.dueKm != null
       ? upcomingKmLabel(item, this.db.car()?.currentOdometer ?? 0, this.comingTranslate)
       : '';
-  }
-
-  comingKind(item: UpcomingItem): 'service' | 'paper' {
-    return item.maintenanceId ? 'service' : 'paper';
-  }
-
-  comingQuery(item: UpcomingItem): Record<string, string> | null {
-    return item.maintenanceId ? { serviceFor: item.maintenanceId } : null;
   }
 
   private readonly comingTranslate = (key: string, params?: Record<string, number>): string =>
@@ -569,66 +593,6 @@ export class HomePage {
         return _exhaustive;
       }
     }
-  }
-
-  paperLines(car: Car): PaperLine[] {
-    const kinds = [
-      { id: 'license' as const, key: 'due.license' as const },
-      { id: 'registration' as const, key: 'due.registration' as const },
-    ];
-    return kinds.map((kind) => {
-      const days = this.licenseDays(this.paperExpiry(car, kind.id));
-      const status = this.licenseStatus(days);
-      const tone: PaperTone = status === 'soon' || status === 'overdue' ? status : 'plain';
-      return {
-        id: kind.id,
-        name: this.i18n.t(kind.key),
-        value: this.paperValue(days),
-        tone,
-      };
-    });
-  }
-
-  private paperExpiry(car: Car, kind: 'license' | 'registration'): string | undefined {
-    const onCar = kind === 'license' ? car.licenseExpiry : car.registrationExpiry;
-    if (car.id !== this.activeCarId()) {
-      return onCar;
-    }
-    return vaultExpiryForKind(this.db.vehicleDocuments(), kind) ?? onCar;
-  }
-
-  private paperValue(days: number | null): string {
-    if (days == null) {
-      return this.i18n.t('home.license.missing');
-    }
-    const n = this.i18n.formatNumber(Math.abs(days), { maximumFractionDigits: 0 });
-    return days < 0
-      ? this.i18n.t('vault.daysOver', { days: n })
-      : this.i18n.t('home.license.days', { days: n });
-  }
-
-  private paperRank(tone: AttentionTone): number {
-    return tone === 'overdue' ? 0 : 1;
-  }
-
-  licenseDays(expiry?: string): number | null {
-    if (!expiry) {
-      return null;
-    }
-    return daysUntil(expiry, todayDateOnly());
-  }
-
-  licenseStatus(days: number | null): 'missing' | 'overdue' | 'soon' | 'ok' {
-    if (days == null) {
-      return 'missing';
-    }
-    if (days < 0) {
-      return 'overdue';
-    }
-    if (days <= 30) {
-      return 'soon';
-    }
-    return 'ok';
   }
 
   formatMoney(value: number): string {

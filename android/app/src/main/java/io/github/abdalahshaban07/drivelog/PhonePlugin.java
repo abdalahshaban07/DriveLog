@@ -26,6 +26,23 @@ public class PhonePlugin extends Plugin {
     private Integer barColor;
     private boolean darkPage;
 
+    @Override
+    public void load() {
+        // Also for a download that Android started by itself while the app is open.
+        WebUpdate.watch((done, total) -> {
+            JSObject at = new JSObject();
+            at.put("done", done);
+            at.put("total", total);
+            notifyListeners("pagesProgress", at);
+        });
+    }
+
+    @Override
+    protected void handleOnDestroy() {
+        WebUpdate.watch((done, total) -> {});
+        super.handleOnDestroy();
+    }
+
     @PluginMethod
     public void paintBars(PluginCall call) {
         int color = Color.parseColor(call.getString("color", "#0b0d10"));
@@ -149,11 +166,15 @@ public class PhonePlugin extends Plugin {
         call.resolve();
     }
 
+    /** With `ifDue` it asks at most once in a while. */
     @PluginMethod
     public void lookForPages(PluginCall call) {
+        boolean ifDue = call.getBoolean("ifDue", false);
         new Thread(() -> {
             try {
-                WebUpdate.look(getContext());
+                if (!ifDue || WebUpdate.isTimeToLook(getContext())) {
+                    WebUpdate.look(getContext());
+                }
                 call.resolve(pages());
             } catch (IOException e) {
                 call.reject("could not look for new pages", e);

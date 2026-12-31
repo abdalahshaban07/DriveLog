@@ -34,13 +34,6 @@
         <p class="budget__amount">{{ money(picture().figureAmount) }}</p>
       }
 
-      @if (summary().eligible90 > 0) {
-        <p class="budget__aside">
-          {{ money(summary().eligible90) }}
-          <span>{{ i18n.t('budget.upcoming90') }}</span>
-        </p>
-      }
-
       @if (summary().monthlyBudget != null) {
         <div
           class="budget__meter"
@@ -67,22 +60,20 @@
           }
         </p>
       }
+      @if (summary().monthUnknown > 0) {
+        <p class="budget__meter-meta">
+          {{ i18n.t('budget.unpriced', { count: summary().monthUnknown }) }}
+        </p>
+      }
     </section>
 
     <div class="budget__tiles">
-      <article class="budget__tile">
-        <span class="budget__tile-label">{{ i18n.t('budget.spent') }}</span>
-        <strong class="budget__tile-value">{{ money(summary().spent) }}</strong>
-        @if (summary().monthUnknown > 0) {
-          <span class="budget__tile-note">{{
-            i18n.t('budget.unpriced', { count: summary().monthUnknown })
-          }}</span>
-        }
-      </article>
-      <article class="budget__tile">
-        <span class="budget__tile-label">{{ i18n.t('budget.upcoming90') }}</span>
-        <strong class="budget__tile-value">{{ money(summary().eligible90) }}</strong>
-      </article>
+      @if (summary().monthlyBudget == null) {
+        <article class="budget__tile">
+          <span class="budget__tile-label">{{ i18n.t('budget.spent') }}</span>
+          <strong class="budget__tile-value">{{ money(summary().spent) }}</strong>
+        </article>
+      }
       <article class="budget__tile">
         <span class="budget__tile-label">{{ i18n.t('budget.historyAvg') }}</span>
         <strong class="budget__tile-value">
@@ -206,23 +197,21 @@
       }
     </section>
 
-    <section class="card budget__panel" [attr.aria-label]="i18n.t('budget.plan')">
-      <header class="budget__panel-head">
-        <h2>{{ i18n.t('budget.plan') }}</h2>
-      </header>
-      <p class="budget__note">{{ i18n.t('budget.planHint') }}</p>
-      <div class="budget__fields">
-        <app-numeric-field [label]="i18n.t('budget.monthly')" [(value)]="budgetMonthly" />
-        <app-numeric-field [label]="i18n.t('budget.reserveTarget')" [(value)]="reserveTarget" />
-        <app-numeric-field [label]="i18n.t('budget.reserveBalance')" [(value)]="reserveBalance" />
+    <details class="disclosure" [open]="!planned">
+      <summary>{{ i18n.t('budget.plan') }}</summary>
+      <div class="disclosure__body">
+        <p class="budget__note">{{ i18n.t('budget.planHint') }}</p>
+        <div class="budget__fields">
+          <app-numeric-field [label]="i18n.t('budget.monthly')" [(value)]="budgetMonthly" />
+          <app-numeric-field [label]="i18n.t('budget.reserveTarget')" [(value)]="reserveTarget" />
+          <app-numeric-field [label]="i18n.t('budget.reserveBalance')" [(value)]="reserveBalance" />
+        </div>
+        @if (justSaved() && clean()) {
+          <p class="budget__note budget__note--ok" role="status">{{ i18n.t('budget.saved') }}</p>
+        }
+        <app-primary-button [label]="i18n.t('budget.save')" [stretch]="true" (pressed)="save()" />
       </div>
-      @if (justSaved() && clean()) {
-        <p class="budget__note budget__note--ok" role="status">{{ i18n.t('budget.saved') }}</p>
-      }
-    </section>
-    <div class="budget__save">
-      <app-primary-button [label]="i18n.t('budget.save')" [stretch]="true" (pressed)="save()" />
-    </div>
+    </details>
   } @else {
     <p class="empty-state">{{ i18n.t('budget.notEnoughData') }}</p>
   }

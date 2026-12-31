@@ -7,54 +7,62 @@
     <app-page-line page="breakdowns" />
   </app-page-header>
 
-  <section class="card stack" [attr.aria-label]="i18n.t('breakdowns.form')">
-    @if (editId()) {
-      <p class="label">{{ i18n.t('breakdowns.editing') }}</p>
-    }
-    <app-text-field
-      [label]="i18n.t('breakdowns.symptom')"
-      [(value)]="symptom"
-      [error]="symptomError()"
-    />
-    <div class="pair">
-      <app-numeric-field
-        [label]="i18n.t('breakdowns.cost')"
-        [(value)]="repairCost"
-        [error]="costError()"
+  @if (formOpen()) {
+    <section class="card stack" [attr.aria-label]="i18n.t('breakdowns.form')">
+      @if (editId()) {
+        <p class="label">{{ i18n.t('breakdowns.editing') }}</p>
+      }
+      <app-text-field
+        [label]="i18n.t('breakdowns.symptom')"
+        [(value)]="symptom"
+        [error]="symptomError()"
       />
-      <app-date-field [label]="i18n.t('breakdowns.date')" [(value)]="date" />
-    </div>
-    <app-numeric-field
-      [label]="i18n.t('breakdowns.odometer')"
-      [(value)]="odometer"
-      [error]="odoError()"
-    />
-    <app-text-field [label]="i18n.t('breakdowns.shop')" [(value)]="shopName" />
-    <app-select-field
-      [label]="i18n.t('breakdowns.category')"
-      [options]="categoryOptions()"
-      [value]="category()"
-      (valueChange)="category.set($any($event))"
-    />
-    <app-text-field
-      [label]="i18n.t('breakdowns.note')"
-      [(value)]="note"
-      [multiline]="true"
-    />
-  </section>
-  <div class="form-actions dock">
-    @if (editId()) {
-      <button type="button" class="ghost-btn" (click)="resetForm()">
+      <div class="pair">
+        <app-numeric-field
+          [label]="i18n.t('breakdowns.cost')"
+          [(value)]="repairCost"
+          [error]="costError()"
+        />
+        <app-date-field [label]="i18n.t('breakdowns.date')" [(value)]="date" />
+      </div>
+      <app-numeric-field
+        [label]="i18n.t('breakdowns.odometer')"
+        [(value)]="odometer"
+        [error]="odoError()"
+      />
+      <app-text-field [label]="i18n.t('breakdowns.shop')" [(value)]="shopName" />
+      <app-select-field
+        [label]="i18n.t('breakdowns.category')"
+        [options]="categoryOptions()"
+        [value]="category()"
+        (valueChange)="category.set($any($event))"
+      />
+      <app-text-field
+        [label]="i18n.t('breakdowns.note')"
+        [(value)]="note"
+        [multiline]="true"
+      />
+    </section>
+    <div class="form-actions dock">
+      <button type="button" class="ghost-btn" (click)="closeForm()">
         {{ i18n.t('common.cancel') }}
       </button>
-    }
-    <app-primary-button
-      [stretch]="true"
-      [label]="i18n.t('breakdowns.save')"
-      [disabled]="saving()"
-      (pressed)="save()"
-    />
-  </div>
+      <app-primary-button
+        [stretch]="true"
+        [label]="i18n.t('breakdowns.save')"
+        [disabled]="saving()"
+        (pressed)="save()"
+      />
+    </div>
+  } @else {
+    <div class="dock">
+      <app-primary-button
+        [stretch]="true"
+        [label]="i18n.t('breakdowns.form')"
+        (pressed)="openForm()"
+      />
+    </div>
+  }
 
   <h2 class="section-title">{{ i18n.t('breakdowns.list') }}</h2>
   @if (list().length === 0) {

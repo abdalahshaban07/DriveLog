@@ -15,8 +15,10 @@
         <ul class="feature-group__list">
           @for (item of group.items; track item.titleKey) {
             <li class="feature-row">
-              <strong class="feature-row__title">{{ i18n.t(item.titleKey) }}</strong>
-              <span class="feature-row__body">{{ i18n.t(item.bodyKey) }}</span>
+              <details>
+                <summary class="feature-row__title">{{ i18n.t(item.titleKey) }}</summary>
+                <p class="feature-row__body">{{ i18n.t(item.bodyKey) }}</p>
+              </details>
             </li>
           }
         </ul>

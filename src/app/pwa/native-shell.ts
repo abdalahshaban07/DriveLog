@@ -7,6 +7,7 @@ import { Filesystem } from '@capacitor/filesystem';
 import { AppShortcuts } from '@capawesome/capacitor-app-shortcuts';
 import { CapacitorShareTarget, type SharedFile } from '@capgo/capacitor-share-target';
 import { Phone } from '../core/phone';
+import { checkReader, readerFiles } from '../core/reader-files';
 import { Db } from '../data/db';
 import { I18n } from '../i18n/i18n';
 import { LocalReminders } from './local-reminders';
@@ -18,6 +19,9 @@ const SHORTCUTS = [
   { id: '/maintenance', label: 'shortcut.maintenance', androidIcon: 'ic_shortcut_wrench' },
   { id: '/around', label: 'shortcut.around', androidIcon: 'ic_shortcut_pin' },
 ] as const;
+
+/** Late enough not to slow the start, and not for someone who only looks at a number. */
+const READER_AFTER_MS = 20_000;
 
 /** Pages with nothing behind them: Back leaves the app, as it does in every Android app. */
 export function isRoot(path: string, hasCar: boolean, broken: boolean): boolean {
@@ -41,6 +45,7 @@ export class NativeShell {
     }
     this.started = true;
     this.reminders.start();
+    setTimeout(() => void this.getReader(), READER_AFTER_MS);
     void App.addListener('backButton', () => this.back());
     void AppShortcuts.addListener('click', ({ shortcutId }) => {
       if (SHORTCUTS.some((s) => s.id === shortcutId)) {
@@ -83,6 +88,17 @@ export class NativeShell {
       },
       { injector: this.injector },
     );
+  }
+
+  /**
+   * The receipt reader is not in the app, so the first scan would have to wait for it. On
+   * Wi-Fi it comes by itself, once, and then every scan works without internet.
+   */
+  private async getReader(): Promise<void> {
+    const { connection } = navigator as Navigator & { connection?: { type?: string } };
+    if (connection?.type === 'wifi' && this.db.car() && !(await checkReader())) {
+      await readerFiles().catch((e: unknown) => console.warn('no receipt reader yet', e));
+    }
   }
 
   /** A photo shared from another app goes to the fill-up page, like on the website. */

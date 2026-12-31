@@ -87,6 +87,17 @@ describe('the next service the form suggests', () => {
     expect(page.extras()).toEqual([]);
   });
 
+  it('opens the form only when asked, and keeps what was typed when it is closed', () => {
+    const { page } = form();
+    expect(page.formOpen()).toBe(false);
+    page.openRow.set('m1');
+    page.openForm();
+    expect([page.formOpen(), page.openRow()]).toEqual([true, null]);
+    page.cost.set('700');
+    page.closeForm();
+    expect([page.formOpen(), page.cost()]).toEqual([false, '700']);
+  });
+
   it('leaves what the user typed, or emptied, alone', () => {
     const { page, pick } = form();
     pick(partA!);

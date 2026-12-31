@@ -87,13 +87,9 @@ html[data-look='receipt'] {
   --nav-shadow:
     0 16px 40px color-mix(in srgb, #000 26%, transparent),
     var(--plate-shadow);
-  --nav-inner-min: calc(var(--tap) + 8px);
-  --nav-link-margin: 4px;
-  --nav-link-radius: 16px;
-  --nav-cap-radius: 16px;
   --nav-active-shadow: 0 6px 18px var(--glow), var(--elev-2);
   --main-bottom-pad: calc(var(--nav-height) + var(--space-6) + var(--space-4));
-  --dock-offset: calc(max(var(--space-3), env(safe-area-inset-bottom, 0px)) + var(--tap) + var(--space-4));
+  --dock-offset: calc(max(var(--space-3), env(safe-area-inset-bottom, 0px)) + 64px + var(--space-6));
 }
 
 /* Pump Console — cool metal panel (light) */
@@ -630,7 +626,6 @@ html[data-look='plasma'] {
   --nav-fill: color-mix(in srgb, var(--surface) 92%, transparent);
   --nav-inset: 12px;
   --nav-radius: 28px;
-  --nav-clip: hidden;
   --nav-edge: var(--border-width) solid var(--glass-edge);
   --nav-top-border: var(--border-width) solid var(--glass-edge);
   --nav-mesh: none;

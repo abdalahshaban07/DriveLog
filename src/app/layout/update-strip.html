@@ -1,0 +1,67 @@
+@if (update.step(); as step) {
+  <section class="strip" [class.strip--ready]="step === 'ready'" role="status">
+    <span class="strip__mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24">
+        @switch (step) {
+          @case ('done') {
+            <path d="m5 12.5 4.5 4.5L19 7.5" />
+          }
+          @case ('downloading') {
+            <g class="strip__arrow">
+              <path d="M12 4v11" />
+              <path d="m7.5 10.5 4.5 4.5 4.5-4.5" />
+            </g>
+            <path d="M5 19.5h14" />
+          }
+          @default {
+            <path d="M19 6v4.5h-4.5" />
+            <path d="M18.6 10.5A7 7 0 1 0 19 13.5" />
+          }
+        }
+      </svg>
+    </span>
+    <div class="strip__text">
+      @switch (step) {
+        @case ('downloading') {
+          <strong>{{ i18n.t('update.downloading') }}</strong>
+          <span>{{ i18n.t('update.downloadingHint') }}</span>
+        }
+        @case ('ready') {
+          <strong>{{ i18n.t('update.ready') }}</strong>
+          <span>{{ i18n.t('update.readyHint') }}</span>
+        }
+        @case ('opening') {
+          <strong>{{ i18n.t('update.opening') }}</strong>
+        }
+        @case ('done') {
+          <strong>{{ i18n.t('update.done') }}</strong>
+        }
+      }
+    </div>
+    @switch (step) {
+      @case ('downloading') {
+        <span class="strip__percent" aria-hidden="true">{{ percent() }}</span>
+        <div
+          class="strip__bar"
+          role="progressbar"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          [attr.aria-label]="i18n.t('update.downloading')"
+          [attr.aria-valuenow]="update.progress()"
+        >
+          <span [style.inline-size.%]="update.progress()"></span>
+        </div>
+      }
+      @case ('ready') {
+        <div class="strip__actions">
+          <button type="button" class="strip__go" (click)="update.openReady()">
+            {{ i18n.t('update.apply') }}
+          </button>
+          <button type="button" class="strip__later" (click)="update.hide()">
+            {{ i18n.t('update.later') }}
+          </button>
+        </div>
+      }
+    }
+  </section>
+}
