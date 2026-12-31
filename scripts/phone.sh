@@ -12,6 +12,7 @@ IMAGE='system-images;android-36;google_apis;x86_64'
 export ANDROID_AVD_HOME=$HOME/.android/avd
 AVD=$ANDROID_AVD_HOME/phone.avd
 tools=$SDK/cmdline-tools/latest/bin
+export PATH=$SDK/platform-tools:$PATH
 LOG=${RUNNER_TEMP:-/tmp}/emulator.log
 # There is no graphics card here, so drawing is what everything waits for. Half as many pixels
 # each way is a quarter of the work, and pages keep the width they have on a Pixel 6.
@@ -37,7 +38,7 @@ ready() {
 }
 
 start() {
-  # Before the phone: both would make a key at the same moment, and then the phone refuses adb.
+  # Before the phone, which tells adb about itself when it starts.
   adb start-server > /dev/null 2>&1
   "$SDK/emulator/emulator" "${flags[@]}" "$@" > "$LOG" 2>&1 &
   emulator=$!
