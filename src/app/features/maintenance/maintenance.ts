@@ -14,15 +14,17 @@ import {
 } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Db } from '../../data/db';
-import { publicHolidays } from '../../data/remote';
+import { comingHolidays } from '../../data/remote';
 import { countryFromCurrency } from '../../domain/country';
-import { buildDueItems, todayDateOnly } from '../../domain/dues';
+import { addDays, buildDueItems, todayDateOnly } from '../../domain/dues';
 import { firstDueHolidayNudge, type PublicHoliday } from '../../domain/holidays';
+import { FEAST_NOTICE_DAYS } from '../../domain/occasions';
 import { SYSTEM_ENGINE_OIL_ID } from '../../domain/part-catalog';
 import { PART_INTERVALS, suggestNextDue, type PartInterval } from '../../domain/part-intervals';
 import { legacyTypeForPart } from '../../domain/health-migration';
 import { dueItemLabel, maintenanceRecordLabel, partDefinitionLabel } from '../../domain/part-name';
 import { sampleDiscoveryHoliday } from '../../domain/sample-data';
+import { ReminderSource } from '../../pwa/reminder-source';
 import { odometerInputValue, roundOdometerKm } from '../../domain/odometer';
 import {
   PART_CONDITIONS,
@@ -99,6 +101,7 @@ export class MaintenancePage {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
+  private readonly reminders = inject(ReminderSource);
   private readonly serviceForm = viewChild<ElementRef<HTMLElement>>('serviceForm');
 
   readonly sectionTabs: SectionTab[] = [
@@ -313,6 +316,14 @@ export class MaintenancePage {
       .sort((a, b) => rank[a.status] - rank[b.status]);
   });
 
+  /** Shown from the day its notice goes out until the Eid. */
+  readonly feastNudge = computed((): string | null => {
+    const hit = this.reminders.feastDue();
+    return hit && addDays(hit.feast.from, -FEAST_NOTICE_DAYS) <= todayDateOnly()
+      ? this.reminders.feastText(hit).body
+      : null;
+  });
+
   readonly holidayNudge = computed(() => {
     const car = this.db.car();
     if (!car) return null;
@@ -407,8 +418,7 @@ export class MaintenancePage {
       return;
     }
     const cc = countryFromCurrency(this.db.settings().currency);
-    const year = Number(today.slice(0, 4));
-    const list = await publicHolidays(cc, year);
+    const list = await comingHolidays(cc, today);
     this.holidays.set(demo ? [demo, ...list] : list);
   }
 

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { isNative } from '../../../../core/platform';
+import { shareText } from '../../../../core/share-text';
 import { Db } from '../../../../data/db';
 import { fuelUseCompare, type FuelUseReason } from '../../../../domain/economy';
 import { buildMonthShare, monthShareIsEmpty } from '../../../../domain/month-share';
@@ -52,33 +52,12 @@ export class MonthOutlookCard {
       return;
     }
     this.shareNote.set('');
-    const title = text.split('\n')[0] ?? '';
-    const nav = navigator as Navigator & { share?: (data: ShareData) => Promise<void> };
-    try {
-      if (isNative()) {
-        await (await import('../../../../core/native-files')).shareText(title, text);
-        return;
-      }
-      if (typeof nav.share === 'function') {
-        await nav.share({ title, text });
-        return;
-      }
-      await this.copyMonth(text);
-    } catch (err) {
-      if (err instanceof DOMException && err.name === 'AbortError') {
-        return;
-      }
-      try {
-        await this.copyMonth(text);
-      } catch {
-        this.shareNote.set(this.i18n.t('home.shareMonthFailed'));
-      }
+    const result = await shareText(text);
+    if (result !== 'shared') {
+      this.shareNote.set(
+        this.i18n.t(result === 'copied' ? 'home.shareMonthCopied' : 'home.shareMonthFailed'),
+      );
     }
-  }
-
-  private async copyMonth(text: string): Promise<void> {
-    await navigator.clipboard.writeText(text);
-    this.shareNote.set(this.i18n.t('home.shareMonthCopied'));
   }
 
   private monthShareText(): string | null {

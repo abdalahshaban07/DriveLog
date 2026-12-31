@@ -37,6 +37,13 @@
   box-shadow: var(--tab-track-shadow, var(--well-inset));
 }
 
+/* Two rows: a full pill around both would cut into the corner buttons. */
+.history-range--rows {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-radius: min(var(--tab-track-radius, 999px), 1.75rem);
+}
+
 .history-range__btn {
   position: relative;
   flex: 1 1 0;

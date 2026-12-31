@@ -393,6 +393,11 @@
     </section>
   }
 
+  <section class="card list" id="occasions" [attr.aria-label]="i18n.t('settings.occasions')">
+    <p class="section-label">{{ i18n.t('settings.occasions') }}</p>
+    <app-occasion-settings />
+  </section>
+
   <section class="card list" [attr.aria-label]="i18n.t('settings.assistantSection')">
     <p class="section-label">{{ i18n.t('settings.assistantSection') }}</p>
     <label class="line">

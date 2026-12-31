@@ -38,6 +38,10 @@ export class ReminderSettings {
       label: this.i18n.formatDate(new Date(2026, 0, 1, hour), { hour: 'numeric', hour12: true }),
     })),
   );
+  readonly ramadanOptions = computed(() => [
+    { value: '', label: this.i18n.t('reminders.sameHour') },
+    ...this.hourOptions(),
+  ]);
   readonly dayOptions = computed(() =>
     SOON_DAYS_OPTIONS.map((n) => ({ value: String(n), label: this.days(n) })),
   );
@@ -55,6 +59,13 @@ export class ReminderSettings {
 
   async set(key: keyof ReminderLimits, value: string): Promise<void> {
     await this.db.updateSettings({ reminderLimits: { ...this.limits(), [key]: Number(value) } });
+  }
+
+  async setRamadanHour(value: string): Promise<void> {
+    const { ramadanHour: _, ...rest } = this.limits();
+    await this.db.updateSettings({
+      reminderLimits: value === '' ? rest : { ...rest, ramadanHour: Number(value) },
+    });
   }
 
   async tryOne(): Promise<void> {

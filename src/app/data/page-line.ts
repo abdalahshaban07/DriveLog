@@ -1,4 +1,6 @@
+import { countryFromCurrency } from '../domain/country';
 import { buildDueItems, todayDateOnly } from '../domain/dues';
+import { nearOccasion, occasionOn } from '../domain/occasions';
 import { reminderLimits } from '../domain/reminder-limits';
 import { buildUpcoming, type UpcomingItem } from '../domain/upcoming';
 import { dueItemLabel, partDefinitionLabel } from '../domain/part-name';
@@ -46,6 +48,7 @@ export function pageLineBag(
     insuranceExpiry: earliestExpiry(docs, 'insurance'),
     tireCheckedOn: latestTireCheck(db.preTripChecks()),
     odometer: car?.currentOdometer ?? 0,
+    occasion: occasionOn(settings, 'line') ? occasionLine(today, settings.currency, t) : null,
     dues: car
       ? buildDueItems(
           settings,
@@ -123,6 +126,17 @@ export function localPageLine(
   if (!fact) return null;
   const message = pageLineSentence(fact, lang);
   return t(message.key, message.params);
+}
+
+function occasionLine(
+  today: string,
+  currency: string,
+  t: (key: string) => string,
+): PageLineBag['occasion'] {
+  const near = nearOccasion(today, countryFromCurrency(currency));
+  if (!near) return null;
+  const { id, about } = near.occasion;
+  return { id, about, days: near.days, name: t(`occasion.${id}`) };
 }
 
 function earliestExpiry(

@@ -179,7 +179,8 @@ describe('HomePage', () => {
     expect(panel.querySelector('.history-range__btn--on')?.textContent?.trim()).toBe(
       'history.range3Months',
     );
-    expect(panel.querySelectorAll('.history-range__btn').length).toBe(4);
+    // This month, 3 months, the year, Ramadan, Eid, and own dates.
+    expect(panel.querySelectorAll('.history-range__btn').length).toBe(6);
     expect(panel.querySelector('.history-filter__dates')).toBeFalsy();
   });
 

@@ -11,6 +11,19 @@ export function daysUntilExpiry(expiry: DateOnly, today: DateOnly = todayDateOnl
   return Math.round((exp - now) / 86_400_000);
 }
 
+/** The next time a yearly date comes. 29 February is the 28th in other years. */
+export function nextYearly(date: DateOnly, today: DateOnly = todayDateOnly()): DateOnly {
+  if (date >= today) {
+    return date;
+  }
+  const on = (year: number): DateOnly => {
+    const leap = new Date(year, 1, 29).getMonth() === 1;
+    return `${year}-${date.endsWith('02-29') && !leap ? '02-28' : date.slice(5)}`;
+  };
+  const year = Number(today.slice(0, 4));
+  return on(year) >= today ? on(year) : on(year + 1);
+}
+
 export type VaultDayTone = 'left' | 'over' | 'today';
 
 /** Absolute day count plus which caption to show. */

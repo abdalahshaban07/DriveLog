@@ -37,6 +37,7 @@ import {
 } from '../../domain/setup-checklist';
 import { buildReportBrief, recurringBreakdownCount } from '../../domain/smart-reports';
 import { rangeBoundsForPreset, type HistoryRangePreset } from '../../domain/export-history';
+import { lastPeriod } from '../../domain/occasions';
 import { pageLinePeriod, type PageLineId } from '../../domain/page-line';
 import { homeHealthSummary } from '../../domain/vehicle-facts';
 import { I18n } from '../../i18n/i18n';
@@ -57,6 +58,8 @@ import { QuickLog } from './cards/quick-log/quick-log';
 import { WeatherTipCard } from './cards/weather-tip/weather-tip';
 import { SampleBanner } from './cards/sample-banner/sample-banner';
 import { SetupChecklist, type ChecklistItem } from './cards/setup-checklist/setup-checklist';
+import { SeasonCard } from './cards/season-card/season-card';
+import { YearCard } from './cards/year-card/year-card';
 import { HomeCharts } from './home-charts';
 
 type HomeView = 'dashboard' | 'reports' | 'charts';
@@ -96,6 +99,8 @@ let recentWeather: { at: number; now: WeatherNow } | null = null;
     FuelRangeCard,
     PriceWatchCard,
     MonthOutlookCard,
+    SeasonCard,
+    YearCard,
     QuickLog,
     HealthRow,
     DueRow,
@@ -172,6 +177,10 @@ export class HomePage {
       startDate: bounds.from,
       endDate: bounds.to,
     };
+  });
+  private readonly reportOccasion = computed(() => {
+    const preset = this.reportRangePreset();
+    return preset === 'ramadan' || preset === 'feast' ? lastPeriod(preset, todayDateOnly()) : null;
   });
   readonly totals = computed(() =>
     periodTotals(
@@ -321,7 +330,9 @@ export class HomePage {
       .join(' · ');
     return `${name} · ${km}`;
   });
-  readonly nextVaultDoc = computed(() => nextExpiringDoc(this.db.vehicleDocuments()));
+  readonly nextVaultDoc = computed(() =>
+    nextExpiringDoc(this.db.vehicleDocuments().filter((doc) => !doc.yearly)),
+  );
   /** Linked backup folder with a stale weekly copy. */
   readonly backupOverdue = this.autoBackup.overdue;
   readonly backupLinked = this.autoBackup.connected;
@@ -668,7 +679,43 @@ export class HomePage {
       }
       return this.i18n.t('charts.periodAll');
     }
+    const pair = this.reportOccasion();
+    if (pair) {
+      const day = (date: string) =>
+        this.i18n.formatDate(date, { day: 'numeric', month: 'long', year: 'numeric' });
+      return this.i18n.t('reports.occasion', {
+        name: this.i18n.t(`occasion.${pair.last.id}`),
+        from: day(pair.from),
+        to: day(pair.to),
+      });
+    }
     return this.i18n.t('home.period.since', { date: this.reportWindow().startDate });
+  }
+
+  /** The same occasion a year before, once it was paid for too. */
+  reportBefore(): string | null {
+    const pair = this.reportOccasion();
+    if (!pair?.before) {
+      return null;
+    }
+    const { total } = periodTotals(
+      {
+        id: 'reports-before',
+        carId: this.activeCarId(),
+        startDate: pair.before.from,
+        endDate: pair.before.to,
+      },
+      this.db.fillUps(),
+      this.db.maintenance(),
+      this.db.breakdowns(),
+      this.db.otherExpenses(),
+    );
+    return total > 0
+      ? this.i18n.t(
+          pair.to < pair.last.to ? 'reports.occasionSameDays' : 'reports.occasionBefore',
+          { name: this.i18n.t(`occasion.${pair.last.id}`), total: this.formatMoney(total) },
+        )
+      : null;
   }
 
   reportEconomyLine(): string | null {

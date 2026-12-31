@@ -89,6 +89,8 @@
           </div>
         }
 
+        <app-year-card />
+
         <section
           #glanceStrip
           class="pulse"
@@ -306,6 +308,8 @@
           </section>
         }
 
+        <app-season-card />
+
         <app-month-outlook />
       }
     </section>
@@ -344,6 +348,9 @@
               }
             </p>
             <p class="report-hero__label">{{ i18n.t('reports.glance.spend') }}</p>
+            @if (reportBefore(); as line) {
+              <p class="report-note">{{ line }}</p>
+            }
           </header>
 
           @if (reportBrief().mix.length > 1) {

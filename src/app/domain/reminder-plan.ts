@@ -130,13 +130,13 @@ export function nearestDue(
 export function planReminders(
   candidates: readonly ReminderCandidate[],
   now: Date,
-  hour: number,
+  hour: (day: DateOnly) => number,
   told: Readonly<Record<string, number>>,
 ): PlannedReminder[] {
   const today = todayDateOnly(now);
   const slot = (day: DateOnly): Date => {
     const [y, m, d] = day.split('-').map(Number) as [number, number, number];
-    return new Date(y, m - 1, d, hour);
+    return new Date(y, m - 1, d, hour(day));
   };
   const nextDay = slot(today) > now ? today : addDays(today, 1);
   const immediate: PlannedReminder[] = [];

@@ -515,6 +515,27 @@
   transform: scale(0.98);
 }
 
+.yearly {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-block-size: var(--tap);
+  cursor: pointer;
+}
+
+.yearly input {
+  flex: none;
+  inline-size: 1.4rem;
+  block-size: 1.4rem;
+  margin: 0;
+  accent-color: var(--fuel);
+}
+
+.yearly > span {
+  display: grid;
+  gap: 0.15rem;
+}
+
 .doc-act--danger {
   color: var(--stop);
   border-color: color-mix(in srgb, var(--stop) 35%, var(--hairline));

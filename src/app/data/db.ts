@@ -38,6 +38,7 @@ import {
 } from '../domain/health-migration';
 import {
   migrateCarExpiryToVault,
+  nextYearly,
 } from '../domain/vehicle-docs';
 import {
   mergePartCatalog,
@@ -198,8 +199,11 @@ export class Db {
   readonly healthNotificationState = computed(() =>
     this.filterForActiveCar(this._healthNotificationStateAll(), this._car()?.id),
   );
+  /** A date that comes back every year is always the next one here. */
   readonly vehicleDocuments = computed(() =>
-    this.filterForActiveCar(this._vehicleDocumentsAll(), this._car()?.id),
+    this.filterForActiveCar(this._vehicleDocumentsAll(), this._car()?.id).map((doc) =>
+      doc.yearly ? { ...doc, expiryDate: nextYearly(doc.expiryDate) } : doc,
+    ),
   );
   readonly preTripChecks = computed(() =>
     this.filterForActiveCar(this._preTripChecksAll(), this._car()?.id),
@@ -1093,6 +1097,7 @@ export class Db {
       kind: input.kind,
       label: input.kind === 'other' ? input.label?.trim() || undefined : undefined,
       expiryDate: input.expiryDate,
+      yearly: input.kind === 'other' && input.yearly ? true : undefined,
       note: input.note?.trim() || undefined,
       createdAt: existing?.createdAt ?? ts,
       updatedAt: ts,

@@ -23,6 +23,23 @@ test('turning reminders on tells about what is already due', async ({ app }) => 
   }
 });
 
+test('Ramadan has an hour of its own, and it can be given back', async ({ app }) => {
+  const page = await app.open();
+  const hour = page.locator('app-reminder-settings app-select-field').nth(1);
+  const saved = async () =>
+    ((await app.rows('settings'))[0] as { reminderLimits?: { ramadanHour?: number } }).reminderLimits;
+  const pick = async (option: number) => {
+    await hour.getByRole('button').click();
+    await page.getByRole('option').nth(option).click();
+  };
+  await pick(22);
+  await expect.poll(async () => (await saved())?.ramadanHour).toBe(21);
+  await hour.scrollIntoViewIfNeeded();
+  app.shot('06-ramadan-hour');
+  await pick(0);
+  await expect.poll(async () => (await saved())?.ramadanHour).toBeUndefined();
+});
+
 test('the test reminder arrives with the app closed', async ({ app }) => {
   const page = await app.open();
   await page.locator('#try-reminder').click();

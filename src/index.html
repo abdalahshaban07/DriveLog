@@ -82,6 +82,20 @@
       #splash .city path + path {
         fill: #f3c766;
       }
+      #splash .moon {
+        display: none;
+        inset: calc(env(safe-area-inset-top, 0px) + 0px) 0 auto;
+        inline-size: 100%;
+        block-size: 17rem;
+        fill: none;
+        stroke: #f3c766;
+        stroke-width: 1.4;
+        stroke-linejoin: round;
+        overflow: visible;
+      }
+      #splash.ramadan .moon {
+        display: block;
+      }
 
       /* What moves on the road is laid down flat, from the horizon to behind the camera. */
       #splash .world {
@@ -301,6 +315,18 @@
     <div id="splash" aria-hidden="true">
       <div class="scene">
         <div class="stars"></div>
+        <!-- In Ramadan only: a crescent, and a lantern on its string. -->
+        <svg class="moon" viewBox="0 0 360 272" preserveAspectRatio="xMidYMin meet">
+          <path d="M82 66a26 26 0 1 0 17 45 21 21 0 1 1-17-45z" fill="#f3c766" fill-opacity=".85" stroke="none" />
+          <g transform="translate(292)">
+            <path d="M0-600V58" stroke-opacity=".45" />
+            <path d="M-4 62a4 4 0 1 1 8 0" />
+            <path d="M-9 76 0 64l9 12z" fill="#f3c766" fill-opacity=".3" />
+            <path d="M-11 76h22l5 20-9 24H-7l-9-24z" fill="#e8a317" fill-opacity=".28" />
+            <path d="M-16 96h32M-4 76l-3 20 3 24M4 76l3 20-3 24" stroke-opacity=".7" />
+            <path d="M-10 120h20v5h-20z" fill="#f3c766" fill-opacity=".3" />
+          </g>
+        </svg>
         <svg class="ground" viewBox="-1000 0 2000 900">
           <path opacity=".45" d="M-66 30H66L1000 455V900H-1000V455z" />
           <path d="M-54 30H54L1000 555V900H-1000V555z" />
@@ -360,6 +386,17 @@
           add(run, 'i', 'left:-262px;top:' + y + 'px');
           add(run, 'i', 'left:262px;top:' + y + 'px');
         }
+
+        // The calendar of domain/occasions.ts. The settings can turn it off.
+        try {
+          var hijri = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', { month: 'numeric' });
+          splash.classList.toggle(
+            'ramadan',
+            !saved.plain &&
+              hijri.resolvedOptions().calendar === 'islamic-umalqura' &&
+              parseInt(hijri.format(new Date()), 10) === 9,
+          );
+        } catch (e) {}
 
         // The same sky every time.
         var stars = [];

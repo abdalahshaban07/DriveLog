@@ -15,7 +15,9 @@
   }
   <app-section-tabs [tabs]="sectionTabs" [ariaLabel]="i18n.t('maint.title')" />
 
-  @if (holidayNudge(); as h) {
+  @if (feastNudge(); as text) {
+    <p class="maint-holiday" role="status">{{ text }}</p>
+  } @else if (holidayNudge(); as h) {
     <p class="maint-holiday" role="status" aria-live="polite">
       {{
         i18n.t('maint.holidayDue', {

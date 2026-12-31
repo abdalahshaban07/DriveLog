@@ -41,6 +41,8 @@ export class CarPassportPage {
   readonly status = signal('');
 
   readonly car = computed(() => this.db.car());
+  /** The owner's own yearly dates are no papers of the car. */
+  private readonly papers = computed(() => this.db.vehicleDocuments().filter((d) => !d.yearly));
   readonly preview = computed(() => {
     const car = this.car();
     if (!car) {
@@ -49,7 +51,7 @@ export class CarPassportPage {
     return buildPassportView({
       car,
       fillUps: this.db.fillUps(),
-      documents: this.db.vehicleDocuments(),
+      documents: this.papers(),
       maintenance: this.db.maintenance(),
     });
   });
@@ -110,14 +112,14 @@ export class CarPassportPage {
     this.error.set('');
     this.status.set('');
     try {
-      const next = nextExpiringDoc(this.db.vehicleDocuments());
+      const next = nextExpiringDoc(this.papers());
       const currency = this.db.settings().currency;
       const maintenance = this.db.maintenance();
       const blob = await carPassportToPdf(
         {
           car,
           fillUps: this.db.fillUps(),
-          documents: this.db.vehicleDocuments(),
+          documents: this.papers(),
           maintenance,
         },
         {

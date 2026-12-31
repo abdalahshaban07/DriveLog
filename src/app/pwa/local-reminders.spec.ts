@@ -130,7 +130,10 @@ describe('LocalReminders', () => {
   });
 
   it('tells about the km once, right after the reading, with real numbers', async () => {
-    const { plan, car, phone } = setup({ oil: { dueKm: 46_000 } });
+    const { plan, car, phone } = setup({
+      oil: { dueKm: 46_000 },
+      settings: { occasionsOff: ['season'] },
+    });
     expect((await plan()).filter((r) => r.channel === 'dues')).toEqual([]);
     car.update((c) => ({ ...c, currentOdometer: 45_600 }));
     const first = (await plan()).filter((r) => r.channel === 'dues');
@@ -140,6 +143,43 @@ describe('LocalReminders', () => {
     vi.setSystemTime(NOW.getTime() + 5_000);
     expect((await plan()).filter((r) => r.channel === 'dues')).toEqual([]);
     expect(phone.schedulePlan.mock.calls.length).toBeGreaterThan(1);
+  });
+
+  it('tells once, 10 days before an Eid, about what is due around it', async () => {
+    // Eid al-Adha is around 27 May 2026.
+    const { plan, settings } = setup({ oil: { dueDate: '2026-05-29' } });
+    const feast = async () => (await plan()).filter((r) => r.key.startsWith('feast'));
+    const [told, ...more] = await feast();
+    expect(more).toEqual([]);
+    expect(told!.at).toEqual(new Date(2026, 4, 17, 9));
+    expect(told!.title).toBe('DriveLog · Eid al-Adha is close');
+    expect(told!.body).toBe(
+      'Oil: due 2026-05-29. Eid al-Adha is around 2026-05-27, so get it done before the holiday.',
+    );
+    settings.update((s) => ({ ...s, occasionsOff: ['feast'] }));
+    expect(await feast()).toEqual([]);
+  });
+
+  it('is quiet about an Eid with nothing due around it', async () => {
+    const { plan } = setup({ oil: { dueDate: '2026-08-01' } });
+    expect((await plan()).filter((r) => r.key.startsWith('feast'))).toEqual([]);
+  });
+
+  it('tells the whole year on 1 January instead of its last month', async () => {
+    vi.setSystemTime(new Date(2026, 11, 20, 12));
+    const fills = [
+      { date: '2026-03-02', odometer: 45_100, cost: 900, liters: 40 },
+      { date: '2026-12-10', odometer: 45_300, cost: 500, liters: 40 },
+    ];
+    const { plan, settings } = setup({ fills });
+    const january = async () => (await plan()).filter((r) => r.channel === 'summary');
+    const [year, ...more] = await january();
+    expect(more).toEqual([]);
+    expect(year!.at).toEqual(new Date(2027, 0, 1, 9));
+    expect(year!.title).toBe('DriveLog · Your car’s year');
+    expect(year!.body).toContain('1400 spent\n2 fill-ups\ndearest month 2026-03-01');
+    settings.update((s) => ({ ...s, occasionsOff: ['year'] }));
+    expect((await january())[0]!.body).toContain('500 spent');
   });
 
   it('asks for the odometer from the last real reading, never with a guess', async () => {

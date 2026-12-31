@@ -11,6 +11,13 @@
   />
   <app-select-field
     class="as-row"
+    [label]="i18n.t('reminders.ramadanHour')"
+    [options]="ramadanOptions()"
+    [value]="'' + (limits().ramadanHour ?? '')"
+    (valueChange)="setRamadanHour($event)"
+  />
+  <app-select-field
+    class="as-row"
     [label]="i18n.t('reminders.soonDays')"
     [options]="dayOptions()"
     [value]="'' + limits().soonDays"

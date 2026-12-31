@@ -68,6 +68,7 @@ const KIND_AR: Record<string, string> = {
   insurance: 'التأمين',
   inspection: 'الفحص',
   other: 'مستند',
+  yearly: 'مناسبة',
 };
 const KIND_EN: Record<string, string> = {
   maint: 'Maintenance',
@@ -76,6 +77,7 @@ const KIND_EN: Record<string, string> = {
   insurance: 'Insurance',
   inspection: 'Inspection',
   other: 'Document',
+  yearly: 'Yearly date',
 };
 
 /** `num` writes the number the way the caller's screen does. */
@@ -154,7 +156,19 @@ export function formatPush(
           ? `${daysEn(abs, num)} left, due ${dateText}`
           : `${daysEn(abs, num)} overdue, was due ${dateText}`;
   }
-  const status = overdue || n < 0 ? (ar ? 'عدّت ميعادها' : 'overdue') : ar ? 'قرّبت' : 'due soon';
+  // A paper is late on its day. A yearly date is simply today.
+  const status =
+    kindRaw === 'yearly' && n === 0
+      ? ar
+        ? 'النهاردة'
+        : 'is today'
+      : overdue || n < 0
+        ? ar
+          ? 'عدّت ميعادها'
+          : 'overdue'
+        : ar
+          ? 'قرّبت'
+          : 'due soon';
   const title = `DriveLog · ${kind} ${status}`;
   const itemLine = r.item && r.item !== kind ? `${r.item}\n` : '';
   return { title, body: `${itemLine}${line}` };
