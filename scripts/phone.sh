@@ -19,12 +19,15 @@ LOG=${RUNNER_TEMP:-/tmp}/emulator.log
 # each way is a quarter of the work, and pages keep the width they have on a Pixel 6.
 WIDTH=540 HEIGHT=1200 DENSITY=210
 # swangle, not swiftshader_indirect: on that one an emulator in six died while an app opened.
-ANDROID=android-36
-# A saved phone holds the state of a processor, so each kind of machine has its own.
-cpu=$(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2)
-PHONE=phone-$(sha256sum < "$0" | cut -c1-12)-$(sha256sum <<< "$cpu" | cut -c1-8)
 flags=(-avd phone -port 5554 -no-window -gpu swangle -noaudio -no-boot-anim -no-metrics
   -camera-back emulated -no-snapshot-save)
+
+ANDROID=android-36
+# A saved phone holds the state of a processor, so each kind of machine has its own. What decides
+# how a phone is made is part of its name too.
+cpu=$(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2)
+made=$(sed -n '/^IMAGE=/p; /^WIDTH=/p; /^flags=/,/)$/p; /^  make)/,/;;/p' "$0")
+PHONE=phone-$(sha256sum <<< "$made" | cut -c1-12)-$(sha256sum <<< "$cpu" | cut -c1-8)
 
 # From the last run that has it, unpacked while it comes in.
 bring() {
