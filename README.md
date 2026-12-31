@@ -26,8 +26,19 @@ npm run build        # production build
 
 1. Only when the owner says so, set the version in `package.json`, `APP_VERSION` (`src/app/core/config.ts`) and the start screen in `src/index.html`.
 2. Write the notes in `public/whats-new.json`, English and Arabic. The app shows them in What's new and on the welcome page.
-3. Merge to `main`. That publishes the site.
-4. Create the GitHub release with the same version, for example `v0.1beta`.
+3. Push to `fe-mobile-app`. That builds and signs the app and the site once, and tries them in browsers and on emulators.
+4. Publish, from a clean checkout of that commit:
+
+   ```bash
+   bash scripts/publish.sh "Merge branch 'fe-mobile-app': what is new" --check   # looks, sends nothing
+   bash scripts/publish.sh "Merge branch 'fe-mobile-app': what is new"
+   ```
+
+   It waits for the tests, then sends the files they tried: the site through `main`, and the app through a tag.
+   Installed apps get new pages by themselves. A new APK goes out only when the Android side changed;
+   to force one, put `[apk]` in the message of the pushed commit and add `--apk`.
+
+Do not merge to `main` or make a release by hand. The script does both, then checks what people really get.
 
 ## Layout
 
