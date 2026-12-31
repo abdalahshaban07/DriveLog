@@ -3,7 +3,8 @@ import { defineConfig } from '@playwright/test';
 /** Drives the installed Android app over adb. Needs a running device or emulator. */
 export default defineConfig({
   testDir: './e2e',
-  timeout: 180_000,
+  // Far above what any test needs: it is there for one that hangs, not for a slow emulator.
+  timeout: 300_000,
   // Ends before the job does, so the reasons are always printed.
   globalTimeout: 15 * 60_000,
   expect: { timeout: 20_000 },

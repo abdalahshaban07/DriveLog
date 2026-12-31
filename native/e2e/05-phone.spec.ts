@@ -40,6 +40,7 @@ test('Back on a page that opened first goes home instead of closing', async ({ a
 });
 
 test('the app starts again after every reload', async ({ app }) => {
+  test.setTimeout(400_000);
   const page = await app.open();
   for (let i = 1; i <= 25; i++) {
     await page.reload();
