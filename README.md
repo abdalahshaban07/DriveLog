@@ -24,10 +24,10 @@ npm run build        # production build
 
 ## Release
 
-1. Set the version in `package.json` and `APP_VERSION` (`src/app/core/config.ts`).
+1. Only when the owner says so, set the version in `package.json`, `APP_VERSION` (`src/app/core/config.ts`) and the start screen in `src/index.html`.
 2. Write the notes in `public/whats-new.json`, English and Arabic. The app shows them in What's new and on the welcome page.
 3. Merge to `main`. That publishes the site.
-4. Create the GitHub release with the same version, for example `v0.9`.
+4. Create the GitHub release with the same version, for example `v0.1beta`.
 
 ## Layout
 

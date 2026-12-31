@@ -25,8 +25,8 @@ Screenshots of every page are in the run's `emulator-shots-screens-ar` and `-en`
 
 ## Publish
 
-1. Raise `APP_VERSION` in `src/app/core/config.ts` when the version changes.
-2. Put a tag on the commit: `app-v` + that version, with a counter after it (`app-v0.9.1`, `app-v0.9.2`).
+1. The version stays as it is until the owner asks for another (`README.md` says where it is written).
+2. Put a tag on the commit: `app-v` + the version, then a counter (`app-v0.1beta`, `app-v0.1beta.2`).
 3. Push the tag. The workflow runs all tests, unless this very commit has already passed them on
    the branch. Meanwhile it signs the APK and opens it on an emulator on top of the previous one.
    When both are fine it adds the APK to the releases page as a pre-release.

@@ -117,8 +117,9 @@ export function localPageLine(
   bag: PageLineBag,
   t: (key: MsgKey, params?: Record<string, string | number>) => string,
   lang: 'en' | 'ar',
+  turn = 0,
 ): string | null {
-  const fact = pageLineFact(page, bag);
+  const fact = pageLineFact(page, bag, turn);
   if (!fact) return null;
   const message = pageLineSentence(fact, lang);
   return t(message.key, message.params);

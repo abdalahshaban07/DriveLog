@@ -1,6 +1,9 @@
 
-/** User-facing release on the welcome page and about. Schema stays on DB_VERSION. */
-export const APP_VERSION = '0.9';
+/**
+ * User-facing release: the site, the Android app, the welcome page and about. The start screen
+ * in index.html has it too. The owner decides when it changes. Schema stays on DB_VERSION.
+ */
+export const APP_VERSION = '0.1beta';
 export const RELEASES_URL = 'https://github.com/abdalahshaban07/DriveLog/releases';
 
 export const DB_NAME = 'drivelog';

@@ -2,6 +2,7 @@ import { DEFAULT_LIMITS, type ReminderLimits } from './reminder-limits';
 import { daysUntilExpiry } from './vehicle-docs';
 import { compareDateOnly, nextDueItem } from './dues';
 import { daysUntil } from './expense-period';
+import { daysText } from './push-schedule';
 import type { HistoryRangePreset } from './export-history';
 import { activeMaintenanceDueRecords } from './maintenance-lifecycle';
 import {
@@ -115,10 +116,13 @@ export interface PageLineBag {
 }
 
 export type PageLineFact =
-  | { id: 'homeBoth'; label: string }
-  | { id: 'homeUse' }
+  | { id: 'homeUse'; pct: number }
   | { id: 'homeDue'; label: string }
-  | { id: 'homeBetter' }
+  | { id: 'homeDueKm'; label: string; km: number }
+  | { id: 'homeOverKm'; label: string; km: number }
+  | { id: 'homeDueDays'; label: string; days: number }
+  | { id: 'homeOverDays'; label: string; days: number }
+  | { id: 'homeBetter'; pct: number }
   | { id: 'homeFlat' }
   | { id: 'fuelCadence'; interval: number; days: number }
   | { id: 'fuelToday'; interval: number }
@@ -162,10 +166,13 @@ export type PageLineFact =
   | { id: 'reportsEvenPeriod'; period: string }
   | { id: 'chartsUse'; dir: 'worse' | 'better' | 'flat'; period: string };
 
-export function pageLineFact(page: PageLineId, bag: PageLineBag): PageLineFact | null {
+/** `turn` counts the openings of the app: Home has several facts and says the next one each time. */
+export function pageLineFact(page: PageLineId, bag: PageLineBag, turn = 0): PageLineFact | null {
   switch (page) {
-    case 'home':
-      return homeFact(bag);
+    case 'home': {
+      const facts = homeFacts(bag);
+      return facts[turn % facts.length] ?? null;
+    }
     case 'fuel':
       return fuelFact(bag);
     case 'around':
@@ -206,14 +213,26 @@ export function pageLineSentence(
   lang: 'en' | 'ar',
 ): { key: MsgKey; params?: Record<string, string | number> } {
   switch (fact.id) {
-    case 'homeBoth':
-      return { key: 'pageLine.homeBoth', params: { label: fact.label } };
     case 'homeUse':
-      return { key: 'pageLine.homeUse' };
+      return { key: 'pageLine.homeUse', params: { pct: fact.pct } };
     case 'homeDue':
       return { key: 'pageLine.homeDue', params: { label: fact.label } };
+    case 'homeDueKm':
+      return { key: 'pageLine.homeDueKm', params: { label: fact.label, km: fact.km } };
+    case 'homeOverKm':
+      return { key: 'pageLine.homeOverKm', params: { label: fact.label, km: fact.km } };
+    case 'homeDueDays':
+      return {
+        key: 'pageLine.homeDueDays',
+        params: { label: fact.label, days: days(fact.days, lang) },
+      };
+    case 'homeOverDays':
+      return {
+        key: 'pageLine.homeOverDays',
+        params: { label: fact.label, days: days(fact.days, lang) },
+      };
     case 'homeBetter':
-      return { key: 'pageLine.homeBetter' };
+      return { key: 'pageLine.homeBetter', params: { pct: fact.pct } };
     case 'homeFlat':
       return { key: 'pageLine.homeFlat' };
     case 'fuelCadence':
@@ -341,21 +360,43 @@ export function pageLineSentence(
   }
 }
 
-function homeFact(bag: PageLineBag): PageLineFact | null {
-  const vs = tankEconomyVsAvg(bag.fills);
+/** Everything true right now that is worth a line on Home. The most urgent comes first. */
+function homeFacts(bag: PageLineBag): PageLineFact[] {
   const due = urgentDue(bag);
-  if (vs?.direction === 'worse' && due) return { id: 'homeBoth', label: due };
-  if (vs?.direction === 'worse') return { id: 'homeUse' };
-  if (due) return { id: 'homeDue', label: due };
-  if (vs?.direction === 'better') return { id: 'homeBetter' };
-  if (vs?.direction === 'flat') return { id: 'homeFlat' };
-  return fuelFact(bag);
+  const health = healthFact(bag);
+  // One late part is already the line above, and "nothing urgent" would contradict it.
+  const heard =
+    !!due && !!health && (/^healthNext/.test(health.id) || /^health(Over|Soon)$/.test(health.id));
+  const tiresOld =
+    !!bag.tireCheckedOn && -daysUntil(bag.tireCheckedOn, bag.today) > TIRE_STALE_DAYS;
+  return [
+    due,
+    useFact(bag),
+    cadenceFact(gradeFills(bag), bag.today),
+    maintFact(bag),
+    heard ? null : health,
+    tiresOld ? ({ id: 'pretripTires' } as const) : null,
+    chartsFact(bag),
+    passportFact(bag),
+  ].filter((fact) => fact != null);
+}
+
+function useFact(bag: PageLineBag): PageLineFact | null {
+  const vs = tankEconomyVsAvg(bag.fills);
+  if (!vs) return null;
+  if (vs.direction === 'flat') return { id: 'homeFlat' };
+  const pct = Math.round(Math.abs(vs.deltaPct));
+  return { id: vs.direction === 'worse' ? 'homeUse' : 'homeBetter', pct };
 }
 
 function fuelFact(bag: PageLineBag): PageLineFact | null {
   const fills = gradeFills(bag);
   if (tankEconomyVsAvg(fills)?.direction === 'worse') return { id: 'fuelUse' };
-  const dates = [...new Set(fills.map((f) => f.date))].filter((d) => d <= bag.today).sort();
+  return cadenceFact(fills, bag.today);
+}
+
+function cadenceFact(fills: readonly FillUp[], today: DateOnly): PageLineFact | null {
+  const dates = [...new Set(fills.map((f) => f.date))].filter((d) => d <= today).sort();
   if (dates.length < CADENCE_GAPS + 1) return null;
   const gaps: number[] = [];
   for (let i = 1; i < dates.length; i++) {
@@ -365,7 +406,7 @@ function fuelFact(bag: PageLineBag): PageLineFact | null {
   if (gaps.length < CADENCE_GAPS) return null;
   const interval = Math.round(median(gaps));
   if (interval < 1) return null;
-  const since = -daysUntil(dates[dates.length - 1]!, bag.today);
+  const since = -daysUntil(dates[dates.length - 1]!, today);
   if (since < 0) return null;
   if (since === 0) return { id: 'fuelToday', interval };
   return { id: 'fuelCadence', interval, days: since };
@@ -596,12 +637,25 @@ function passportFact(bag: PageLineBag): PageLineFact | null {
   return months > 1 ? { id: 'passport', months } : null;
 }
 
-function urgentDue(bag: PageLineBag): string | null {
+function urgentDue(bag: PageLineBag): PageLineFact | null {
   const urgent = bag.dues.filter((d) => d.status === 'overdue' || d.status === 'dueSoon');
   const next = nextDueItem(urgent);
   if (!next) return null;
   const label = bag.labelDue(next).trim();
-  return label || null;
+  if (!label) return null;
+  const km = next.dueKm != null ? Math.round(next.dueKm - bag.odometer) : null;
+  const left = next.dueDate ? daysUntil(next.dueDate, bag.today) : null;
+  if (km != null && km < 0) return { id: 'homeOverKm', label, km: -km };
+  if (left != null && left < 0) return { id: 'homeOverDays', label, days: -left };
+  // Whichever made it urgent.
+  const { soonKm } = bag.limits ?? DEFAULT_LIMITS;
+  if (km && (left == null || km <= soonKm)) return { id: 'homeDueKm', label, km };
+  if (left) return { id: 'homeDueDays', label, days: left };
+  return { id: 'homeDue', label };
+}
+
+function days(n: number, lang: 'en' | 'ar'): string {
+  return daysText(n, lang, (v) => v.toLocaleString(lang === 'ar' ? 'ar-EG-u-nu-arab' : 'en-GB'));
 }
 
 function urgentPair(bag: PageLineBag): [Maintenance, Maintenance] | null {

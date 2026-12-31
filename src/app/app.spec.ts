@@ -77,6 +77,6 @@ describe('App', () => {
   it('should create the app', () => {
     const fixture = TestBed.createComponent(App);
     expect(fixture.componentInstance).toBeTruthy();
-    expect(fixture.componentInstance.version).toBe('0.9');
+    expect(fixture.componentInstance.version).toBe('0.1beta');
   });
 });

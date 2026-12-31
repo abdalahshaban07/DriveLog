@@ -1,6 +1,12 @@
 {
-  "id": "notes-f8d0f4a4",
+  "id": "notes-652acba8",
   "en": [
+    {
+      "icon": "sparkle",
+      "kicker": "Home",
+      "title": "A new line each time",
+      "body": "The line at the top says something different about your car every time you open the app, with numbers from your own records."
+    },
     {
       "icon": "sparkle",
       "kicker": "Android",
@@ -45,6 +51,12 @@
     }
   ],
   "ar": [
+    {
+      "icon": "sparkle",
+      "kicker": "الرئيسية",
+      "title": "سطر جديد كل ما تفتح",
+      "body": "السطر اللي فوق بيقول معلومة مختلفة عن عربيتك كل مرة، بأرقام من سجلاتك."
+    },
     {
       "icon": "sparkle",
       "kicker": "أندرويد",

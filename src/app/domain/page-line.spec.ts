@@ -73,16 +73,61 @@ describe('pageLineFact', () => {
     expect(pageLineFact('home', bag({ fills: flatFills }))).toEqual({ id: 'homeFlat' });
   });
 
-  it('combines higher consumption with the next due item', () => {
-    const fact = pageLineFact(
-      'home',
-      bag({
-        fills: worseFills,
-        dues: [due({ id: 'oil', labelKey: 'maintenance.type.oil', status: 'dueSoon' })],
-        labelDue: () => 'الزيت',
-      }),
-    );
-    expect(fact).toEqual({ id: 'homeBoth', label: 'الزيت' });
+  it('says another true thing on Home each time the app opens', () => {
+    const full = bag({
+      today: '2026-02-08',
+      odometer: 14500,
+      fills: worseFills,
+      dues: [due({ id: 'oil', labelKey: 'oil', status: 'dueSoon', dueKm: 14820 })],
+      maintenance: [maint({ id: 'm', type: 'oil', date: '2025-11-01' })],
+      tireCheckedOn: '2025-12-01',
+      labelDue: () => 'الزيت',
+    });
+    const said = [0, 1, 2, 3, 4, 5].map((turn) => pageLineFact('home', full, turn));
+    expect(said).toEqual([
+      { id: 'homeDueKm', label: 'الزيت', km: 320 },
+      { id: 'homeUse', pct: 25 },
+      { id: 'fuelCadence', interval: 14, days: 10 },
+      { id: 'pretripTires' },
+      { id: 'passport', months: 3 },
+      { id: 'homeDueKm', label: 'الزيت', km: 320 },
+    ]);
+  });
+
+  it('counts what is left of the next due item, or how late it is', () => {
+    const line = (item: Partial<DueItem>) => {
+      const fact = pageLineFact(
+        'home',
+        bag({
+          odometer: 45540,
+          dues: [due({ id: 'x', labelKey: 'x', status: 'dueSoon', ...item })],
+          labelDue: () => 'الرخصة',
+        }),
+      )!;
+      return { fact, text: pageLineSentence(fact, 'ar') };
+    };
+    expect(line({ dueKm: 45500 }).fact).toEqual({ id: 'homeOverKm', label: 'الرخصة', km: 40 });
+    expect(line({ dueDate: '2026-10-12' }).text.params).toEqual({
+      label: 'الرخصة',
+      days: 'يومين',
+    });
+    expect(line({ dueDate: '2026-10-05' }).fact).toEqual({
+      id: 'homeOverDays',
+      label: 'الرخصة',
+      days: 5,
+    });
+    // Far in km, close in days: the days are what matters.
+    expect(line({ dueKm: 52000, dueDate: '2026-10-13' }).fact.id).toBe('homeDueDays');
+    expect(line({ dueDate: '2026-10-10' }).fact).toEqual({ id: 'homeDue', label: 'الرخصة' });
+  });
+
+  it('does not say nothing is urgent next to something that is', () => {
+    const calm = bag({
+      dues: [due({ id: 'l', labelKey: 'l', status: 'dueSoon', dueDate: '2026-10-20' })],
+      health: [{ label: 'بوجيهات', urgency: 'later', remainingKm: 9000 }],
+    });
+    expect(pageLineFact('home', calm, 1)?.id).toBe('homeDueDays');
+    expect(pageLineFact('home', { ...calm, dues: [] })?.id).toBe('healthNextKm');
   });
 
   it('says consumption on fuel when the latest tank is worse, not a price', () => {
