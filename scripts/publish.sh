@@ -28,16 +28,7 @@ git fetch -q origin --tags
 head=$(git rev-parse HEAD)
 [ "$head" = "$(git rev-parse origin/fe-mobile-app)" ] || stop "push to fe-mobile-app first: its tests decide"
 
-bash scripts/tests-passed.sh "$head" > /dev/null
-
-# main may hold only a newer fuel-eg.json than the branch. That one is kept.
-git fetch -q origin main
-main=$(git rev-parse origin/main)
-base=$(git merge-base "$main" "$head")
-other=$(git diff --name-only "$base" "$main" | grep -v '^fuel-eg.json$' || true)
-[ -z "$other" ] || stop "main has other changes: $other"
-[ -z "$(git diff --name-only "$base" "$head" -- fuel-eg.json)" ] || stop "both changed fuel-eg.json"
-
+# All that takes time is done while the tests are still running.
 version=$(sed -nE "s/.*APP_VERSION = '([^']+)'.*/\1/p" src/app/core/config.ts)
 bash scripts/last-apk.sh
 theirs=$(unzip -p last.apk assets/public/native-code.txt || true)
@@ -50,9 +41,20 @@ fi
 n=1
 while git rev-parse -q --verify "refs/tags/$prefix$n" > /dev/null; do n=$((n + 1)); done
 tag=$prefix$n
-ready=$(bash scripts/publish-app.sh "$tag" --check | tee /dev/stderr)
-build=$(sed -nE 's/^ready: .* build ([0-9]+) .*/\1/p' <<< "$ready")
+
+run=$(bash scripts/tests-passed.sh "$head")
+build=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq .run_number)
+
+# main may hold only a newer fuel-eg.json than the branch. That one is kept.
+git fetch -q origin main
+main=$(git rev-parse origin/main)
+base=$(git merge-base "$main" "$head")
+other=$(git diff --name-only "$base" "$main" | grep -v '^fuel-eg.json$' || true)
+[ -z "$other" ] || stop "main has other changes: $other"
+[ -z "$(git diff --name-only "$base" "$head" -- fuel-eg.json)" ] || stop "both changed fuel-eg.json"
 if [[ $options == *' --check '* ]]; then
+  # The same script looks at all of this again on GitHub, before it changes anything.
+  bash scripts/publish-app.sh "$tag" --check
   echo "$tag and main would go out. Nothing was sent"
   exit 0
 fi

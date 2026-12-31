@@ -29,6 +29,14 @@ cpu=$(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2)
 made=$(sed -n '/^IMAGE=/p; /^WIDTH=/p; /^flags=/,/)$/p; /^  make)/,/;;/p' "$0")
 PHONE=phone-$(sha256sum <<< "$made" | cut -c1-12)-$(sha256sum <<< "$cpu" | cut -c1-8)
 
+# The one file in an artifact, which is a zip without compression: what comes after its header.
+inside() {
+  local n
+  read -ra n < <(head -c 30 | od -An -tu1 -j26 -N4)
+  head -c $((n[0] + n[1] * 256 + n[2] + n[3] * 256)) > /dev/null
+  cat
+}
+
 # From the last run that has it, unpacked while it comes in.
 bring() {
   local url
@@ -36,7 +44,8 @@ bring() {
     first(.artifacts[] | select((.expired | not) and .workflow_run.head_branch == "fe-mobile-app"))
     | .archive_download_url')
   [ -n "$url" ] || return 1
-  curl -fsSL -H "Authorization: Bearer $GH_TOKEN" "$url" | funzip | zstd -dc | tar -xP
+  # zstd does not like the end of the zip. What matters is a whole archive, and tar knows that.
+  curl -fsSL -H "Authorization: Bearer $GH_TOKEN" "$url" | inside | { zstd -dcq 2> /dev/null || true; } | tar -xP
   echo "$1 is here after $SECONDS s"
 }
 
