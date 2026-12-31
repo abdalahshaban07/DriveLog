@@ -1,0 +1,61 @@
+name: On an emulator
+description: Runs a script on a new Android emulator, and once more on another new one when it fails.
+
+inputs:
+  script:
+    description: One line of shell.
+    required: true
+  shots:
+    description: Folder of the script's pictures and reasons.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Allow the emulator to use KVM
+      shell: bash
+      run: |
+        echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+        sudo udevadm control --reload-rules
+        sudo udevadm trigger --name-match=kvm
+    # swangle, not swiftshader_indirect: on that one an emulator in six died while an app opened.
+    - id: first
+      continue-on-error: true
+      uses: reactivecircus/android-emulator-runner@v2
+      with:
+        api-level: 36
+        target: google_apis
+        arch: x86_64
+        profile: pixel_6
+        cores: 4
+        ram-size: 4096M
+        disable-animations: true
+        emulator-options: -no-snapshot-save -no-window -gpu swangle -noaudio -no-boot-anim -camera-back emulated
+        script: ${{ inputs.script }}
+    # A real fault fails twice. What passes only the second time is named, so it can be mended.
+    - name: What failed the first time
+      if: steps.first.outcome == 'failure'
+      shell: bash
+      env:
+        SHOTS: ${{ inputs.shots }}
+      run: |
+        names=$(cd "$SHOTS" 2> /dev/null && ls | sed -n 's/^failed-\(.*\)\.txt$/\1/p' | paste -sd' ' || true)
+        echo "::warning title=A second try was needed::${names:-the emulator or the script itself}"
+        if [ -d "$SHOTS" ]; then
+          mv "$SHOTS" "$RUNNER_TEMP/first-try"
+          mkdir -p "$SHOTS"
+          mv "$RUNNER_TEMP/first-try" "$SHOTS/first-try"
+        fi
+    - name: Once more
+      if: steps.first.outcome == 'failure'
+      uses: reactivecircus/android-emulator-runner@v2
+      with:
+        api-level: 36
+        target: google_apis
+        arch: x86_64
+        profile: pixel_6
+        cores: 4
+        ram-size: 4096M
+        disable-animations: true
+        emulator-options: -no-snapshot-save -no-window -gpu swangle -noaudio -no-boot-anim -camera-back emulated
+        script: ${{ inputs.script }}

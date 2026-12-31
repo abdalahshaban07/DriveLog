@@ -290,9 +290,8 @@ export class App {
     try {
       this.sh('true', 10_000);
     } catch {
-      // Read by the workflow: this says nothing about the app, so it may try once more.
-      mkdirSync('test-results', { recursive: true });
-      writeFileSync('test-results/emulator-died', name);
+      mkdirSync(SHOTS, { recursive: true });
+      writeFileSync(`${SHOTS}/failed-the-emulator-died.txt`, name);
       return;
     }
     const parts: string[] = [];

@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # Waits until the tests of a commit have passed, and fails as soon as one has not. They run
-# once, when the commit reaches fe-mobile-app. Publishing builds next to them and asks here
-# before anything goes out.
+# once, when the commit reaches fe-mobile-app. Publishing asks here before anything goes out.
 # usage: tests-passed.sh <commit> [all]
 # Without "all" only the web tests count: enough for pages, not for a new APK.
 set -euo pipefail
@@ -26,7 +25,7 @@ fi
 parts() {
   gh api "repos/$GITHUB_REPOSITORY/commits/$sha/check-runs?per_page=100" --jq '
     [.check_runs[]
-      | select(.name | test("^(Web tests and build$|Browser tests [(][0-9])"))
+      | select(.name | test("^(Web tests and build$|Pack the pages$|Browser tests [(][0-9])"))
       | select(.conclusion != "skipped")]
     | group_by(.name)[]
     | (if any(.conclusion == "success") then "passed"
@@ -42,7 +41,7 @@ for ((i = 0; i < 100; i++)); do
   fi
   if [[ $rows =~ Browser\ tests\ \([0-9]+\ of\ ([0-9]+)\) ]]; then
     passed=$(grep -c '^passed' <<< "$rows" || true)
-    if ((passed == BASH_REMATCH[1] + 1)); then
+    if ((passed == BASH_REMATCH[1] + 2)); then
       echo "all $passed parts passed"
       exit 0
     fi

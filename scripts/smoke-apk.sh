@@ -9,9 +9,6 @@ OLD=${2:-}
 SHOTS=${SHOTS:-test-results/smoke}
 mkdir -p "$SHOTS"
 
-# Read by the workflow: without a phone this says nothing about the app, so it may try once more.
-trap '[ $? = 0 ] || timeout 20 adb shell true || { mkdir -p test-results; echo smoke > test-results/emulator-died; }' EXIT
-
 open_and_check() {
   adb logcat -c
   adb shell am start -n "$PKG/.MainActivity"

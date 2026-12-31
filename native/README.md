@@ -19,35 +19,34 @@ the phone app lives on `fe-mobile-app` and publishes from there.
 ## Build and test
 
 There is no need for Android Studio. Every push to `fe-mobile-app` runs
-`.github/workflows/android.yml`: unit tests, an APK, and `native/e2e` on eight emulators side by
-side (`scripts/emulator-part.sh` says what each one runs; a new spec file goes in there too).
+`.github/workflows/android.yml`: unit tests, a test APK, `native/e2e` on eight emulators side by
+side (`scripts/emulator-part.sh` says what each one runs; a new spec file goes in there too), and
+the signed APK, installed over the published one. A part that fails runs once more on a new
+emulator; when that passes, the run carries a warning with the name of the test, to be mended.
 Screenshots of every page are in the run's `emulator-shots-screens-ar` and `-en`.
 
 ## Publish
 
-1. The version stays as it is until the owner asks for another (`README.md` says where it is written).
-2. Put a tag on the commit: `app-v` + the version, then a counter (`app-v0.1beta`, `app-v0.1beta.2`).
-3. Push the tag. The workflow runs all tests, unless this very commit has already passed them on
-   the branch. Meanwhile it signs the APK and opens it on an emulator on top of the previous one.
-   When both are fine it adds the APK to the releases page as a pre-release.
+```
+bash scripts/publish.sh "Merge branch 'fe-mobile-app': what is new"
+```
 
-The build number inside the APK is the number of the workflow run, so it always grows.
-The app looks at the releases page once a day and offers a newer build.
+Everything is built, signed and tried when a commit reaches `fe-mobile-app`. Publishing builds
+nothing: it hands out those same files (`scripts/publish-app.sh`), so it takes a minute and has
+nothing left that can fail. The command looks at everything first and sends nothing unless all of
+it is ready. Then it merges into `main`, which publishes the website, and puts a tag on the commit:
 
-### Without a new APK
+- `app-web-` + the date and a counter, for most changes. The installed app downloads the new pages
+  from the `app-live` release when it opens. A strip on top of the page shows the download and has
+  a button that opens the new version at once. Without a tap on it, the new version starts the
+  next time the app opens, or when someone comes back to it after a minute away and was not typing.
+- `app-v` + the version and a counter, when the change touches what only an APK can bring
+  (`android/`, a plugin; `scripts/native-code.mjs` compares it with the newest published APK), or
+  with `--apk`. It adds the APK to the releases page as a pre-release, and publishes the pages
+  too. The app looks at the releases page once a day and offers a newer build.
 
-Most changes are in the pages, and the installed app can bring those by itself:
-
-1. Put a tag `app-web-` + the date and a counter on the commit (`app-web-2027.01.05-1`) and push it.
-2. The workflow runs the tests in the same way, signs the pages with the APK's key, and puts them in the
-   `app-live` release. Phones look there when the app opens. A strip on top of the page shows the
-   download and has a button that opens the new version at once. Without a tap on it, the new version
-   starts the next time the app opens, or when someone comes back to it after a minute away and was
-   not typing.
-
-It stops when the change touches what only an APK can bring (`android/`, a plugin):
-`scripts/native-code.mjs` compares that part with the newest published APK. Then use a
-tag `app-v…` as above, which also publishes the pages.
+The version stays as it is until the owner asks for another (`README.md` says where it is written).
+The build number is the number of the workflow run that made the files, so it always grows.
 
 An update is trusted because of the signature of the installed APK. If Google Play ever signs
 the app, give Google this same key, or the app stops accepting updates.
