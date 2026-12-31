@@ -23,8 +23,8 @@ if (!existsSync(join(pages, 'index.html'))) {
 mkdirSync(out, { recursive: true });
 const zip = resolve(out, `web-${build}.zip`);
 rmSync(zip, { force: true });
-// The receipt models are 30 MB and stay in the APK. The fingerprint is the APK's own.
-execFileSync('zip', ['-q', '-r', '-X', '-9', zip, '.', '-x', 'ocr/*', 'native-code.txt'], {
+// The fingerprint is the APK's own.
+execFileSync('zip', ['-q', '-r', '-X', '-9', zip, '.', '-x', 'native-code.txt'], {
   cwd: pages,
 });
 
@@ -32,6 +32,8 @@ const file = readFileSync(zip);
 const note = JSON.stringify({
   build: Number(build),
   native: nativeCode(),
+  // For the progress bar.
+  size: file.length,
   sha256: createHash('sha256').update(file).digest('hex'),
 });
 const key = execFileSync(

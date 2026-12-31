@@ -115,7 +115,7 @@ describe('HomePage', () => {
     const fixture = TestBed.createComponent(HomePage);
     fixture.detectChanges();
     const page = fixture.componentInstance;
-    expect(page.attention()).toEqual([]);
+    expect(page.needs()).toEqual([]);
     const month = monthCard(fixture);
     expect(month.monthOutlook().actual).toBe(0);
     expect(month.monthOutlook().previous).toBe(0);
@@ -127,13 +127,6 @@ describe('HomePage', () => {
     expect(month.monthPace(10, 31)).toBe(32);
     expect(month.monthPace(0, 0)).toBe(0);
     expect(page.headerLine()).toBe('Car · \u2066ABC 123\u2069 · 1000 common.km');
-    expect(page.paperLines(page.db.car()!).map((paper) => paper.tone)).toEqual(['plain', 'plain']);
-    const flagged = page.paperLines({
-      ...page.db.car()!,
-      licenseExpiry: '2000-01-01',
-      registrationExpiry: '2099-01-01',
-    });
-    expect(flagged.map((paper) => paper.tone)).toEqual(['overdue', 'plain']);
   });
 
   it('renders dashboard list-reveal panel', () => {
@@ -364,7 +357,7 @@ describe('HomePage', () => {
     fixture.detectChanges();
     const quick = fixture.nativeElement.querySelector('app-quick-log') as HTMLElement;
     expect(quick.previousElementSibling?.classList).toContain('pulse');
-    expect(quick.nextElementSibling?.classList).toContain('needs');
+    expect(quick.nextElementSibling?.classList).toContain('coming');
   });
 
   it('shows liters and km when last month fueled after the same day', () => {

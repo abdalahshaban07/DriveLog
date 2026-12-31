@@ -29,7 +29,7 @@
       "installMode": "lazy",
       "updateMode": "lazy",
       "resources": {
-        "files": ["/ocr/*.wasm"]
+        "files": ["/ocr/*.(mjs|wasm)"]
       }
     },
     {

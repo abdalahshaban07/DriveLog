@@ -13,8 +13,8 @@ type PdfMakeApi = {
 let pdfApiPromise: Promise<PdfMakeApi> | null = null;
 
 /**
- * The fonts a report prints with, in assets/fonts. Roboto comes from pdfmake-rtl
- * (angular.json copies it).
+ * The fonts a report prints with, in assets/fonts. Roboto is pdfmake-rtl's without the parts
+ * a PDF does not use (scripts/pdf-fonts/small-roboto.py).
  *
  * Cairo from pdfmake's own files keeps the lam-alef ligature, and fontkit draws that
  * ligature in the wrong slot: السجلات prints as السجالت. These two files are the
@@ -22,7 +22,7 @@ let pdfApiPromise: Promise<PdfMakeApi> | null = null;
  * has the exact steps), so fontkit emits alef + lam in visual order instead.
  */
 const FONTS = {
-  Roboto: { normal: 'Roboto-Regular.ttf', bold: 'Roboto-Medium.ttf' },
+  Roboto: { normal: 'roboto-pdf-regular.ttf', bold: 'roboto-pdf-bold.ttf' },
   Cairo: { normal: 'cairo-pdf-regular.ttf', bold: 'cairo-pdf-bold.ttf' },
 } as const;
 

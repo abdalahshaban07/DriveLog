@@ -381,6 +381,27 @@
   transform: scale(0.98);
 }
 
+.fill-more {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.fill-more > summary {
+  gap: var(--space-3);
+  min-height: 44px;
+}
+
+.fill-more__text {
+  min-inline-size: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.85rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .fill-up {
   padding-block-end: calc(var(--tap) + var(--space-6));
 }

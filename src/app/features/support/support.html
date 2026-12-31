@@ -123,16 +123,20 @@
           @if (build()) {
             <p class="about-card__version">{{ i18n.t('about.build', { build: build() ?? '' }) }}</p>
           }
-          @if (appUpdate.ready()) {
-            <app-primary-button
-              [label]="i18n.t('about.openUpdate')"
-              (pressed)="appUpdate.openReady()"
-            />
-          } @else if (appUpdate.newer(); as next) {
+          @if (appUpdate.newer(); as next) {
             <app-primary-button
               [label]="i18n.t('about.getUpdate', { version: next.version })"
               (pressed)="appUpdate.download()"
             />
+          } @else if (native && !appUpdate.step()) {
+            <app-primary-button
+              [label]="i18n.t(appUpdate.ready() ? 'about.openUpdate' : 'about.check')"
+              [disabled]="appUpdate.answer() === 'looking'"
+              (pressed)="appUpdate.ready() ? appUpdate.openReady() : lookForUpdate()"
+            />
+            @if (appUpdate.answer(); as answer) {
+              <p class="about-card__body" role="status">{{ i18n.t(updateAnswers[answer]) }}</p>
+            }
           }
           <p class="about-card__body">{{ i18n.t('about.localFirst') }}</p>
           <ul class="guide__facts">

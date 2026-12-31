@@ -42,6 +42,8 @@ export class BudgetPage {
   readonly reserveBalance = signal('');
   private readonly savedStamp = signal('');
   readonly justSaved = signal(false);
+  /** Nothing set yet: the numbers to fill in are the point of the page. */
+  readonly planned: boolean;
 
   constructor() {
     const c = this.db.car();
@@ -55,6 +57,7 @@ export class BudgetPage {
       );
     }
     this.savedStamp.set(this.stamp());
+    this.planned = this.stamp() !== '||';
   }
 
   readonly clean = computed(() => this.stamp() === this.savedStamp());

@@ -4,7 +4,7 @@
       class="section-tabs__link"
       [routerLink]="tab.link"
       routerLinkActive="section-tabs__link--on"
-      [routerLinkActiveOptions]="{ exact: tab.exact !== false }"
+      [routerLinkActiveOptions]="same"
       ariaCurrentWhenActive="page"
     >
       {{ i18n.t(tab.labelKey) }}

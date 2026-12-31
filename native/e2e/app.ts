@@ -9,6 +9,8 @@ import {
 } from '@playwright/test';
 
 export const PKG = 'io.github.abdalahshaban07.drivelog';
+/** ChoresJob.UPDATE: Android looks for new pages, also with the app closed. */
+const UPDATE_JOB = 4110;
 const SHOTS = 'test-results/native-shots';
 
 export const wait = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
@@ -176,6 +178,8 @@ export class App {
   /** Sent to the background and cleared from memory, like a user who left the app. */
   async leaveAndKill(): Promise<void> {
     this.sh('input keyevent KEYCODE_HOME');
+    // A look that found no server is repeated, and would start the app again right here.
+    this.sh(`cmd jobscheduler cancel ${PKG} ${UPDATE_JOB} || true`);
     // Android refuses while it still counts the app as in use, right after a photo for example.
     for (let i = 0; i < 20 && this.pid(); i++) {
       await wait(1500);

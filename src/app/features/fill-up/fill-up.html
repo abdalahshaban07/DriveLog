@@ -49,7 +49,11 @@
       <h2 class="next-due-banner__title">{{ i18n.t('fillUp.nextDue.title') }}</h2>
       <p class="next-due-banner__body">{{ i18n.t('fillUp.nextDue.body') }}</p>
       <div class="next-due-banner__actions">
-        <a routerLink="/maintenance" class="next-due-banner__cta">{{
+        <a
+          routerLink="/maintenance"
+          [queryParams]="{ add: 1 }"
+          class="next-due-banner__cta"
+          >{{
           i18n.t('fillUp.nextDue.action')
         }}</a>
         <button type="button" class="next-due-banner__dismiss" (click)="dismissNextDueBanner()">
@@ -229,78 +233,88 @@
         <p class="hint tank-hint">{{ i18n.t('fillUp.tankSizeHint') }}</p>
       }
 
-      <div class="station-field">
-        <label class="label" for="station-input">{{ i18n.t('fillUp.station') }}</label>
-        <div class="station-field__row">
-          <input
-            id="station-input"
-            class="input station-field__input"
-            type="text"
-            [value]="placeLabel()"
-            list="station-suggestions"
-            (input)="onPlaceLabelInput($event)"
-          />
-          <button
-            type="button"
-            class="station-loc-btn"
-            [attr.aria-label]="i18n.t('fillUp.useLocation')"
-            [disabled]="locationBusy()"
-            (click)="useLocation()"
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"
-              />
-            </svg>
-          </button>
-        </div>
-        <datalist id="station-suggestions">
-          @for (s of stationSuggestions(); track s) {
-            <option [value]="s"></option>
+      <details class="disclosure fill-more">
+        <summary>
+          {{ i18n.t('fillUp.more') }}
+          @if (moreText(); as text) {
+            <span class="fill-more__text">{{ text }}</span>
           }
-        </datalist>
-        <p class="hint station-field__hint">{{ i18n.t('fillUp.stationHint') }}</p>
-        @if (locationError()) {
-          <p class="station-err" role="alert">{{ locationError() }}</p>
-        }
-        @if (fuelNearby().length) {
-          <p class="hint">{{ i18n.t('fillUp.nearbyPick') }}</p>
-          <div
-            class="station-chips"
-            role="radiogroup"
-            [attr.aria-label]="i18n.t('fillUp.nearbyPick')"
-            (keydown)="onGroupKey($event)"
-          >
-            @for (poi of fuelNearby(); track poi.id) {
+        </summary>
+        <div class="disclosure__body">
+          <div class="station-field">
+            <label class="label" for="station-input">{{ i18n.t('fillUp.station') }}</label>
+            <div class="station-field__row">
+              <input
+                id="station-input"
+                class="input station-field__input"
+                type="text"
+                [value]="placeLabel()"
+                list="station-suggestions"
+                (input)="onPlaceLabelInput($event)"
+              />
               <button
                 type="button"
-                role="radio"
-                class="station-chip"
-                [class.station-chip--on]="selectedStationId() === poi.id"
-                [attr.aria-checked]="selectedStationId() === poi.id"
-                (click)="selectStation(poi)"
+                class="station-loc-btn"
+                [attr.aria-label]="i18n.t('fillUp.useLocation')"
+                [disabled]="locationBusy()"
+                (click)="useLocation()"
               >
-                <span class="station-chip__name">{{ poi.name }}</span>
-                <span class="station-chip__dist">
-                  {{
-                    i18n.formatNumber(poi.distanceKm, {
-                      minimumFractionDigits: 1,
-                      maximumFractionDigits: 1,
-                    })
-                  }}
-                  {{ i18n.t('common.km') }}
-                </span>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"
+                  />
+                </svg>
               </button>
+            </div>
+            <datalist id="station-suggestions">
+              @for (s of stationSuggestions(); track s) {
+                <option [value]="s"></option>
+              }
+            </datalist>
+            <p class="hint station-field__hint">{{ i18n.t('fillUp.stationHint') }}</p>
+            @if (locationError()) {
+              <p class="station-err" role="alert">{{ locationError() }}</p>
+            }
+            @if (fuelNearby().length) {
+              <p class="hint">{{ i18n.t('fillUp.nearbyPick') }}</p>
+              <div
+                class="station-chips"
+                role="radiogroup"
+                [attr.aria-label]="i18n.t('fillUp.nearbyPick')"
+                (keydown)="onGroupKey($event)"
+              >
+                @for (poi of fuelNearby(); track poi.id) {
+                  <button
+                    type="button"
+                    role="radio"
+                    class="station-chip"
+                    [class.station-chip--on]="selectedStationId() === poi.id"
+                    [attr.aria-checked]="selectedStationId() === poi.id"
+                    (click)="selectStation(poi)"
+                  >
+                    <span class="station-chip__name">{{ poi.name }}</span>
+                    <span class="station-chip__dist">
+                      {{
+                        i18n.formatNumber(poi.distanceKm, {
+                          minimumFractionDigits: 1,
+                          maximumFractionDigits: 1,
+                        })
+                      }}
+                      {{ i18n.t('common.km') }}
+                    </span>
+                  </button>
+                }
+              </div>
             }
           </div>
-        }
-      </div>
 
-      <app-text-field
-        [label]="i18n.t('fillUp.note')"
-        [(value)]="note"
-        (valueChange)="draft?.markChanged('note')"
-      />
+          <app-text-field
+            [label]="i18n.t('fillUp.note')"
+            [(value)]="note"
+            (valueChange)="draft?.markChanged('note')"
+          />
+        </div>
+      </details>
 
       @if (!gas()) {
         <app-fill-up-scan />
@@ -347,16 +361,26 @@
           }}
         </p>
       }
-      <app-text-field
-        [label]="i18n.t('charge.place')"
-        [(value)]="placeLabel"
-        (valueChange)="draft?.markChanged('placeLabel')"
-      />
-      <app-text-field
-        [label]="i18n.t('fillUp.note')"
-        [(value)]="note"
-        (valueChange)="draft?.markChanged('note')"
-      />
+      <details class="disclosure fill-more">
+        <summary>
+          {{ i18n.t('fillUp.more') }}
+          @if (moreText(); as text) {
+            <span class="fill-more__text">{{ text }}</span>
+          }
+        </summary>
+        <div class="disclosure__body">
+          <app-text-field
+            [label]="i18n.t('charge.place')"
+            [(value)]="placeLabel"
+            (valueChange)="draft?.markChanged('placeLabel')"
+          />
+          <app-text-field
+            [label]="i18n.t('fillUp.note')"
+            [(value)]="note"
+            (valueChange)="draft?.markChanged('note')"
+          />
+        </div>
+      </details>
     </section>
   }
 

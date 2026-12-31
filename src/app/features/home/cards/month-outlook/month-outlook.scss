@@ -103,9 +103,34 @@
   background: color-mix(in srgb, var(--stop) 10%, var(--fill-surface));
 }
 
-.month-outlook__share {
-  width: 100%;
+.month-outlook__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-2);
   margin-block-start: var(--space-3);
+}
+
+.month-outlook__foot:empty {
+  display: none;
+}
+
+.month-outlook__share,
+.fuel-use > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: 44px;
+  padding-inline: var(--space-4);
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  list-style: none;
+  cursor: pointer;
 }
 
 .month-outlook__note {
@@ -119,14 +144,31 @@
   background: color-mix(in srgb, var(--ok) 10%, var(--fill-surface));
 }
 
-.fuel-use {
-  margin-block-start: var(--space-3);
-  padding-block-start: var(--space-3);
-  border-block-start: 1px solid var(--hairline);
+.fuel-use[open] {
+  flex-basis: 100%;
 }
 
-.fuel-use > :first-child {
-  margin-block-start: 0;
+.fuel-use > summary::-webkit-details-marker {
+  display: none;
+}
+
+.fuel-use > summary::after {
+  content: '';
+  inline-size: 0.45rem;
+  block-size: 0.45rem;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  translate: 0 -2px;
+  rotate: 45deg;
+}
+
+.fuel-use[open] > summary::after {
+  translate: 0 2px;
+  rotate: 225deg;
+}
+
+.fuel-use[open] > summary {
+  margin-block-end: var(--space-3);
 }
 
 .fuel-use__why {

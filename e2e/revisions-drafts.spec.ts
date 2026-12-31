@@ -78,7 +78,7 @@ test('maintenance draft survives navigation/reload, does not write a record, and
 }) => {
   await prepare(page);
   const before = await state(page);
-  await page.goto('/maintenance');
+  await page.goto('/maintenance?add=1');
   await page.locator('app-numeric-field').nth(1).locator('input').fill('2222');
   await page.locator('app-text-field').first().locator('input').fill('Draft only');
   await page.getByRole('link', { name: 'Home', exact: true }).click();
@@ -94,8 +94,10 @@ test('maintenance draft survives navigation/reload, does not write a record, and
   expect((await state(page)).maintenance).toEqual(before.maintenance);
   await page.getByRole('button', { name: 'Discard draft', exact: true }).click();
   await expect(page.locator('app-numeric-field').nth(1).locator('input')).toHaveValue('');
+  // Nothing is kept any more, so the page is a list again.
   await page.reload();
-  await expect(page.locator('app-numeric-field').nth(1).locator('input')).toHaveValue('');
+  await expect(page.locator('.maint-list')).toBeVisible();
+  await expect(page.locator('.maint-form')).toHaveCount(0);
 });
 test('fuel draft survives reload and never creates a fill-up before save', async ({ page }) => {
   await prepare(page);
@@ -164,7 +166,7 @@ test('Arabic draft status is visible and saved fuel drafts do not return after s
   expect((await state(page)).fills).toHaveLength(before.fills.length + 1);
   await page.goto('/fill-up');
   await expect(page.locator('app-numeric-field').first().locator('input')).toHaveValue('');
-  await page.goto('/maintenance');
+  await page.goto('/maintenance?add=1');
   await page.locator('app-numeric-field').nth(1).locator('input').fill('555');
   await page.reload();
   await expect(
@@ -233,7 +235,7 @@ test('upgrades a v8 database in place without changing saved maintenance or fuel
   );
   await legacy.goto('http://127.0.0.1:4200/maintenance');
   await dismissWhatsNewIfOpen(legacy);
-  await expect(legacy.locator('.maint-form')).toBeVisible();
+  await expect(legacy.locator('.maint-list')).toBeVisible();
   const after = await state(legacy);
   expect(after.maintenance).toEqual(before.maintenance);
   expect(after.fills).toEqual(before.fills);

@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 import { ensureSampleCar, ensureEnglishUi, dismissWhatsNewIfOpen, pickLanguage } from './helpers';
 
 async function records(page: Page): Promise<any[]> {
@@ -17,6 +17,31 @@ async function records(page: Page): Promise<any[]> {
         };
       }),
   );
+}
+
+/** A record shows its buttons after a tap. Only one is open at a time. */
+async function openRow(row: Locator) {
+  const line = row.locator('.maint-row__link');
+  if ((await line.getAttribute('aria-expanded')) !== 'true') await line.click();
+}
+
+/**
+ * Where the parts of an open row are. All at one moment: the row that was open is closing, and
+ * that moves the ones below it.
+ */
+async function parts(row: Locator) {
+  await expect(row.locator('.maint-row__icons')).toBeVisible();
+  return row.evaluate((el) => {
+    const at = (part: string) => {
+      const { x, y, width, height } = el.querySelector(part)!.getBoundingClientRect();
+      return { x, y, width, height };
+    };
+    return {
+      name: at('.maint-row__body strong'),
+      price: at('.maint-row__cost'),
+      actions: at('.maint-row__icons'),
+    };
+  });
 }
 
 async function prepare(page: Page) {
@@ -124,9 +149,8 @@ test('Arabic mobile edit and new-service views remain readable', async ({ page }
   await page.locator('.maint-list').evaluate((el) => el.scrollIntoView({ block: 'start' }));
   await page.screenshot({ path: '.qa/maintenance-history-viewport.png' });
   for (const row of await page.locator('.maint-row').all()) {
-    const name = (await row.locator('.maint-row__body strong').boundingBox())!;
-    const price = (await row.locator('.maint-row__cost').boundingBox())!;
-    const actions = (await row.locator('.maint-row__icons').boundingBox())!;
+    await openRow(row);
+    const { name, price, actions } = await parts(row);
     // The cost sits on the name line (3-column row), actions underneath.
     expect(Math.abs(price.y - name.y)).toBeLessThan(name.height);
     expect(price.y + price.height).toBeLessThanOrEqual(actions.y);
@@ -139,8 +163,7 @@ test('Arabic mobile edit and new-service views remain readable', async ({ page }
   expect(overflow).toBe(false);
   await page.getByRole('button', { name: 'تصحيح بيانات السجل', exact: true }).first().click();
   await page.getByRole('button', { name: 'إلغاء التعديل', exact: true }).click();
-  await expect(page.getByText('تعديل سجل', { exact: true })).toHaveCount(0);
-  await expect(page.locator('app-numeric-field').nth(1).locator('input')).toHaveValue('');
+  await expect(page.locator('.maint-form')).toHaveCount(0);
 });
 
 test('history quick action and part details open a new service, not a correction', async ({
@@ -148,6 +171,7 @@ test('history quick action and part details open a new service, not a correction
 }) => {
   const old = await prepare(page);
   const before = await records(page);
+  await openRow(page.locator('.maint-row').filter({ hasText: 'Engine oil' }).first());
   await page.locator('.maint-row__new').filter({ hasText: 'Log a new oil change' }).click();
   await expect(page.getByRole('heading', { name: 'Log a new oil change' })).toBeVisible();
   await expect(page.locator('.maint-form__edit')).toHaveCount(0);
@@ -158,6 +182,7 @@ test('history quick action and part details open a new service, not a correction
   await expect(page.locator('.maint-form__edit')).toHaveCount(0);
   expect(await records(page)).toEqual(before);
   await page.goto('/maintenance?id=' + old.id);
+  await openRow(page.locator('.maint-row').filter({ hasNotText: 'Engine oil' }).first());
   await page.locator('.maint-row__new').filter({ hasText: 'Log a new service' }).first().click();
   await expect(page.getByRole('heading', { name: 'Log a new service', exact: true })).toBeVisible();
   await expect(page.locator('.maint-form__edit')).toHaveCount(0);
@@ -171,9 +196,8 @@ test('history stays separate at 320px and desktop widths', async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     await expect(page.locator('.maint-row').first()).toBeVisible();
     for (const row of await page.locator('.maint-row').all()) {
-      const name = (await row.locator('.maint-row__body strong').boundingBox())!;
-      const price = (await row.locator('.maint-row__cost').boundingBox())!;
-      const actions = (await row.locator('.maint-row__icons').boundingBox())!;
+      await openRow(row);
+      const { name, price, actions } = await parts(row);
       // The cost sits on the name line (3-column row), actions underneath.
       expect(Math.abs(price.y - name.y)).toBeLessThan(name.height);
       expect(price.y + price.height).toBeLessThanOrEqual(actions.y);

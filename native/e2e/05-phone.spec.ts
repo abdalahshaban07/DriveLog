@@ -107,7 +107,7 @@ test('the icon has three shortcuts, and one opens its page from closed', async (
   );
   const page = await app.attach();
   await expect.poll(() => path(page), { timeout: 60_000 }).toBe('/maintenance');
-  await page.locator('app-page-header').first().waitFor();
+  await page.locator('.maint-list').waitFor();
   app.shot('12-shortcut');
 });
 
@@ -176,8 +176,10 @@ test('copying puts the text on the phone clipboard', async ({ app }) => {
 test('the keyboard does not cover the field being typed in', async ({ app }) => {
   const page = await app.launch();
   await page.goto(`${HOST}/fill-up`);
+  await page.locator('.fill-more > summary').click();
   const field = page.locator('main input:not([type=file]):not([type=checkbox]):visible').last();
-  await field.scrollIntoViewIfNeeded();
+  // Clear of the bar and the save button, which a finger would hit instead.
+  await field.evaluate((el) => el.scrollIntoView({ block: 'center' }));
   const full = await page.evaluate(() => innerHeight);
   const box = (await field.boundingBox())!;
   const scale = await page.evaluate(() => devicePixelRatio);

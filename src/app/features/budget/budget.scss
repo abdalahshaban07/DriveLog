@@ -123,10 +123,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.budget__aside {
-  justify-content: flex-start;
-  align-items: baseline;
-}
 
 .budget__aside span {
   color: color-mix(in srgb, var(--card-dark-text) 58%, transparent);
@@ -221,12 +217,6 @@
   padding-block-end: calc(var(--tap) + var(--space-6));
 }
 
-.budget__save {
-  position: fixed;
-  z-index: 90;
-  inset-inline: max(var(--space-4), calc((100% - var(--shell)) / 2 + var(--space-4)));
-  bottom: var(--dock-offset, calc(var(--nav-height) + var(--space-2)));
-}
 
 .budget__panel-head strong {
   font-variant-numeric: tabular-nums;

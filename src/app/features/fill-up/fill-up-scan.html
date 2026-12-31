@@ -46,6 +46,9 @@
       <span>{{ i18n.t('fillUp.scanGallery') }}</span>
     </button>
   </div>
+  @if (scan.busy()) {
+    <app-reader-load />
+  }
   @if (scan.error()) {
     <p class="error-state" role="alert">{{ scan.error() }}</p>
   }

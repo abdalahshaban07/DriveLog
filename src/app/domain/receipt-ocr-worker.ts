@@ -3,41 +3,17 @@
  * Arabic recognizer, which also reads English). No API keys.
  * Chunk split: the SDK stays off the fill-up route until a scan runs.
  *
- * ponytail: WASM is loaded from the jsDelivr build of onnxruntime-web, and the
- * Arabic rec model from Paddle's official tar. First scan needs network.
- * Upgrade path: vendor `ort-wasm-simd-threaded.wasm` + the rec tar if those
- * hosts are blocked. The phone app has all of them inside (scripts/ocr-models.mjs),
- * so it reads receipts offline from the first scan. `numThreads: 1` because GitHub Pages cannot send COOP/COEP.
+ * Its models and engines are not in the app: core/reader-files.ts downloads them on the
+ * first scan and keeps them. `numThreads: 1` because GitHub Pages cannot send COOP/COEP.
  * The detector is 1,792,000 bytes against 4,843,520 for PP-OCRv5_mobile_det and
  * scores higher on Paddle's own detection benchmark (80.6 vs 75.2 Hmean).
  */
 
-import { isNative } from '../core/platform';
+import { readerFiles } from '../core/reader-files';
 import { toLogicalOrder } from './rtl-order';
 
-const ORT_VERSION = '1.30.0';
-const ORT_CDN = `https://cdn.jsdelivr.net/npm/onnxruntime-web@${ORT_VERSION}/dist/`;
 /** The plain engine. The default one also carries WebGPU, unused here, and is twice the size. */
 const ORT_FILE = 'ort-wasm-simd-threaded';
-const ARABIC_REC_URL =
-  'https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/arabic_PP-OCRv5_mobile_rec_onnx_infer.tar';
-
-/** Where each part of the reader comes from. */
-export function ocrFiles(native = isNative()) {
-  if (!native) {
-    return {
-      wasmPaths: { mjs: `${ORT_CDN}${ORT_FILE}.mjs`, wasm: `${ORT_CDN}${ORT_FILE}.wasm` },
-      detection: undefined,
-      recognition: { url: ARABIC_REC_URL },
-    };
-  }
-  const file = (name: string) => new URL(`ocr/${name}`, document.baseURI).href;
-  return {
-    wasmPaths: { mjs: file(`${ORT_FILE}.mjs`), wasm: file(`${ORT_FILE}.wasm`) },
-    detection: { url: file('PP-OCRv6_tiny_det_onnx_infer.tar') },
-    recognition: { url: file('arabic_PP-OCRv5_mobile_rec_onnx_infer.tar') },
-  };
-}
 
 type OcrLine = { text?: string };
 type OcrEngine = {
@@ -57,21 +33,32 @@ let enginePromise: Promise<OcrEngine> | null = null;
 async function getEngine(): Promise<OcrEngine> {
   if (!enginePromise) {
     enginePromise = (async () => {
+      const files = await readerFiles();
+      const urls: string[] = [];
+      const url = (name: string): string => {
+        urls.push(URL.createObjectURL(files[name]!));
+        return urls.at(-1)!;
+      };
+      // Read by opencv.js the moment it is imported (scripts/opencv-wasm.mjs).
+      (globalThis as { opencvWasm?: string }).opencvWasm = url('opencv.wasm');
       const { PaddleOCR } = await import('@paddleocr/paddleocr-js');
-      const files = ocrFiles();
       const engine = await PaddleOCR.create({
         textDetectionModelName: 'PP-OCRv6_tiny_det',
+        textDetectionModelAsset: { url: url('PP-OCRv6_tiny_det_onnx_infer.tar') },
         textRecognitionModelName: 'arabic_PP-OCRv5_mobile_rec',
-        textRecognitionModelAsset: files.recognition,
-        ...(files.detection ? { textDetectionModelAsset: files.detection } : {}),
+        textRecognitionModelAsset: { url: url('arabic_PP-OCRv5_mobile_rec_onnx_infer.tar') },
         ortOptions: {
           backend: 'wasm',
           // The SDK's type only knows a folder; it hands the value to ONNX Runtime, which takes both.
-          wasmPaths: files.wasmPaths as unknown as string,
+          wasmPaths: {
+            mjs: new URL(`ocr/${ORT_FILE}.mjs`, document.baseURI).href,
+            wasm: url(`${ORT_FILE}.wasm`),
+          } as unknown as string,
           numThreads: 1,
           simd: true,
         },
       });
+      urls.forEach((used) => URL.revokeObjectURL(used));
       return engine as OcrEngine;
     })().catch((err: unknown) => {
       enginePromise = null;

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Db } from '../../data/db';
 import { todayDateOnly } from '../../domain/dues';
 import { odometerInputValue } from '../../domain/odometer';
@@ -37,6 +37,8 @@ export class BreakdownsPage {
   readonly router = inject(Router);
 
   readonly editId = signal<string | null>(null);
+  /** The add sheet comes for the form itself, the menu for the list. */
+  readonly formOpen = signal(inject(ActivatedRoute).snapshot.queryParamMap.has('add'));
   readonly pendingDelete = signal<string | null>(null);
   readonly saving = signal(false);
   readonly symptom = signal('');
@@ -67,7 +69,13 @@ export class BreakdownsPage {
     return this.i18n.t(`breakdowns.category.${cat}` as MsgKey);
   }
 
-  resetForm(): void {
+  openForm(): void {
+    this.formOpen.set(true);
+    document.scrollingElement?.scrollTo(0, 0);
+  }
+
+  closeForm(): void {
+    this.formOpen.set(false);
     this.editId.set(null);
     this.symptom.set('');
     this.repairCost.set('');
@@ -90,6 +98,7 @@ export class BreakdownsPage {
     this.shopName.set(row.shopName ?? '');
     this.category.set(row.category);
     this.note.set(row.note ?? '');
+    this.openForm();
   }
 
   async save(): Promise<void> {
@@ -127,7 +136,7 @@ export class BreakdownsPage {
         category: this.category(),
         note: this.note().trim() || undefined,
       });
-      this.resetForm();
+      this.closeForm();
     } finally {
       this.saving.set(false);
     }
@@ -144,7 +153,7 @@ export class BreakdownsPage {
       return;
     }
     if (this.editId() === id) {
-      this.resetForm();
+      this.closeForm();
     }
     await this.db.deleteBreakdown(id);
   }

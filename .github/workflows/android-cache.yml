@@ -34,11 +34,8 @@ jobs:
           cache: npm
       - name: Build once
         if: steps.java.outputs.cache-hit != 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           npm ci
-          bash scripts/last-apk.sh
           npm run build:native
           npx cap sync android
           chmod +x android/gradlew

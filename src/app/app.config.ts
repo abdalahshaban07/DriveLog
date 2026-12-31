@@ -21,7 +21,8 @@ export const appConfig: ApplicationConfig = {
     provideDriveLogErrorHandler(),
     provideRouter(
       routes,
-      withViewTransitions(),
+      // Not for the first page: its parts would show above the start screen.
+      withViewTransitions({ skipInitialTransition: true }),
       withInMemoryScrolling({ anchorScrolling: 'enabled' }),
     ),
     provideAppInitializer(async () => {

@@ -4,13 +4,13 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
-    "build": "node scripts/opencv-wasm.mjs && ng build && node scripts/ngsw-lazy-ocr.mjs",
+    "build": "node scripts/opencv-wasm.mjs && ng build && node scripts/ngsw-lazy-ocr.mjs && node scripts/ocr-files.mjs dist/drivelog/browser/ocr",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "test:coverage": "ng test --coverage",
     "e2e": "playwright test",
-    "build:pages": "node scripts/opencv-wasm.mjs && ng build --base-href /DriveLog/ && node scripts/ngsw-lazy-ocr.mjs",
-    "build:native": "node scripts/ocr-models.mjs && node scripts/opencv-wasm.mjs && ng build --configuration production,native && node scripts/native-code.mjs",
+    "build:pages": "node scripts/opencv-wasm.mjs && ng build --base-href /DriveLog/ && node scripts/ngsw-lazy-ocr.mjs && node scripts/ocr-files.mjs dist/drivelog/browser/ocr",
+    "build:native": "node scripts/opencv-wasm.mjs && ng build --configuration production,native && node scripts/native-code.mjs",
     "sync:native": "npm run build:native && cap sync android"
   },
   "private": true,

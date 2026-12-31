@@ -46,15 +46,24 @@ test.describe('UI modernization smoke', () => {
     await page.goto('/fill-up');
     await dismissWhatsNewIfOpen(page);
     await expect(page.getByRole('radio').first()).toBeVisible();
+    await expect(page.locator('#station-input')).toBeHidden();
+    await page.locator('.fill-more > summary').click();
     await expect(page.locator('#station-input')).toBeVisible();
   });
 
-  test('maintenance dues then form order', async ({ page }) => {
+  test('maintenance opens on the list, and the form comes with a tap', async ({ page }) => {
     await openApp(page);
     await page.goto('/maintenance');
     await dismissWhatsNewIfOpen(page);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await expect(page.getByRole('navigation', { name: /maintenance|صيانة/i })).toBeVisible();
+    await expect(page.locator('.maint-list')).toBeVisible();
+    await expect(page.locator('.maint-form')).toHaveCount(0);
+    await page.locator('.dock button').click();
+    await expect(page.locator('.maint-form')).toBeFocused();
+    await expect(page.locator('.maint-form__save button')).toBeVisible();
+    await page.locator('.maint-form__head button').click();
+    await expect(page.locator('.maint-form')).toHaveCount(0);
   });
 
   test('fill-up and maintenance history filters use selects', async ({ page }) => {
@@ -89,6 +98,8 @@ test.describe('UI modernization smoke', () => {
       await sheet.locator('.add-tile').nth(i).click();
       await expect(page).toHaveURL((url) => url.pathname === path);
       await expect(sheet).toBeHidden();
+      // A form, not only its page.
+      await expect(page.locator('main app-numeric-field, main app-date-field').first()).toBeVisible();
     }
     await expect(page.locator('app-document-vault app-date-field')).toBeVisible();
     await add.click();

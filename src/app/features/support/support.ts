@@ -201,9 +201,14 @@ export class SupportPage {
   readonly i18n = inject(I18n);
   readonly router = inject(Router);
   readonly version = APP_VERSION;
-  private readonly native = isNative();
+  readonly native = isNative();
   /** Phone app: its own build number, and the download when there is a newer one. */
   readonly appUpdate = inject(AppUpdate);
+  readonly updateAnswers = {
+    looking: 'about.looking',
+    newest: 'about.newest',
+    offline: 'about.offline',
+  } as const;
   /** Installing from the browser is behind whoever reads this in the app. */
   readonly faq = HELP_FAQ.filter((item) => !this.native || item.q !== 'help.q.install');
   readonly legal = LEGAL_SECTIONS;
@@ -247,10 +252,14 @@ export class SupportPage {
     return this.i18n.t('help.status.open', { q: this.i18n.t(q) });
   });
 
+  lookForUpdate(): void {
+    void this.appUpdate.check(Date.now(), true);
+  }
+
   constructor() {
     const destroyRef = inject(DestroyRef);
     if (this.native) {
-      void this.appUpdate.check(Date.now(), this.doc === 'about');
+      void this.appUpdate.check();
     }
     fetch('ngsw.json')
       .then((res) => (res.ok ? res.json() : null))

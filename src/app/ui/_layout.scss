@@ -24,6 +24,17 @@
   view-transition-name: page-title;
 }
 
+/* The amber mark of the bottom bar slides to the tab that was tapped. */
+:active-view-transition .nav a.active .nav__spot {
+  view-transition-name: nav-spot;
+}
+
+::view-transition-group(nav-spot) {
+  animation-duration: var(--motion-normal);
+  animation-timing-function: var(--ease-out);
+}
+
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -33,8 +44,7 @@
   }
 
   .cta:active,
-  .nav a:active,
-  .disclosure > summary::after {
+  .nav a:active {
     transform: none;
   }
 }

@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { basename, join } from 'node:path';
 import { expect, PKG, test, wait, type App } from './app';
 
 /** Voice, the camera, a receipt shared from another app, and the notice about a newer app. */
@@ -28,6 +29,26 @@ function toGallery(app: App): string {
   }
   return `${images}/${id}`;
 }
+
+test('the receipt reader downloads once, from Settings', async ({ app }) => {
+  const page = await app.launch();
+  // The build packed them, so this does not wait for the live site.
+  await page.route('**/DriveLog/ocr/*.gz', (route) =>
+    route.fulfill({
+      path: join('apk/ocr', basename(new URL(route.request().url()).pathname)),
+      contentType: 'application/gzip',
+      headers: { 'access-control-allow-origin': '*' },
+    }),
+  );
+  // On Wi-Fi the app has brought it by itself by now.
+  await page.evaluate(() => caches.delete('drivelog-reader'));
+  await page.goto(`${HOST}/settings/phone`);
+  const row = page.locator('#receipt-reader');
+  await row.locator('button').click({ timeout: 60_000 });
+  await expect(row.locator('button')).toHaveCount(0, { timeout: 120_000 });
+  await row.scrollIntoViewIfNeeded();
+  app.shot('18-reader');
+});
 
 test('a receipt shared from the gallery is read without internet', async ({ app }) => {
   const photo = toGallery(app);

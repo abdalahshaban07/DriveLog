@@ -24,7 +24,12 @@
               <path [attr.d]="d" />
             }
           </svg>
-          {{ i18n.t(item.labelKey) }}
+          <span class="add-tile__text">
+            {{ i18n.t(item.labelKey) }}
+            @if (item.fact && facts[item.fact](); as fact) {
+              <small>{{ fact }}</small>
+            }
+          </span>
         </button>
       }
     </div>

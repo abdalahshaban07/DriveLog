@@ -13,7 +13,7 @@ the phone app lives on `fe-mobile-app` and publishes from there.
 | App icon on occasions | `Seasons.java` (dates), `AppIcon.java`, `scripts/season-icons.mjs` (drawings) |
 | Updates without an APK | `WebUpdate.java`, `scripts/web-update.mjs`, `scripts/native-code.mjs` |
 | Voice | `src/app/features/voice/native-voice.ts`, `VoicePlugin.java` |
-| Receipt models inside the app | `scripts/ocr-models.mjs` (downloaded at build, checked by hash) |
+| Receipt reader, 15 MB that download once | `src/app/core/reader-files.ts`, `scripts/ocr-files.mjs` (packs them for the website, checked by hash) |
 | Text that differs from the website | the same message key with `.app` at the end, in `ar.ts` and `en.ts` |
 
 ## Build and test
@@ -40,10 +40,13 @@ Most changes are in the pages, and the installed app can bring those by itself:
 
 1. Put a tag `app-web-` + the date and a counter on the commit (`app-web-2027.01.05-1`) and push it.
 2. The workflow runs the tests in the same way, signs the pages with the APK's key, and puts them in the
-   `app-live` release. Phones look there when the app opens and use them the next time it opens.
+   `app-live` release. Phones look there when the app opens. A strip on top of the page shows the
+   download and has a button that opens the new version at once. Without a tap on it, the new version
+   starts the next time the app opens, or when someone comes back to it after a minute away and was
+   not typing.
 
-It stops when the change touches what only an APK can bring (`android/`, a plugin, the receipt
-models): `scripts/native-code.mjs` compares that part with the newest published APK. Then use a
+It stops when the change touches what only an APK can bring (`android/`, a plugin):
+`scripts/native-code.mjs` compares that part with the newest published APK. Then use a
 tag `app-v…` as above, which also publishes the pages.
 
 An update is trusted because of the signature of the installed APK. If Google Play ever signs

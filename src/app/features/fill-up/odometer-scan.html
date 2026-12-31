@@ -46,6 +46,9 @@
       </button>
     }
   </div>
+  @if (odo.busy()) {
+    <app-reader-load />
+  }
   @if (odo.error()) {
     <p class="error-state" role="alert">{{ odo.error() }}</p>
   }

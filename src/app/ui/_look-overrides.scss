@@ -47,11 +47,10 @@ html[data-look='neo'] .cta:active {
 }
 
 /* v3: neo keeps flat ink nav pill — no gradient/glow on active tab */
-html[data-look='neo'] .nav a.active,
-html[data-theme='contrast'][data-look='neo'] .nav a.active {
-  background: var(--cta);
-  box-shadow: none;
-  font-weight: 700;
+html[data-look='neo'] .nav {
+  --nav-spot: var(--cta);
+  --nav-spot-radius: var(--radius);
+  --nav-active-shadow: none;
 }
 
 @media (hover: hover) and (pointer: fine) {

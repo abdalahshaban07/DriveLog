@@ -56,39 +56,42 @@
         >
       }
     </div>
-    @if (fuelUse(); as use) {
-      <div class="fuel-use">
-        @if (fuelUseWhy(); as why) {
-          <p class="fuel-use__why">{{ why }}</p>
-        }
-        <p class="fuel-use__window">{{ fuelUseWindow() }}</p>
-        <p class="fuel-use__facts">
-          @if (use.km > 0 || use.previousKm > 0) {
-            <span class="fuel-use__fact">
-              {{ i18n.t('home.useDistance') }}
-              <bdi>{{ fuelUseKm(use.km) }}</bdi>
-              {{ i18n.t('common.km') }}
-              {{ i18n.t('home.useVersus') }}
-              <bdi>{{ fuelUseKm(use.previousKm) }}</bdi>
-              {{ i18n.t('common.km') }}
-            </span>
+    <div class="month-outlook__foot">
+      @if (fuelUse(); as use) {
+        <details class="fuel-use">
+          <summary>{{ i18n.t('home.why') }}</summary>
+          @if (fuelUseWhy(); as why) {
+            <p class="fuel-use__why">{{ why }}</p>
           }
-          <span class="fuel-use__fact">
-            {{ i18n.t('home.useLiters') }}
-            <bdi>{{ fuelUseLiters(use.liters) }}</bdi>
-            {{ i18n.t('home.useVersus') }}
-            <bdi>{{ fuelUseLiters(use.previousLiters) }}</bdi>
-          </span>
-        </p>
-      </div>
-    }
-    @if (canShareMonth()) {
-      <button type="button" class="ghost-btn month-outlook__share" (click)="shareMonth()">
-        {{ i18n.t('home.shareMonth') }}
-      </button>
-      @if (shareNote()) {
-        <p class="month-outlook__note" role="status">{{ shareNote() }}</p>
+          <p class="fuel-use__window">{{ fuelUseWindow() }}</p>
+          <p class="fuel-use__facts">
+            @if (use.km > 0 || use.previousKm > 0) {
+              <span class="fuel-use__fact">
+                {{ i18n.t('home.useDistance') }}
+                <bdi>{{ fuelUseKm(use.km) }}</bdi>
+                {{ i18n.t('common.km') }}
+                {{ i18n.t('home.useVersus') }}
+                <bdi>{{ fuelUseKm(use.previousKm) }}</bdi>
+                {{ i18n.t('common.km') }}
+              </span>
+            }
+            <span class="fuel-use__fact">
+              {{ i18n.t('home.useLiters') }}
+              <bdi>{{ fuelUseLiters(use.liters) }}</bdi>
+              {{ i18n.t('home.useVersus') }}
+              <bdi>{{ fuelUseLiters(use.previousLiters) }}</bdi>
+            </span>
+          </p>
+        </details>
       }
+      @if (canShareMonth()) {
+        <button type="button" class="month-outlook__share" (click)="shareMonth()">
+          {{ i18n.t('home.shareMonth') }}
+        </button>
+      }
+    </div>
+    @if (shareNote()) {
+      <p class="month-outlook__note" role="status">{{ shareNote() }}</p>
     }
   </section>
 }

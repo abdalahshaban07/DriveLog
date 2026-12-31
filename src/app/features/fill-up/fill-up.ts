@@ -314,6 +314,11 @@ export class FillUpPage {
     );
   });
 
+  /** The folded part still says what is in it: a station may come from a receipt or the voice. */
+  readonly moreText = computed(() =>
+    [this.placeLabel().trim(), this.note().trim()].filter(Boolean).join(' · '),
+  );
+
   readonly chargeEconomy = computed(() => {
     const kWh = Number(this.chargeKWh()) || 0;
     const d = Number(this.chargeDistance()) || 0;

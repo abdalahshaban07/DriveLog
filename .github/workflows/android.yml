@@ -84,11 +84,6 @@ jobs:
           cache: gradle
       - run: npm ci
       - run: node scripts/generate-whats-new.mjs
-      - name: The receipt models of the last APK
-        env:
-          GH_TOKEN: ${{ github.token }}
-        # Their own server is slow. The build checks them byte for byte, and gets them there if need be.
-        run: bash scripts/last-apk.sh
       - run: npm run build:native
       - name: Copy the app into the Android project
         env:
@@ -136,6 +131,8 @@ jobs:
         run: |
           tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           ZIPALIGN="$tools/zipalign" bash scripts/check-16kb.sh apk/app.apk
+      - name: The receipt reader, which the app downloads
+        run: node scripts/ocr-files.mjs apk/ocr
       - uses: actions/upload-artifact@v4
         with:
           name: test-apk
@@ -271,10 +268,9 @@ jobs:
           cache: gradle
       - run: npm ci
       - run: node scripts/generate-whats-new.mjs
-      - name: The receipt models of the last APK
+      - name: The last APK, which the emulator installs this one on top of
         env:
           GH_TOKEN: ${{ github.token }}
-        # Their own server is slow. The build checks them byte for byte, and gets them there if need be.
         run: bash scripts/last-apk.sh
       - run: npm run build:native
       - run: npx cap sync android

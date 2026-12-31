@@ -8,6 +8,7 @@ import {
 import { Router } from '@angular/router';
 import type { MsgKey } from '../i18n/en';
 import { I18n } from '../i18n/i18n';
+import { NavFacts } from './nav-facts';
 
 type AddItem = {
   path: string;
@@ -15,6 +16,8 @@ type AddItem = {
   labelKey: MsgKey;
   icon: readonly string[];
   lead?: boolean;
+  /** A line under the name, from what is already saved. */
+  fact?: 'lastFill' | 'nextService' | 'nextPaper';
 };
 
 /** Everything a driver logs, one tap from the bottom bar on any page. */
@@ -24,10 +27,13 @@ export const ADD_ITEMS: readonly AddItem[] = [
     labelKey: 'add.fill',
     icon: ['M5 20.5V7.4A1.4 1.4 0 0 1 6.4 6h5.2A1.4 1.4 0 0 1 13 7.4v13.1z', 'M7.5 9.5h3', 'M13 10h2.4l2.6 2.6V17a1.4 1.4 0 0 0 2.8 0v-5.2L18 9'],
     lead: true,
+    fact: 'lastFill',
   },
   {
     path: '/maintenance',
+    params: { add: '1' },
     labelKey: 'add.service',
+    fact: 'nextService',
     icon: [
       'M14.8 4.6a3.4 3.4 0 0 0-4.4 4.4L5.2 14.2a2.2 2.2 0 1 0 3.1 3.1l5.2-5.2a3.4 3.4 0 0 0 4.4-4.4l-2.3 2.3-2.2-2.2z',
     ],
@@ -39,6 +45,7 @@ export const ADD_ITEMS: readonly AddItem[] = [
   },
   {
     path: '/breakdowns',
+    params: { add: '1' },
     labelKey: 'add.breakdown',
     icon: ['M12 3.8 21 19.2H3z', 'M12 9.4v4.4', 'M12 16.6v.4'],
   },
@@ -46,6 +53,7 @@ export const ADD_ITEMS: readonly AddItem[] = [
     path: '/vault',
     params: { add: '1' },
     labelKey: 'add.document',
+    fact: 'nextPaper',
     icon: ['M4 6h16v12H4z', 'M8 10h4.5', 'M8 13.5h8'],
   },
 ];
@@ -61,6 +69,7 @@ export class AddSheet {
   private readonly router = inject(Router);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   readonly items = ADD_ITEMS;
+  readonly facts = inject(NavFacts);
 
   /** A native modal dialog: it traps focus, closes on Escape or Back, and returns focus to the button. */
   open(): void {

@@ -37,8 +37,8 @@ import org.json.JSONObject;
  * key of the APK, and they wait here until the app opens again. Pages that do not start are
  * given up, and the ones before them come back.
  *
- * What is Android's own (this folder, the plugins, the receipt models) still needs an APK. Both
- * sides carry a fingerprint of that part, and pages made for another one are left alone.
+ * What is Android's own (this folder, the plugins) still needs an APK. Both sides carry a
+ * fingerprint of that part, and pages made for another one are left alone.
  */
 final class WebUpdate {
 
@@ -46,15 +46,26 @@ final class WebUpdate {
     static final long PATIENCE = 60 * 1000L;
 
     private static final String TAG = "WebUpdate";
-    private static final long HOUR = 60 * 60 * 1000L;
+    private static final long BETWEEN_LOOKS = 15 * 60 * 1000L;
     private static final int MAX_NOTE = 64 * 1024;
     private static final long MAX_PAGES = 60L * 1024 * 1024;
     private static final Object LOOKING = new Object();
 
     /** The pages on the screen now, or null for the ones inside the APK. */
     private static volatile File pages;
+    /** Told how far a download is, while the app is open. */
+    private static volatile Progress progress = (done, total) -> {};
+
+    /** Bytes that are here, out of all of them. */
+    interface Progress {
+        void at(long done, long total);
+    }
 
     private WebUpdate() {}
+
+    static void watch(Progress watcher) {
+        progress = watcher;
+    }
 
     /** Before the page loads: moves on to downloaded pages, or back from broken ones. */
     static synchronized void open(Context context) {
@@ -140,12 +151,11 @@ final class WebUpdate {
 
     static boolean isTimeToLook(Context context) {
         long ago = System.currentTimeMillis() - prefs(context).getLong("looked", 0);
-        return ago > HOUR || ago < 0;
+        return ago > BETWEEN_LOOKS || ago < 0;
     }
 
     /**
-     * Where the web view reads a path from. The models that read receipts are not in an update,
-     * so whatever it lacks comes from the APK.
+     * Where the web view reads a path from. Whatever an update lacks comes from the APK.
      */
     static ProcessedRoute route(String base, String path) {
         // Photos and other files of the phone, which Capacitor opens by itself.
@@ -231,10 +241,19 @@ final class WebUpdate {
         delete(half);
         try {
             MessageDigest hash = MessageDigest.getInstance("SHA-256");
+            long total = note.optLong("size");
+            // How much is here, and the last hundredth that was told.
+            long[] seen = { 0, -1 };
             try (OutputStream out = new FileOutputStream(zip)) {
                 fetch(url, MAX_PAGES, (buffer, n) -> {
                     hash.update(buffer, 0, n);
                     out.write(buffer, 0, n);
+                    seen[0] += n;
+                    long percent = total > 0 ? (seen[0] * 100) / total : 0;
+                    if (percent != seen[1]) {
+                        seen[1] = percent;
+                        progress.at(seen[0], total);
+                    }
                 });
             }
             if (!hex(hash.digest()).equals(note.getString("sha256"))) {

@@ -35,6 +35,10 @@ android {
         // The app speaks these two; Android's own parts bring about 85 more.
         localeFilters += ["en", "ar"]
     }
+    dependenciesInfo {
+        // A list of libraries that only Google Play can read.
+        includeInApk = false
+    }
     packaging {
         // Read by Kotlin's reflection and debugger, which are not in the app.
         resources.excludes += ["kotlin/**", "META-INF/*.version", "DebugProbesKt.bin"]
@@ -54,6 +58,9 @@ android {
         release {
             signingConfig keystorePath ? signingConfigs.drivelog : signingConfigs.debug
             minifyEnabled true
+            // Android's own libraries bring pictures and layouts that no screen here uses.
+            // What the code only finds by name is listed in res/raw/keep.xml.
+            shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }

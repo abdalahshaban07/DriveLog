@@ -360,8 +360,9 @@ textarea.input {
   margin-inline-start: auto;
   inline-size: 0.55rem;
   block-size: 0.55rem;
-  border-inline-end: 2px solid var(--muted);
-  border-block-end: 2px solid var(--muted);
+  /* Physical sides: it points down when closed and up when open, in both languages. */
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
   transform: rotate(45deg);
   transition: transform var(--motion) var(--ease);
 }

@@ -10,22 +10,13 @@ import { I18n } from '../../i18n/i18n';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink],
   template: `
-    <a
-      class="health-row"
-      [class.health-row--rich]="rich()"
-      [routerLink]="['/health', item().partDefinitionId]"
-    >
-      @if (!rich()) {
-        <span class="health-row__status" [attr.data-status]="item().status" aria-hidden="true"></span>
-      }
+    <a class="health-row" [routerLink]="['/health', item().partDefinitionId]">
       <span class="health-row__body">
         <span class="health-row__top">
           <span class="health-row__name">{{ label() }}</span>
-          @if (rich()) {
-            <span class="health-row__chip" [attr.data-status]="item().status">{{ statusLabel() }}</span>
-          }
+          <span class="health-row__chip" [attr.data-status]="item().status">{{ statusLabel() }}</span>
         </span>
-        @if (rich() && lifePct() != null) {
+        @if (lifePct() != null) {
           <span class="health-row__meter" aria-hidden="true">
             <span
               class="health-row__meter-fill"
@@ -34,33 +25,24 @@ import { I18n } from '../../i18n/i18n';
             ></span>
           </span>
         }
-        @if (!rich()) {
-          <span class="health-row__meta">{{ metaLine() }}</span>
-          @if (sourceLine(); as src) {
-            <span class="health-row__source">{{ src }}</span>
+        <span class="health-row__facts">
+          @if (kmFact(); as km) {
+            <span>{{ km }}</span>
           }
-        } @else {
-          <span class="health-row__facts">
-            @if (kmFact(); as km) {
-              <span>{{ km }}</span>
-            }
-            @if (monthsFact(); as months) {
-              <span>{{ months }}</span>
-            }
-            @if (sourceLabel(); as src) {
-              <span>{{ src }}</span>
-            }
-            @if (lastService(); as when) {
-              <span>{{ when }}</span>
-            }
-          </span>
-        }
+          @if (monthsFact(); as months) {
+            <span>{{ months }}</span>
+          }
+          @if (sourceLabel(); as src) {
+            <span>{{ src }}</span>
+          }
+          @if (lastService(); as when) {
+            <span>{{ when }}</span>
+          }
+        </span>
       </span>
-      @if (rich()) {
-        <svg class="health-row__go" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M9 6l6 6-6 6" />
-        </svg>
-      }
+      <svg class="health-row__go" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M9 6l6 6-6 6" />
+      </svg>
     </a>
   `,
   styles: `
@@ -69,57 +51,28 @@ import { I18n } from '../../i18n/i18n';
       align-items: center;
       gap: var(--space-3);
       min-height: var(--tap);
-      padding: var(--space-3) var(--space-4);
+      padding: var(--space-4);
       text-decoration: none;
       color: var(--text);
-      background: var(--surface);
+      background: var(--fill-surface);
       border-radius: var(--radius);
       border: 1px solid var(--hairline, transparent);
+      box-shadow: var(--plate-shadow);
+      transition: transform var(--motion-fast) var(--ease-out);
     }
     .health-row:focus-visible {
       outline: 2px solid var(--focus);
       outline-offset: 2px;
     }
-    .health-row--rich {
-      align-items: center;
-      padding: var(--space-4);
-      background: var(--fill-surface);
-      box-shadow: var(--plate-shadow);
-      transition: transform var(--motion-fast) var(--ease-out);
-    }
-    .health-row--rich:active {
+    .health-row:active {
       transform: scale(0.985);
-    }
-    .health-row__status {
-      width: 0.65rem;
-      height: 0.65rem;
-      border-radius: 50%;
-      background: var(--muted);
-      flex-shrink: 0;
-    }
-    .health-row__status[data-status='good'] {
-      background: var(--ok);
-    }
-    .health-row__status[data-status='soon'] {
-      background: var(--warn);
-    }
-    .health-row__status[data-status='due'],
-    .health-row__status[data-status='overdue'],
-    .health-row__status[data-status='critical'] {
-      background: var(--stop);
-    }
-    .health-row__status[data-status='inspect'] {
-      background: var(--fuel);
     }
     .health-row__body {
       display: flex;
       flex-direction: column;
-      gap: var(--space-1);
+      gap: var(--space-2);
       min-width: 0;
       flex: 1;
-    }
-    .health-row--rich .health-row__body {
-      gap: var(--space-2);
     }
     .health-row__top {
       display: flex;
@@ -184,16 +137,11 @@ import { I18n } from '../../i18n/i18n';
     .health-row__meter-fill[data-status='inspect'] {
       background: var(--fuel);
     }
-    .health-row__meta,
-    .health-row__source,
-    .health-row__facts {
-      color: var(--muted);
-      font-size: 0.875rem;
-    }
     .health-row__facts {
       display: flex;
       flex-wrap: wrap;
       gap: 0.2rem 0.75rem;
+      color: var(--muted);
       font-size: 0.8rem;
       line-height: 1.35;
     }
@@ -211,7 +159,7 @@ import { I18n } from '../../i18n/i18n';
       transform: scaleX(-1);
     }
     @media (prefers-reduced-motion: reduce) {
-      .health-row--rich:active {
+      .health-row:active {
         transform: none;
       }
     }
@@ -220,7 +168,6 @@ import { I18n } from '../../i18n/i18n';
 export class HealthRow {
   readonly i18n = inject(I18n);
   readonly item = input.required<HealthItem>();
-  readonly rich = input(false);
 
   readonly label = computed(() =>
     partDefinitionLabel(this.item().part, (key) => this.i18n.t(key as MsgKey)),
@@ -231,18 +178,6 @@ export class HealthRow {
   );
 
   readonly lifePct = computed(() => lifeRemainingPct(this.item()));
-
-  readonly metaLine = computed(() => {
-    const it = this.item();
-    const parts = [this.statusLabel()];
-    if (it.remainingKm != null) {
-      parts.push(this.kmFact()!);
-    }
-    if (it.remainingMonths != null) {
-      parts.push(this.monthsFact()!);
-    }
-    return parts.join(' · ');
-  });
 
   readonly kmFact = computed(() => {
     const km = this.item().remainingKm;
@@ -259,12 +194,6 @@ export class HealthRow {
     const months = this.item().remainingMonths;
     if (months == null) return null;
     return this.i18n.t('health.row.monthsLeft', { n: months });
-  });
-
-  readonly sourceLine = computed(() => {
-    const src = this.sourceLabel();
-    if (!src) return null;
-    return `${this.i18n.t('health.detail.source')} · ${src}`;
   });
 
   readonly sourceLabel = computed(() => {

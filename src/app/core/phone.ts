@@ -45,6 +45,11 @@ export interface PhonePlugin {
     event: 'nightMode',
     listener: (mode: { on: boolean }) => void,
   ): Promise<PluginListenerHandle>;
+  /** New pages are coming in, a hundredth at a time. Total is 0 when nobody knows it. */
+  addListener(
+    event: 'pagesProgress',
+    listener: (at: { done: number; total: number }) => void,
+  ): Promise<PluginListenerHandle>;
   /** Once a day, with the app closed, look for a new official price. */
   watchPrices(config: PriceWatchConfig): Promise<void>;
   /** Without texts the widget asks to open the app. */
@@ -57,8 +62,8 @@ export interface PhonePlugin {
   pages(): Promise<PagesBuild>;
   /** Until a new version says this, Android is ready to go back to the one before it. */
   pagesAreFine(): Promise<void>;
-  /** Looks for newer pages right now and downloads them. Rejects offline. */
-  lookForPages(): Promise<PagesBuild>;
+  /** Looks for newer pages and downloads them. `ifDue`: not again within minutes. Rejects offline. */
+  lookForPages(options?: { ifDue: boolean }): Promise<PagesBuild>;
   /** Starts the app again on the downloaded pages. */
   openNewPages(): Promise<void>;
   /** Prices the daily check already told the user about. */

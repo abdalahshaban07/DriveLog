@@ -103,6 +103,24 @@
   font-size: 1.1rem;
 }
 
+.add-tile__text {
+  display: grid;
+  min-inline-size: 0;
+}
+
+.add-tile small {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.add-tile--lead small {
+  color: inherit;
+}
+
 .add-tile:active {
   transform: scale(0.98);
 }

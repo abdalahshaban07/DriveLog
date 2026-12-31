@@ -1,8 +1,15 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Phone } from '../../core/phone';
+import {
+  READER_MB,
+  checkReader,
+  readerDownload,
+  readerFiles,
+  readerIsHere,
+} from '../../core/reader-files';
 import { I18n } from '../../i18n/i18n';
 
-/** Phone app only: what the app puts on the phone's home screen. */
+/** Phone app only: the home screen, and the receipt reader that is downloaded on its own. */
 @Component({
   selector: 'app-phone-screen-settings',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -14,14 +21,27 @@ export class PhoneScreenSettings {
 
   readonly noWidget = signal(false);
   readonly seasonIcon = signal(true);
+  readonly reader = readerDownload;
+  readonly readerIsHere = readerIsHere;
+  readonly readerFailed = signal(false);
+  readonly readerMb = READER_MB;
+  readonly percent = computed(() =>
+    this.i18n.formatNumber((readerDownload() ?? 0) / 100, { style: 'percent' }),
+  );
 
   constructor() {
+    void checkReader();
     void Phone.seasonIcon().then(({ on }) => this.seasonIcon.set(on));
   }
 
   async setSeasonIcon(event: Event): Promise<void> {
     const { checked } = event.target as HTMLInputElement;
     this.seasonIcon.set((await Phone.seasonIcon({ on: checked })).on);
+  }
+
+  async getReader(): Promise<void> {
+    this.readerFailed.set(false);
+    await readerFiles().catch(() => this.readerFailed.set(true));
   }
 
   async addWidget(): Promise<void> {

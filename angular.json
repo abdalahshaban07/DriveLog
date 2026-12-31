@@ -34,13 +34,13 @@
                 "output": "assets"
               },
               {
-                "glob": "Roboto-{Regular,Medium}.ttf",
-                "input": "node_modules/pdfmake-rtl/fonts/Roboto",
-                "output": "assets/fonts"
-              },
-              {
                 "glob": "opencv.wasm",
                 "input": "node_modules/@techstark/opencv-js/dist",
+                "output": "ocr"
+              },
+              {
+                "glob": "ort-wasm-simd-threaded.mjs",
+                "input": "node_modules/onnxruntime-web/dist",
                 "output": "ocr"
               }
             ],
@@ -84,21 +84,11 @@
                   "output": "assets"
                 },
                 {
-                  "glob": "Roboto-{Regular,Medium}.ttf",
-                  "input": "node_modules/pdfmake-rtl/fonts/Roboto",
-                  "output": "assets/fonts"
-                },
-                {
-                  "glob": "opencv.wasm",
-                  "input": "node_modules/@techstark/opencv-js/dist",
-                  "output": "ocr"
-                },
-                {
                   "glob": "**/*",
                   "input": "native/public"
                 },
                 {
-                  "glob": "ort-wasm-simd-threaded.{mjs,wasm}",
+                  "glob": "ort-wasm-simd-threaded.mjs",
                   "input": "node_modules/onnxruntime-web/dist",
                   "output": "ocr"
                 }

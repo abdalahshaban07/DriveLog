@@ -115,7 +115,7 @@ html[data-theme='light'] {
   --type-title: 1.75rem;
   --type-metric: 1.5rem;
   --type-label: 0.75rem;
-  --type-nav: 0.6875rem;
+  --type-nav: 0.75rem;
   --shell-wide: 48rem;
   --bg: #e9e1d1;
   --surface: #fbf5ea;
@@ -181,7 +181,8 @@ html[data-theme='light'] {
   --btn-press-y: 1px;
   --btn-tracking: 0;
   /* Nav + dock chrome defaults (receipt floats via html[data-look='receipt']) */
-  --dock-offset: calc(var(--nav-height) + var(--space-2));
+  /* Above the + of the bar, which rises over its edge. */
+  --dock-offset: calc(var(--nav-height) + var(--space-3));
   --main-bottom-pad: calc(var(--nav-height) + var(--space-6));
   --nav-inline-inset: var(--nav-inset, 0px);
   --nav-bottom-inset: var(--nav-inset, 0px);
@@ -191,10 +192,7 @@ html[data-theme='light'] {
   --nav-safe-pad: env(safe-area-inset-bottom, 0px);
   --nav-shadow: var(--plate-shadow);
   --nav-mesh: var(--mesh-canvas);
-  --nav-inner-min: var(--tap);
-  --nav-link-margin: 0px;
-  --nav-link-radius: calc(var(--radius) - var(--space-3));
-  --nav-cap-radius: 0px;
+  --nav-inner-min: 64px;
   --nav-active-shadow: 0 4px 14px var(--glow), var(--elev-1);
   color-scheme: light;
 }

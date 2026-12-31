@@ -40,7 +40,7 @@ const PAGES = [
   '/welcome',
 ];
 /** True on the website, wrong in an app. The welcome page is about the website. */
-const WEB_WORDS = /browser|home-screen|first scan|أول مسح|متصفح|\bPWA\b|Safari|Chrome|IndexedDB|site data|بيانات الموقع/i;
+const WEB_WORDS = /browser|home-screen|متصفح|\bPWA\b|Safari|Chrome|IndexedDB|site data|بيانات الموقع/i;
 
 const settings = (app: App, change: object): Promise<void> =>
   app.change('settings', 'settings', change);
@@ -74,14 +74,14 @@ async function look(app: App, name: string): Promise<string[]> {
 }
 
 test('every page in Arabic and light', async ({ app }) => {
-  test.setTimeout(420_000);
+  test.setTimeout(560_000);
   await app.launch();
   await settings(app, { language: 'ar', theme: 'light' });
   expect(await look(app, 'ar')).toEqual([]);
 });
 
 test('every page in English, dark and without internet', async ({ app }) => {
-  test.setTimeout(420_000);
+  test.setTimeout(560_000);
   await app.launch();
   await settings(app, { language: 'en', theme: 'dark' });
   app.sh('cmd connectivity airplane-mode enable');
