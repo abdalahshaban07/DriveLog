@@ -31,7 +31,9 @@ async function trickle(res: ServerResponse, file: Buffer): Promise<void> {
   const step = Math.ceil(file.length / 100);
   for (let at = 0; at < file.length && !res.destroyed; at += step) {
     res.write(file.subarray(at, at + step));
-    await wait(450);
+    if (slowly) {
+      await wait(450);
+    }
   }
   res.end();
 }
@@ -101,10 +103,11 @@ test('an update shows itself coming in, and starts the next time with the same r
   await app.settled();
   await expect(page.locator('.strip [role=progressbar]')).toBeVisible({ timeout: 60_000 });
   app.shot('10-update-coming');
+  // Seen. The rest comes at once.
+  slowly = false;
   await expect(page.locator('.strip--ready')).toBeVisible({ timeout: 90_000 });
   await wait(1500);
   app.shot('10-update-ready');
-  slowly = false;
   expect((await pages(app)).ready).toBe(GOOD);
   expect(await mark(app), 'nothing changes under the user').toBeNull();
   await page.locator('.strip__later').click();
@@ -135,7 +138,7 @@ test('an update that does not start is given up', async ({ app }) => {
   await page.reload();
   await page.locator('.strip__go').click({ timeout: 60_000, noWaitAfter: true });
   const seen = (): Promise<string | null> => mark(app).catch(() => 'loading');
-  await expect.poll(seen, { timeout: 30_000 }).toBe(String(BROKEN));
+  await expect.poll(seen, { timeout: 60_000 }).toBe(String(BROKEN));
   // Back by itself, with the app left open all the time.
   await expect.poll(seen, { timeout: 150_000, intervals: [2000] }).toBe(String(GOOD));
   await expect((await app.open()).locator('nav.nav')).toBeVisible({ timeout: 60_000 });

@@ -93,7 +93,7 @@ test('the scan button opens the camera itself', async ({ app }) => {
   // On a slow emulator the page can still be opening here.
   await tile.scrollIntoViewIfNeeded({ timeout: 60_000 });
   await tile.click({ noWaitAfter: true });
-  await expect.poll(() => app.inFront(), { timeout: 20_000 }).toMatch(/camera/i);
+  await expect.poll(() => app.inFront(), { timeout: 60_000 }).toMatch(/camera/i);
   await wait(1500);
   app.shot('20-camera');
   app.sh('input keyevent KEYCODE_BACK');

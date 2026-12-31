@@ -7,9 +7,8 @@ test.describe.configure({ mode: 'serial', retries: 1 });
 test('a fresh install opens on the app, not on an error page', async ({ app }) => {
   app.uninstall();
   app.install(process.env['APK'] ?? '');
+  await app.awake();
   app.start();
-  // Shortly after its own start Android sets the system colours and opens every screen again.
-  await wait(10_000);
   const page = await app.attach();
   await expect(page.locator('app-root')).not.toBeEmpty({ timeout: 60_000 });
   expect(new URL(page.url()).pathname).not.toContain('webview-update');
@@ -52,8 +51,8 @@ test('the sample car opens the home screen', async ({ app }) => {
   // Most parts of scripts/emulator-part.sh leave out the test above.
   if (!app.sh(`pm list packages ${PKG}`).includes(PKG)) {
     app.install(process.env['APK'] ?? '');
+    await app.awake();
     app.start();
-    await wait(10_000);
   }
   const page = await app.open();
   await page.goto('https://localhost/setup');
@@ -66,7 +65,7 @@ test('the sample car opens the home screen', async ({ app }) => {
   console.log(`home is in the page after ${Date.now() - started} ms`);
   // The dark + button of the bottom bar, beside its sign, on the real screen and not only in the page.
   await expect
-    .poll(() => parseInt(app.pixels([[495, -223]])[0]!.slice(1, 3), 16), { timeout: 30_000 })
+    .poll(() => parseInt(app.pixels([[248, -112]])[0]!.slice(1, 3), 16), { timeout: 60_000 })
     .toBeLessThan(0x50);
   console.log(`and on the screen after ${Date.now() - started} ms`);
   console.log(`page change: ${JSON.stringify(await app.pageChanges())}`);

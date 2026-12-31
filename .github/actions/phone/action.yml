@@ -1,0 +1,52 @@
+name: On a phone
+description: Runs a command with an Android emulator on, and once more from the beginning when it fails.
+inputs:
+  script:
+    description: The command
+    required: true
+  shots:
+    description: The folder where it leaves its pictures
+    required: true
+runs:
+  using: composite
+  steps:
+    - id: saved
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+        sudo udevadm control --reload-rules
+        sudo udevadm trigger --name-match=kvm
+        bash scripts/phone.sh get
+    # What is missing is made here and saved for the next runs. Other machines make the same at
+    # the same time, and only the first one can save it.
+    - if: steps.saved.outputs.android != 'true'
+      shell: bash
+      run: bash scripts/phone.sh install
+    - if: steps.saved.outputs.android != 'true'
+      continue-on-error: true
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ steps.saved.outputs.android_name }}
+        path: ${{ runner.temp }}/saved/${{ steps.saved.outputs.android_name }}.tar.zst
+        compression-level: 0
+        retention-days: 90
+    - if: steps.saved.outputs.phone != 'true'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: bash scripts/phone.sh make
+    - if: steps.saved.outputs.phone != 'true'
+      continue-on-error: true
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ steps.saved.outputs.phone_name }}
+        path: ${{ runner.temp }}/saved/${{ steps.saved.outputs.phone_name }}.tar.zst
+        compression-level: 0
+        retention-days: 90
+    - shell: bash
+      env:
+        SCRIPT: ${{ inputs.script }}
+        PICTURES: ${{ inputs.shots }}
+      run: bash scripts/phone.sh run "$SCRIPT" "$PICTURES"

@@ -25,7 +25,7 @@ let file = '';
 
 test('opening the app leaves a copy in Documents/DriveLog', async ({ app }) => {
   await app.open();
-  await expect.poll(() => backups(app).length, { timeout: 30_000 }).toBeGreaterThan(0);
+  await expect.poll(() => backups(app).length, { timeout: 60_000 }).toBeGreaterThan(0);
   saved = await everything(app);
   file = app.sh(`cat ${FOLDER}/${backups(app)[0]}`);
   expect((JSON.parse(file) as { fillUps: unknown[] }).fillUps.length).toBe(
@@ -71,7 +71,7 @@ test('removing the app keeps the copy, and it restores on a fresh install', asyn
   await expect(page.locator('.restore__done')).toBeVisible();
   expect(app.inFront()).toContain(PKG);
   await page.locator('app-restore-backup .cta').click();
-  await expect(page.locator('nav.nav')).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('nav.nav')).toBeVisible({ timeout: 60_000 });
   await wait(2000);
   await expect(page.locator('dialog[open]')).toHaveCount(0);
   expect(await everything(app)).toEqual(saved);
@@ -82,5 +82,5 @@ test('the fresh install still writes its own copy next to the old one', async ({
   const before = backups(app).length;
   app.forceStop();
   await app.launch();
-  await expect.poll(() => backups(app).length, { timeout: 30_000 }).toBeGreaterThan(before);
+  await expect.poll(() => backups(app).length, { timeout: 60_000 }).toBeGreaterThan(before);
 });

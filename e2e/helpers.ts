@@ -35,6 +35,13 @@ export async function ensureSampleCar(page: Page): Promise<void> {
   await page.route('**ipapi.co/**', (route) =>
     route.fulfill({ status: 200, contentType: 'application/json', body: '{"currency":"EGP"}' }),
   );
+  await page.route('**api.open-meteo.com/**', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: '{"current":{"temperature_2m":24,"weather_code":0}}',
+    }),
+  );
   await page.goto('/setup');
   const sample = page.getByRole('button', { name: /sample car|تجريبية/i });
   // Boot can lag under load: wait for setup or an already-onboarded shell.
@@ -111,6 +118,10 @@ export function watchConsole(page: Page): ConsoleIssue[] {
   page.on('console', (msg) => {
     if (msg.type() === 'error' && !benign.test(msg.text())) {
       const url = msg.location()?.url;
+      // Other people's services: out of reach here, and pages must do without them.
+      if (/^Failed to load resource/.test(msg.text()) && url && !url.startsWith('http://127.0.0.1')) {
+        return;
+      }
       issues.push({ type: 'console', text: msg.text(), ...(url ? { url } : {}) });
     }
   });

@@ -39,6 +39,9 @@ const PAGES = [
   '/contact',
   '/welcome',
 ];
+/** Which of the pages, "2/3" for the second third: scripts/emulator-part.sh shares them out. */
+const [share, shares] = (process.env['PAGES'] ?? '1/1').split('/').map(Number) as [number, number];
+
 /** True on the website, wrong in an app. The welcome page is about the website. */
 const WEB_WORDS = /browser|home-screen|متصفح|\bPWA\b|Safari|Chrome|IndexedDB|site data|بيانات الموقع/i;
 
@@ -52,6 +55,9 @@ async function look(app: App, name: string): Promise<string[]> {
   const page = await app.open();
   const problems: string[] = [];
   for (const [i, path] of PAGES.entries()) {
+    if (i % shares !== share - 1) {
+      continue;
+    }
     await page.goto(HOST + path);
     await page.locator('main.main').waitFor({ timeout: 60_000 });
     await app.settled();

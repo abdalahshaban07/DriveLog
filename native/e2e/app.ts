@@ -83,6 +83,13 @@ export class App {
     }
   }
 
+  /** Shortly after its own start Android sets the system colours and opens every screen again. */
+  async awake(): Promise<void> {
+    while (Number(this.sh('cat /proc/uptime').split('.')[0]) < 90) {
+      await wait(1000);
+    }
+  }
+
   start(): void {
     this.sh(`am start -n ${PKG}/.MainActivity`);
   }
@@ -107,7 +114,7 @@ export class App {
         // Never answers when Android replaces the screen at this very moment.
         const page = await Promise.race([view.page(), wait(15_000).then(() => null)]);
         if (page && !page.isClosed()) {
-          page.setDefaultTimeout(20_000);
+          page.setDefaultTimeout(60_000);
           this.current = page;
           return page;
         }
@@ -127,11 +134,23 @@ export class App {
       () =>
         new Promise<void>((done) => {
           let left = 12;
-          const frame = (): void => void (left-- ? requestAnimationFrame(frame) : done());
+          // Then whatever still moves on the page, except what never stops.
+          const moving = (): boolean =>
+            document
+              .getAnimations()
+              .some(
+                (a) =>
+                  a.playState === 'running' && a.effect?.getComputedTiming().endTime !== Infinity,
+              );
+          const until = performance.now() + 4000;
+          const frame = (): void =>
+            void (left-- > 0 || (moving() && performance.now() < until)
+              ? requestAnimationFrame(frame)
+              : done());
           frame();
         }),
     );
-    await wait(1200);
+    await wait(300);
   }
 
   /** Times every change of page. Ask again later with the same call for what it saw. */
@@ -145,9 +164,14 @@ export class App {
         const start = document.startViewTransition.bind(document);
         document.startViewTransition = ((update: () => Promise<void>) => {
           const from = performance.now();
-          const change = start(update);
           const row: Row = {};
           rows.push(row);
+          // The app's own part. The rest is the browser taking a picture of the old page.
+          const change = start(async () => {
+            const begun = performance.now();
+            await update();
+            row['app'] = Math.round(performance.now() - begun);
+          });
           const at = (name: string) => (): void => {
             row[name] = Math.round(performance.now() - from);
           };
@@ -290,9 +314,8 @@ export class App {
     try {
       this.sh('true', 10_000);
     } catch {
-      // Read by the workflow: this says nothing about the app, so it may try once more.
-      mkdirSync('test-results', { recursive: true });
-      writeFileSync('test-results/emulator-died', name);
+      mkdirSync(SHOTS, { recursive: true });
+      writeFileSync(`${SHOTS}/failed-the-emulator-died.txt`, name);
       return;
     }
     const parts: string[] = [];

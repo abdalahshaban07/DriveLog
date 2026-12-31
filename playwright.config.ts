@@ -10,19 +10,21 @@ export default defineConfig({
   timeout: 60_000,
   // GitHub's machines have no graphics card, and the 3D start screen is slow on them.
   expect: { timeout: github ? 15_000 : 5_000 },
-  // One test at a time. Several specs drive the OCR engine and the map/price
-  // fetches, and two browsers against the same dev server make them time out on
+  // One test at a time. Several specs drive the OCR engine, and two browsers against the same dev server make them time out on
   // elements that are simply still loading: parallel workers produce failures
   // that do not exist when the suite runs serially.
   workers: github ? 4 : 1,
   fullyParallel: github,
   forbidOnly: github,
-  // A slow answer from the network is not a broken page. A test that needed it is still named.
+  // The machine can be slow at the wrong moment. A test that needed the second try is still named.
   retries: github ? 1 : 0,
   reporter: github ? [['list'], ['github']] : 'list',
   use: {
     baseURL: 'http://127.0.0.1:4200',
     trace: 'on-first-retry',
+    // Only this machine can be reached, so no weather, map or price service can fail a test by
+    // being slow or busy. A test that needs an answer gives it with page.route.
+    launchOptions: { args: ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'] },
     // GitHub's machines have Chrome already: nothing to download.
     ...(github ? { channel: 'chrome' } : {}),
   },
