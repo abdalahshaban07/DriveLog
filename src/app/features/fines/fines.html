@@ -3,7 +3,9 @@
     [title]="i18n.t('fines.title')"
     [showBack]="true"
     (back)="router.navigateByUrl('/more')"
-  />
+  >
+    <app-page-line page="fines" />
+  </app-page-header>
 
   <section class="card stack" [attr.aria-label]="i18n.t('fines.check')">
     <h2 class="section-title">{{ i18n.t('fines.check') }}</h2>
@@ -15,7 +17,7 @@
           <strong><bdi>{{ plate }}</bdi></strong>
         </p>
       } @else {
-        <a class="fines-link" routerLink="/settings">{{ i18n.t('fines.addPlate') }}</a>
+        <a class="fines-link" routerLink="/settings/car">{{ i18n.t('fines.addPlate') }}</a>
       }
       <a class="cta" [href]="site" target="_blank" rel="noopener noreferrer">{{
         i18n.t('fines.open')

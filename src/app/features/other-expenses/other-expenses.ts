@@ -8,13 +8,14 @@ import { ConfirmBar } from '../../ui/confirm-bar';
 import { DateField } from '../../ui/date-field';
 import { NumericField } from '../../ui/numeric-field';
 import { PageHeader } from '../../ui/page-header';
+import { PageLine } from '../../ui/page-line/page-line';
 import { PrimaryButton } from '../../ui/primary-button';
 import { TextField } from '../../ui/text-field';
 
 @Component({
   selector: 'app-other-expenses',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [PageHeader, TextField, NumericField, DateField, PrimaryButton, ConfirmBar],
+  imports: [PageHeader, PageLine, TextField, NumericField, DateField, PrimaryButton, ConfirmBar],
   templateUrl: './other-expenses.html',
   styleUrl: './other-expenses.scss',
 })

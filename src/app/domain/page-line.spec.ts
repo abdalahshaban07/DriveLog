@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ar } from '../i18n/ar';
 import type { Breakdown, DueItem, FillUp, Maintenance } from './models';
-import { pageLineFact, pageLineSentence, type PageLineBag } from './page-line';
+import { pageLineFact, pageLineFacts, pageLineSentence, type PageLineBag } from './page-line';
 
 function fill(
   partial: Partial<FillUp> & Pick<FillUp, 'id' | 'odometer' | 'liters' | 'cost'>,
@@ -164,17 +164,16 @@ describe('pageLineFact', () => {
       }),
     );
     expect(close).toEqual({ id: 'maintPair', a: 'oil', b: 'brakes' });
-    expect(
-      pageLineFact(
-        'maintenance',
-        bag({
-          maintenance: [
-            maint({ id: '1', type: 'oil', dueKm: 10000 }),
-            maint({ id: '2', type: 'brakes', dueKm: 20000 }),
-          ],
-        }),
-      ),
-    ).toBeNull();
+    const far = pageLineFacts(
+      'maintenance',
+      bag({
+        maintenance: [
+          maint({ id: '1', type: 'oil', dueKm: 10000 }),
+          maint({ id: '2', type: 'brakes', dueKm: 20000 }),
+        ],
+      }),
+    );
+    expect(far.map((fact) => fact.id)).not.toContain('maintPair');
   });
 
   it('names a repeated breakdown shop', () => {
@@ -224,7 +223,8 @@ describe('pageLineFact', () => {
     expect(pageLineFact('budget', bag({ budgetRemaining: 200, dues: oil }))).toEqual({
       id: 'budget',
     });
-    expect(pageLineFact('budget', bag({ budgetRemaining: 0, dues: oil }))).toBeNull();
+    const spent = pageLineFacts('budget', bag({ budgetRemaining: 0, dues: oil }));
+    expect(spent.map((fact) => fact.id)).toEqual(['homeDue']);
     expect(pageLineFact('budget', bag({ budgetRemaining: 200 }))).toBeNull();
   });
 
@@ -315,7 +315,7 @@ describe('pageLineFact', () => {
     expect(pageLineFact('charts', bag(data))).toEqual({ id: 'charts', month: '2026-08' });
     expect(
       pageLineFact('charts', bag({ ...data, chartsFrom: '2026-10-01', chartsTo: '2026-10-10' })),
-    ).toBeNull();
+    ).not.toMatchObject({ id: 'charts' });
     expect(
       pageLineFact('charts', bag({ ...data, chartsFrom: '2026-01-01', chartsTo: '2026-10-10' })),
     ).toEqual({ id: 'charts', month: '2026-08' });
@@ -629,7 +629,8 @@ describe('page line facts match the rest of the app', () => {
       service({ id: 'new-oil', date: '2026-03-01', odometer: 5100 }),
       service({ id: 'brakes', type: 'brakes', dueKm: 5300 }),
     ];
-    expect(pageLineFact('maintenance', bag({ odometer: 5200, maintenance }))).toBeNull();
+    const facts = pageLineFacts('maintenance', bag({ odometer: 5200, maintenance }));
+    expect(facts.map((fact) => fact.id)).not.toContain('maintPair');
   });
 
   it('leaves papers out of the car health line', () => {
@@ -644,5 +645,43 @@ describe('page line facts match the rest of the app', () => {
         }),
       ),
     ).toEqual({ id: 'healthSoon', name: 'Brakes' });
+  });
+});
+
+describe('a line that moves', () => {
+  const day = { days: 1, about: false } as const;
+  const full = bag({
+    dues: [due({ id: 'oil', labelKey: 'maintenance.type.oil', status: 'dueSoon' })],
+    maintenance: [maint({ id: '1', type: 'oil', date: '2026-01-01' })],
+    today: '2026-12-31',
+  });
+  const near = { ...full, occasion: { id: 'newYear', name: 'New Year', ...day } } as typeof full;
+
+  it('says the near occasion first on Home, on every opening', () => {
+    for (let turn = 0; turn < 7; turn++) {
+      expect(pageLineFact('home', near, turn)).toMatchObject({ id: 'occasionIn' });
+      expect(pageLineFact('home', near, turn, 1)).not.toMatchObject({ id: 'occasionIn' });
+    }
+  });
+
+  it('says something else each time a page is shown again', () => {
+    for (const page of ['home', 'maintenance', 'vault', 'budget', 'more', 'fines'] as const) {
+      const said = [0, 1].map((visit) => JSON.stringify(pageLineFact(page, near, 3, visit)));
+      expect(new Set(said).size, page).toBe(2);
+    }
+  });
+
+  it('brings the occasion to the other pages too, but not to a filtered one', () => {
+    const all = (page: 'maintenance' | 'charts') =>
+      [0, 1, 2, 3, 4, 5].map((visit) => pageLineFact(page, near, 0, visit)?.id);
+    expect(all('maintenance')).toContain('occasionIn');
+    expect(all('charts').slice(0, 1)).not.toContain('occasionIn');
+  });
+
+  it('leaves no page without a line while Home has one', () => {
+    const pages = ['fuel', 'around', 'maintenance', 'upcoming', 'pretrip', 'vault', 'breakdowns', 'budget', 'passport', 'health', 'more', 'expenses', 'fines'] as const;
+    for (const page of pages) expect(pageLineFact(page, full), page).not.toBeNull();
+    // A car with no records has nothing to say, and nothing is made up.
+    expect(pageLineFact('more', bag({}))).toBeNull();
   });
 });
