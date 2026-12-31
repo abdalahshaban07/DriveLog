@@ -2,6 +2,7 @@ import { DEFAULT_LIMITS, type ReminderLimits } from './reminder-limits';
 import { daysUntilExpiry } from './vehicle-docs';
 import { compareDateOnly, nextDueItem } from './dues';
 import { daysUntil } from './expense-period';
+import type { OccasionId } from './occasions';
 import { daysText } from './push-schedule';
 import type { HistoryRangePreset } from './export-history';
 import { activeMaintenanceDueRecords } from './maintenance-lifecycle';
@@ -108,6 +109,8 @@ export interface PageLineBag {
   chartsTo?: string;
   /** Null when the car has no monthly cap. */
   budgetRemaining: number | null;
+  /** An occasion that is today or days away. `days` is 0 on the occasion itself. */
+  occasion?: { id: OccasionId; name: string; days: number; about: boolean } | null;
   labelDue: (item: DueItem) => string;
   labelMaint: (row: Maintenance) => string;
   charges?: readonly ChargeSession[];
@@ -116,6 +119,8 @@ export interface PageLineBag {
 }
 
 export type PageLineFact =
+  | { id: 'occasionNow'; occasion: OccasionId }
+  | { id: 'occasionIn'; name: string; days: number; about: boolean }
   | { id: 'homeUse'; pct: number }
   | { id: 'homeDue'; label: string }
   | { id: 'homeDueKm'; label: string; km: number }
@@ -213,6 +218,13 @@ export function pageLineSentence(
   lang: 'en' | 'ar',
 ): { key: MsgKey; params?: Record<string, string | number> } {
   switch (fact.id) {
+    case 'occasionNow':
+      return { key: `pageLine.now.${fact.occasion}` };
+    case 'occasionIn':
+      return {
+        key: fact.about ? 'pageLine.occasionAbout' : 'pageLine.occasionIn',
+        params: { name: fact.name, days: days(fact.days, lang) },
+      };
     case 'homeUse':
       return { key: 'pageLine.homeUse', params: { pct: fact.pct } };
     case 'homeDue':
@@ -371,6 +383,7 @@ function homeFacts(bag: PageLineBag): PageLineFact[] {
     !!bag.tireCheckedOn && -daysUntil(bag.tireCheckedOn, bag.today) > TIRE_STALE_DAYS;
   return [
     due,
+    occasionFact(bag),
     useFact(bag),
     cadenceFact(gradeFills(bag), bag.today),
     maintFact(bag),
@@ -379,6 +392,12 @@ function homeFacts(bag: PageLineBag): PageLineFact[] {
     chartsFact(bag),
     passportFact(bag),
   ].filter((fact) => fact != null);
+}
+
+function occasionFact({ occasion }: PageLineBag): PageLineFact | null {
+  if (!occasion) return null;
+  const { id, name, days: left, about } = occasion;
+  return left ? { id: 'occasionIn', name, days: left, about } : { id: 'occasionNow', occasion: id };
 }
 
 function useFact(bag: PageLineBag): PageLineFact | null {
@@ -734,6 +753,10 @@ export function pageLinePeriod(
       return t('pageLine.period.months');
     case 'year':
       return t('pageLine.period.year');
+    case 'ramadan':
+      return t('pageLine.period.ramadan');
+    case 'feast':
+      return t('pageLine.period.feast');
     case 'custom':
       if (from && to) return t('pageLine.period.span', { from, to });
       if (from) return t('pageLine.period.since', { from });

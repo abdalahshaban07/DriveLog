@@ -1,5 +1,7 @@
 import { isNative } from '../core/platform';
+import { addDays } from '../domain/dues';
 import { parsePublicHolidays, type PublicHoliday } from '../domain/holidays';
+import { feasts } from '../domain/occasions';
 import { readDataFile, type DataFile } from './data-files';
 
 const TIMEOUT_MS = 8000;
@@ -709,6 +711,24 @@ const HOLIDAY_CACHE_KEY = 'drivelog.holidays.v1';
 const HOLIDAY_TTL_MS = 24 * 60 * 60 * 1000;
 const REST_COUNTRIES_CACHE_KEY = 'drivelog.restcountries.v1';
 const REST_COUNTRIES_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+/**
+ * This year's list, and the next one's when it is close. Without the Eids: that list has
+ * them in some years only, so domain/occasions.ts works them out and speaks for them.
+ */
+export async function comingHolidays(
+  countryCode: string,
+  today: string,
+): Promise<PublicHoliday[]> {
+  const year = Number(today.slice(0, 4));
+  const years = today.slice(5) >= '12-15' ? [year, year + 1] : [year];
+  const lists = await Promise.all(years.map((y) => publicHolidays(countryCode, y)));
+  const eids = feasts(today, countryCode).map((f) => ({
+    from: addDays(f.from, -2),
+    to: addDays(f.to, 2),
+  }));
+  return lists.flat().filter((h) => !eids.some((f) => f.from <= h.date && h.date <= f.to));
+}
 
 export async function publicHolidays(
   countryCode: string,

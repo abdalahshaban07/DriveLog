@@ -4,6 +4,7 @@ import { isNative } from '../core/platform';
 import { Db } from '../data/db';
 import { todayDateOnly } from '../domain/dues';
 import { fuelDashboardMetrics } from '../domain/fuel-dashboard';
+import { occasionOn } from '../domain/occasions';
 import { reminderLimits } from '../domain/reminder-limits';
 import { nearestDue } from '../domain/reminder-plan';
 import { I18n } from '../i18n/i18n';
@@ -23,6 +24,8 @@ export interface Glance {
   title: string;
   /** Empty when nothing is due. */
   next: string;
+  /** No crescent on the splash in Ramadan. */
+  plain?: true;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -42,6 +45,7 @@ export class GlanceSource {
       km: car.currentOdometer,
       title: car.nickname,
       next: this.next(car.currentOdometer),
+      ...(occasionOn(this.db.settings(), 'splash') ? {} : { plain: true as const }),
     };
   });
 

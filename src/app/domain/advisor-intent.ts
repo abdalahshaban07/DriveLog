@@ -1,4 +1,5 @@
 /** One local intent table for Ask DriveLog. Most specific rule wins. */
+import type { NamedPeriod } from './occasions';
 
 
 export type AdvisorIntent =
@@ -28,7 +29,9 @@ export type AdvisorWindow = 'period' | 'all' | 'last' | 'prev' | 'range';
 export type AdvisorRange =
   | { kind: 'yearToDate' }
   | { kind: 'month'; month: number }
-  | { kind: 'lastMonths'; count: number };
+  | { kind: 'lastMonths'; count: number }
+  /** `past`: "last Ramadan" said during Ramadan. `lastYear`: the one of the calendar year before. */
+  | { kind: 'occasion'; period: NamedPeriod; past?: boolean; lastYear?: boolean };
 
 export type AdvisorRead = {
   intent: AdvisorIntent;
@@ -172,6 +175,7 @@ const RULES: { intent: AdvisorIntent; patterns: RegExp[] }[] = [
     patterns: [
       /trend/i,
       /spending/i,
+      /\bspen[dt]\b/i,
       /expense/i,
       /\bcost\b/i,
       /period/i,
@@ -366,8 +370,30 @@ const EN_MONTHS: Record<string, number> = {
   december: 12,
 };
 
+/** «العيد الكبير»، «رمضان». A bare «عيد» must stand alone: «مواعيد» and «بعيد» hold it too. */
+const PERIOD_RULES: { period: NamedPeriod; re: RegExp }[] = [
+  { period: 'ramadan', re: /رمضان|ramadan/ },
+  { period: 'adha', re: /عيد\s*(الكبير|الاضحي)|\badha\b/ },
+  { period: 'fitr', re: /عيد\s*(الصغير|الفطر)|\bfitr\b/ },
+  { period: 'feast', re: /(^|\s)([فوب]?ال|لل)?عيد(\s|[?؟.،]|$)|\beid\b/ },
+];
+
+function detectOccasion(text: string): AdvisorRange | undefined {
+  const period = PERIOD_RULES.find((rule) => rule.re.test(text))?.period;
+  if (!period) return undefined;
+  const lastYear = /السنه\s*(اللي\s*فات|الماضيه)|العام\s*الماضي|last\s*year/.test(text);
+  const past = /اللي\s*فات|الماضي|\blast\b|previous/.test(text);
+  return {
+    kind: 'occasion',
+    period,
+    ...(lastYear ? { lastYear } : past ? { past } : {}),
+  };
+}
+
 /** A named date window: «من أول السنة»، «آخر ٣ شهور»، «في مارس». */
 function detectRange(text: string): AdvisorRange | undefined {
+  const occasion = detectOccasion(text);
+  if (occasion) return occasion;
   if (/من\s*اول\s*السن[هة]|من\s*بداي[هة]\s*السن[هة]|السن[هة]\s*دي|العام\s*ده|هذا\s*العام|this\s*year|year\s*to\s*date|\bytd\b/.test(text)) {
     return { kind: 'yearToDate' };
   }

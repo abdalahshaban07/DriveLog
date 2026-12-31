@@ -19,7 +19,9 @@
             />
           </span>
           <div>
-            <p class="vault-hero__next">{{ i18n.t('vault.homeNext') }}</p>
+            <p class="vault-hero__next">
+              {{ i18n.t(next.yearly ? 'vault.nextDate' : 'vault.homeNext') }}
+            </p>
             <h2 class="vault-hero__kind">{{ docTitle(next) }}</h2>
             @if (docKicker(next)) {
               <p class="vault-hero__extra">{{ docKicker(next) }}</p>
@@ -27,10 +29,10 @@
             <p class="vault-hero__date">{{ longDate(next.expiryDate) }}</p>
           </div>
         </div>
-        <p class="vault-hero__count" [attr.aria-label]="daySentence(next.expiryDate)">
+        <p class="vault-hero__count" [attr.aria-label]="daySentence(next)">
           @if (dayTone(next.expiryDate) === 'today') {
             <span class="vault-hero__num vault-hero__num--word" [attr.data-urgency]="urgencyClass(next.expiryDate)">
-              {{ i18n.t('vault.dueToday') }}
+              {{ todayText(next) }}
             </span>
           } @else {
             <span class="vault-hero__num" [attr.data-urgency]="urgencyClass(next.expiryDate)">
@@ -95,9 +97,21 @@
       <p class="kind-hint">{{ kindHint() }}</p>
       @if (kind() === 'other') {
         <app-text-field [label]="i18n.t('vault.label')" [(value)]="label" />
+        <label class="yearly">
+          <input
+            type="checkbox"
+            id="vault-yearly"
+            [checked]="yearly()"
+            (change)="yearly.set(!yearly())"
+          />
+          <span>
+            <strong>{{ i18n.t('vault.yearly') }}</strong>
+            <span class="kind-hint">{{ i18n.t('vault.yearlyHint') }}</span>
+          </span>
+        </label>
       }
       <app-date-field
-        [label]="i18n.t('vault.expiry')"
+        [label]="i18n.t(kind() === 'other' && yearly() ? 'vault.date' : 'vault.expiry')"
         [(value)]="expiryDate"
         [error]="expiryError()"
       />
@@ -149,12 +163,12 @@
               }
             </div>
             <span class="doc-chip" [attr.data-urgency]="urgencyClass(row.expiryDate)">
-              {{ urgencyLabel(row.expiryDate) }}
+              {{ row.yearly ? i18n.t('vault.everyYear') : urgencyLabel(row.expiryDate) }}
             </span>
           </div>
-          <p class="doc-card__count" [attr.aria-label]="daySentence(row.expiryDate)">
+          <p class="doc-card__count" [attr.aria-label]="daySentence(row)">
             @if (dayTone(row.expiryDate) === 'today') {
-              <span class="doc-card__num doc-card__num--word">{{ i18n.t('vault.dueToday') }}</span>
+              <span class="doc-card__num doc-card__num--word">{{ todayText(row) }}</span>
             } @else {
               <span class="doc-card__num">
                 {{ i18n.formatNumber(dayCount(row.expiryDate), { maximumFractionDigits: 0 }) }}

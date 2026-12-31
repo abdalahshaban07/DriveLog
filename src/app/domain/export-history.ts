@@ -2,6 +2,7 @@ import { isNative } from '../core/platform';
 import { todayDateOnly } from './dues';
 import { isGas, liquidFills } from './fuel-kind';
 import type { DateOnly, FillUp, FuelGrade, Maintenance } from './models';
+import { lastPeriod } from './occasions';
 import {
   metricBand,
   masthead,
@@ -13,7 +14,7 @@ import {
   type PdfFact,
 } from './pdf-theme';
 
-export type HistoryRangePreset = 'thisMonth' | '3months' | 'year' | 'custom';
+export type HistoryRangePreset = 'thisMonth' | '3months' | 'year' | 'ramadan' | 'feast' | 'custom';
 
 export type ExportPdfCopy = {
   title: string;
@@ -114,6 +115,11 @@ export function rangeBoundsForPreset(
     }
     case 'year':
       return { from: `${y}-01-01`, to };
+    case 'ramadan':
+    case 'feast': {
+      const last = lastPeriod(preset, today);
+      return last ? { from: last.from, to: last.to } : { from: `${y}-01-01`, to };
+    }
     default: {
       const _never: never = preset;
       return _never;

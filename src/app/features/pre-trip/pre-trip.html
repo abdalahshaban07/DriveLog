@@ -12,6 +12,10 @@
     <p class="pre-trip__warn" role="status">{{ i18n.t('preTrip.docsExpired') }}</p>
   }
 
+  @if (showTrip()) {
+    <app-trip-check />
+  }
+
   <section class="card stack" [attr.aria-label]="i18n.t('preTrip.checklist')">
     <div class="pre-trip__meter" [attr.data-ready]="allChecked()" role="status">
       <div class="pre-trip__meter-top">

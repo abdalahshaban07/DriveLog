@@ -11,6 +11,7 @@ import type { DataQualityTip } from './data-quality';
 import type { MsgKey } from '../i18n/en';
 import { en } from '../i18n/en';
 import type { HealthStatus } from './models';
+import { begunPeriods, lastPeriod } from './occasions';
 import {
   SYSTEM_BRAKE_DISCS_ID,
   SYSTEM_BRAKE_PADS_ID,
@@ -176,7 +177,15 @@ function round1(value: number): number {
   return Math.round(value * 10) / 10;
 }
 
-export type ResolvedWindow = { from: string; to: string; label: string };
+export type ResolvedWindow = {
+  from: string;
+  to: string;
+  label: string;
+  /** The same occasion a year before, as many days of it as this one has had. */
+  before?: { from: string; to: string };
+  /** The occasion is not over yet. */
+  running?: boolean;
+};
 
 function isoDay(d: Date): string {
   const mm = String(d.getMonth() + 1).padStart(2, '0');
@@ -188,7 +197,7 @@ function monthKey(month: number): MsgKey {
   return `advisor.month.${month}` as MsgKey;
 }
 
-function resolveRange(range: AdvisorRange, t: Translate, now: Date): ResolvedWindow {
+function resolveRange(range: AdvisorRange, t: Translate, now: Date): ResolvedWindow | null {
   switch (range.kind) {
     case 'yearToDate': {
       return {
@@ -218,11 +227,37 @@ function resolveRange(range: AdvisorRange, t: Translate, now: Date): ResolvedWin
         label: t('advisor.window.lastMonths', { count: range.count }),
       };
     }
+    case 'occasion':
+      return occasionWindow(range, t, isoDay(now));
     default: {
       const _e: never = range;
       return _e;
     }
   }
+}
+
+function occasionWindow(
+  range: Extract<AdvisorRange, { kind: 'occasion' }>,
+  t: Translate,
+  today: string,
+): ResolvedWindow | null {
+  // Asking as of the day before it began gives the one before.
+  const asked = begunPeriods(range.period, today).find((o) =>
+    range.lastYear
+      ? o.from.slice(0, 4) < today.slice(0, 4)
+      : !range.past || o.to < today,
+  );
+  const pair = asked && lastPeriod(range.period, asked.to < today ? asked.to : today);
+  if (!pair) return null;
+  const name = t(`occasion.${pair.last.id}` as MsgKey);
+  const year = pair.from.slice(0, 4);
+  return {
+    from: pair.from,
+    to: pair.to,
+    label: year === today.slice(0, 4) ? name : `${name} ${year}`,
+    ...(pair.before ? { before: pair.before } : {}),
+    running: pair.to < pair.last.to,
+  };
 }
 
 /** Date bounds for the asked window, or null when the question is unbounded. */
@@ -603,6 +638,20 @@ export function askLocal(
           });
         }
         const total = rows.reduce((sum, row) => sum + row.amount, 0);
+        const before = bounds?.before
+          ? inWindow(logs.spends, { ...bounds.before, label }).reduce((s, row) => s + row.amount, 0)
+          : 0;
+        if (before > 0) {
+          const key = bounds?.running
+            ? 'advisor.answer.spendRangeSameDays'
+            : 'advisor.answer.spendRangeBefore';
+          return answer('advisor.answer.spendTitle', key, {
+            window: label,
+            total: Math.round(total),
+            before: Math.round(before),
+            currency: logs.currency,
+          });
+        }
         return answer('advisor.answer.spendTitle', 'advisor.answer.spendRange', {
           window: label,
           total: Math.round(total),

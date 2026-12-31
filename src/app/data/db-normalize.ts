@@ -1,3 +1,4 @@
+import { OCCASION_PARTS, type OccasionPart } from '../domain/occasions';
 import { normalizeLimits } from '../domain/reminder-limits';
 import {
   DEFAULT_CURRENCY,
@@ -333,6 +334,11 @@ function isLook(v: unknown): v is Look {
   return (LOOKS as readonly string[]).includes(String(v));
 }
 
+function normalizeOff(raw: unknown): OccasionPart[] | undefined {
+  const off = Array.isArray(raw) ? OCCASION_PARTS.filter((part) => raw.includes(part)) : [];
+  return off.length ? off : undefined;
+}
+
 export function normalizeSettings(raw: unknown): Settings {
   const o = raw as Settings;
   const soon =
@@ -365,6 +371,9 @@ export function normalizeSettings(raw: unknown): Settings {
     notifyForecast: o.notifyForecast === false ? false : true,
     notifyFuelPrices: o.notifyFuelPrices === false ? false : true,
     reminderLimits: normalizeLimits(o.reminderLimits),
+    occasionsOff: normalizeOff(o.occasionsOff),
+    seasonDone: o.seasonDone ? String(o.seasonDone) : undefined,
+    yearDone: Number.isInteger(o.yearDone) ? o.yearDone : undefined,
     priceAlertDismissedKey: o.priceAlertDismissedKey
       ? String(o.priceAlertDismissedKey)
       : undefined,
@@ -513,6 +522,7 @@ export function normalizeVehicleDocument(raw: unknown): VehicleDocument {
     kind,
     label: o.label ? String(o.label) : undefined,
     expiryDate: String(o.expiryDate),
+    yearly: kind === 'other' && o.yearly === true ? true : undefined,
     note: o.note ? String(o.note) : undefined,
     createdAt: String(o.createdAt ?? nowIso()),
     updatedAt: String(o.updatedAt ?? nowIso()),

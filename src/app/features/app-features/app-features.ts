@@ -51,6 +51,7 @@ export const FEATURE_CATALOG: readonly FeatureGroup[] = [
       { titleKey: 'features.vault.title', bodyKey: 'features.vault.body' },
       { titleKey: 'features.preTrip.title', bodyKey: 'features.preTrip.body' },
       { titleKey: 'features.upcoming.title', bodyKey: 'features.upcoming.body' },
+      { titleKey: 'features.occasions.title', bodyKey: 'features.occasions.body' },
     ],
   },
   {

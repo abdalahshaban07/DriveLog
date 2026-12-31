@@ -1,77 +1,85 @@
 import { Injectable, inject } from '@angular/core';
+import { isNative } from '../core/platform';
 import { Db } from '../data/db';
-import { publicHolidays } from '../data/remote';
+import { comingHolidays } from '../data/remote';
 import { countryFromCurrency } from '../domain/country';
 import { buildDueItems, todayDateOnly } from '../domain/dues';
-import { dueHolidayNudge } from '../domain/holidays';
+import { firstDueHolidayNudge } from '../domain/holidays';
 import { sampleDiscoveryHoliday } from '../domain/sample-data';
 import type { MsgKey } from '../i18n/en';
 import { I18n } from '../i18n/i18n';
 import { Notify } from './notify';
+import { PushSync } from './push-sync';
+import { ReminderSource } from './reminder-source';
 
-const DEDUPE_PREFIX = 'drivelog.holidayNotify.';
+const TOLD_PREFIX = 'drivelog.holidayNotify.';
 
-/** Once-per-day browser notify when a due overlaps an upcoming public holiday. */
+/** Tells once about a holiday that comes when something is due. */
 @Injectable({ providedIn: 'root' })
 export class HolidayReminder {
   private readonly db = inject(Db);
   private readonly notify = inject(Notify);
   private readonly i18n = inject(I18n);
+  private readonly source = inject(ReminderSource);
+  private readonly push = inject(PushSync);
 
   async check(): Promise<void> {
-    if (this.db.settings().remindersEnabled !== true) {
-      return;
-    }
-    if (this.notify.permission() !== 'granted') {
-      return;
-    }
+    const settings = this.db.settings();
     const car = this.db.car();
-    if (!car) {
+    if (settings.remindersEnabled !== true || this.notify.permission() !== 'granted' || !car) {
       return;
     }
     const today = todayDateOnly();
-    const cc = countryFromCurrency(this.db.settings().currency);
-    const year = Number(today.slice(0, 4));
-    const remote = await publicHolidays(cc, year);
-    const demo = this.db.settings().sampleMode
+    // The phone's own alarms and the push service speak even while the app is closed.
+    if (!isNative() && !this.push.isOn()) {
+      for (const r of this.source.occasions()) {
+        if (r.fireOn <= today && today <= r.expireOn) {
+          await this.once(r.id, r.title, r.body);
+        }
+      }
+    }
+    const remote = await comingHolidays(countryFromCurrency(settings.currency), today);
+    const demo = settings.sampleMode
       ? sampleDiscoveryHoliday(today, this.i18n.t('home.sample.holiday' as MsgKey))
       : null;
-    const holidays = demo ? [demo, ...remote] : remote;
-    if (!holidays.length) {
-      return;
-    }
     const dues = buildDueItems(
-      this.db.settings(),
+      settings,
       this.db.maintenance(),
       car.currentOdometer,
       today,
       car,
     ).filter((d) => d.status === 'overdue' || d.status === 'dueSoon');
+    const holiday = firstDueHolidayNudge(
+      dues.map((d) => d.dueDate),
+      demo ? [demo, ...remote] : remote,
+      today,
+    );
+    if (holiday) {
+      await this.once(
+        holiday.date,
+        this.i18n.t('notify.holiday.title' as MsgKey),
+        this.i18n.t('notify.holiday.body' as MsgKey, {
+          name: holiday.localName,
+          date: holiday.date,
+        }),
+      );
+    }
+  }
 
-    const title = this.i18n.t('notify.holiday.title' as MsgKey);
-    for (const item of dues) {
-      const holiday = dueHolidayNudge(item.dueDate, holidays, today);
-      if (!holiday) {
-        continue;
+  private async once(id: string, title: string, body: string): Promise<void> {
+    const key = TOLD_PREFIX + id;
+    try {
+      if (localStorage.getItem(key)) {
+        return;
       }
-      const key = `${DEDUPE_PREFIX}${item.id}.${holiday.date}`;
+    } catch {
+      /* storage blocked: fall through and notify */
+    }
+    if (await this.notify.showGeneric(title, body, key)) {
       try {
-        if (localStorage.getItem(key) === today) {
-          continue;
-        }
+        localStorage.setItem(key, '1');
       } catch {
-        /* ignore blocked storage */
-      }
-      const body = this.i18n.t('notify.holiday.body' as MsgKey, {
-        name: holiday.localName,
-        date: holiday.date,
-      });
-      if (await this.notify.notifyDue(item, title, body)) {
-        try {
-          localStorage.setItem(key, today);
-        } catch {
-          /* ignore quota */
-        }
+        /* ignore quota */
       }
     }
   }

@@ -159,6 +159,7 @@ export class PushSync {
         overdue: this.i18n.t('notify.due.overdueTitle' as MsgKey),
       }),
       ...this.source.monthly(),
+      ...this.source.occasions(),
     ];
     const fields = {
       sub: JSON.stringify(sub.toJSON()),

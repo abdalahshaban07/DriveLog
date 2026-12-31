@@ -23,13 +23,19 @@ import {
   type ReminderCandidate,
   type ReminderText,
 } from '../domain/reminder-plan';
+import { dueAroundFeast, FEAST_NOTICE_DAYS, occasionOn, type FeastDue } from '../domain/occasions';
+import { SYSTEM_PART_CATALOG } from '../domain/part-catalog';
+import { SEASON_PARTS, seasonLists } from '../domain/season-list';
 import { upcomingDocTitle } from '../domain/upcoming';
 import { homeHealthSummary } from '../domain/vehicle-facts';
+import { buildYearShare } from '../domain/year-share';
 import type { MsgKey } from '../i18n/en';
 import { I18n } from '../i18n/i18n';
 
 /** Times an unanswered question is repeated before it goes quiet. */
 const REPEATS = 4;
+/** A season's notice is still worth sending this many days late. */
+const SEASON_NOTICE_DAYS = 14;
 
 const daysBetween = (from: string, to: string): number =>
   Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
@@ -68,7 +74,7 @@ export class ReminderSource {
       id: `doc-${doc.id}`,
       dueDate: doc.expiryDate,
       label: upcomingDocTitle(doc.kind, doc.label, (key) => this.i18n.t(key as MsgKey)),
-      kind: doc.kind,
+      kind: doc.yearly ? 'yearly' : doc.kind,
     }));
     return mergePushDues(baseDues, docDues);
   }
@@ -97,6 +103,11 @@ export class ReminderSource {
       if (monthShareIsEmpty(share)) {
         continue;
       }
+      const year = share.prefix.endsWith('-12') ? this.year(share.prefix) : null;
+      if (year) {
+        out.push(year);
+        continue;
+      }
       const month = this.i18n.formatDate(`${share.prefix}-01`, { month: 'long', year: 'numeric' });
       const parts = [
         this.i18n.t('notify.month.spent' as MsgKey, {
@@ -121,6 +132,116 @@ export class ReminderSource {
       );
       if (reminder) {
         out.push(reminder);
+      }
+    }
+    return out;
+  }
+
+  /** On 1 January the whole year is told in place of its last month, under the same id. */
+  private year(prefix: string): PushReminder | null {
+    const settings = this.db.settings();
+    const share = occasionOn(settings, 'year')
+      ? buildYearShare(
+          {
+            fills: this.db.fillUps(),
+            maintenance: this.db.maintenance(),
+            breakdowns: this.db.breakdowns(),
+            other: this.db.otherExpenses(),
+          },
+          Number(prefix.slice(0, 4)),
+        )
+      : null;
+    if (!share) {
+      return null;
+    }
+    const whole = { maximumFractionDigits: 0 };
+    const parts = [
+      this.i18n.t('notify.month.spent', {
+        month: this.i18n.formatDate(`${share.year}-01-01`, { year: 'numeric' }),
+        total: this.i18n.formatMoney(share.total, settings.currency, 0),
+      }),
+    ];
+    if (share.km != null) {
+      parts.push(
+        this.i18n.t('notify.month.km', { km: this.i18n.formatNumber(Math.round(share.km), whole) }),
+      );
+    }
+    if (share.fillCount) {
+      parts.push(this.i18n.t('notify.month.fills', { count: share.fillCount }));
+    }
+    if (share.dearest) {
+      parts.push(
+        this.i18n.t('notify.year.dearest', {
+          month: this.i18n.formatDate(`${share.dearest.prefix}-01`, { month: 'long' }),
+        }),
+      );
+    }
+    return buildMonthlyReminder(
+      prefix,
+      `DriveLog · ${this.i18n.t('notify.year.title')}`,
+      parts.join('\n'),
+    );
+  }
+
+  /** The next Eid and what is due around it. Null when that is off, or nothing is. */
+  feastDue(): FeastDue<LocalDue> | null {
+    const settings = this.db.settings();
+    return occasionOn(settings, 'feast')
+      ? dueAroundFeast(this.localDues(), todayDateOnly(), countryFromCurrency(settings.currency))
+      : null;
+  }
+
+  feastText({ feast, due }: FeastDue<LocalDue>): ReminderText {
+    const name = this.i18n.t(`occasion.${feast.id}` as MsgKey);
+    const day = (date: string) => this.i18n.formatDate(date, { day: 'numeric', month: 'long' });
+    return {
+      title: this.i18n.t('notify.feast.title', { name }),
+      body: this.i18n.t('notify.feast.body', {
+        name,
+        date: day(feast.from),
+        item: due.label,
+        due: day(due.dueDate!),
+      }),
+    };
+  }
+
+  /** One notice before an Eid that has something due around it, and one for each season. */
+  occasions(): PushReminder[] {
+    const settings = this.db.settings();
+    if (!this.db.car() || settings.sampleMode) {
+      return [];
+    }
+    const out: PushReminder[] = [];
+    const hit = this.feastDue();
+    if (hit) {
+      const { feast, due } = hit;
+      const eve = addDays(feast.from, -1);
+      out.push({
+        id: `feast.${feast.from}`,
+        fireOn: addDays(feast.from, -FEAST_NOTICE_DAYS),
+        expireOn: due.dueDate! < eve ? due.dueDate! : eve,
+        ...this.feastText(hit),
+      });
+    }
+    if (occasionOn(settings, 'season') && settings.notifyMaintenance !== false) {
+      const today = todayDateOnly();
+      for (const list of seasonLists(today)) {
+        const last = addDays(list.from, SEASON_NOTICE_DAYS);
+        if (list.id === settings.seasonDone || last < today) {
+          continue;
+        }
+        const parts = SYSTEM_PART_CATALOG.filter((p) => SEASON_PARTS[list.season].includes(p.id));
+        out.push({
+          id: `season.${list.id}`,
+          fireOn: list.from,
+          expireOn: last,
+          title: `DriveLog · ${this.i18n.t(`season.${list.season}`)}`,
+          body: this.i18n.t('notify.season.body', {
+            parts: parts
+              .map((p) => partDefinitionLabel(p, (key) => this.i18n.t(key as MsgKey)))
+              .join(this.i18n.language() === 'ar' ? '، ' : ', '),
+          }),
+        });
       }
     }
     return out;
@@ -227,6 +348,16 @@ export class ReminderSource {
           fireOn: r.fireOn,
           expireOn: r.expireOn,
           url: '/',
+          text: () => ({ title: r.title, body: r.body }),
+        }),
+      ),
+      ...this.occasions().map(
+        (r): ReminderCandidate => ({
+          key: r.id,
+          channel: 'dues',
+          fireOn: r.fireOn,
+          expireOn: r.expireOn,
+          url: r.id.startsWith('feast') ? '/upcoming' : '/',
           text: () => ({ title: r.title, body: r.body }),
         }),
       ),

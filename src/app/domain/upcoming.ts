@@ -26,6 +26,8 @@ export type UpcomingItem = {
   maintenanceId?: string;
   docKind?: VehicleDocKind;
   docLabel?: string;
+  /** Comes back every year, so it never runs out. */
+  yearly?: true;
 };
 
 function dateInHorizon(due: DateOnly, today: DateOnly): boolean {
@@ -102,6 +104,7 @@ export function buildUpcoming(input: {
       kmOnly: false,
       docKind: doc.kind,
       docLabel: doc.label,
+      ...(doc.yearly ? { yearly: true as const } : {}),
     });
   }
 
@@ -195,7 +198,7 @@ export function upcomingStatusLabel(item: UpcomingItem, odometer: number, t: Upc
   if (item.dueDate) {
     const days = daysUntilExpiry(item.dueDate);
     if (days === 0) {
-      return t('vault.dueToday');
+      return t(item.yearly ? 'vault.today' : 'vault.dueToday');
     }
     const n = Math.abs(days);
     return days < 0 ? t('vault.daysOver', { days: n }) : t('vault.daysLeft', { days: n });

@@ -9,6 +9,7 @@ import {
   PRE_TRIP_ITEMS,
 } from '../../domain/pre-trip';
 import { PRE_TRIP_ITEM_IDS, type PreTripItemId } from '../../domain/models';
+import { occasionOn } from '../../domain/occasions';
 import { hasExpiredDocs } from '../../domain/vehicle-docs';
 import { I18n } from '../../i18n/i18n';
 import type { MsgKey } from '../../i18n/en';
@@ -16,11 +17,12 @@ import { PageHeader } from '../../ui/page-header';
 import { PageLine } from '../../ui/page-line/page-line';
 import { PrimaryButton } from '../../ui/primary-button';
 import { TextField } from '../../ui/text-field';
+import { TripCheck } from './trip-check';
 
 @Component({
   selector: 'app-pre-trip',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [PageHeader, PageLine, PrimaryButton, TextField],
+  imports: [PageHeader, PageLine, PrimaryButton, TextField, TripCheck],
   templateUrl: './pre-trip.html',
   styleUrl: './pre-trip.scss',
 })
@@ -41,6 +43,7 @@ export class PreTripPage {
   readonly leftCount = computed(() => this.total - this.doneCount());
   readonly progressPct = computed(() => Math.round((this.doneCount() / this.total) * 100));
   readonly allChecked = computed(() => allPreTripChecked(this.items()));
+  readonly showTrip = computed(() => occasionOn(this.db.settings(), 'trip'));
   readonly docsExpired = computed(() => hasExpiredDocs(this.db.vehicleDocuments()));
 
   readonly recent = computed(() =>

@@ -1,0 +1,31 @@
+@if (share(); as year) {
+  <section class="occasion" id="year-card" [attr.aria-label]="title()">
+    <header class="occasion__head">
+      <h2 class="occasion__title">{{ title() }}</h2>
+      <button type="button" class="occasion__hide" (click)="hide()">
+        {{ i18n.t('occasions.hide') }}
+      </button>
+    </header>
+    <p class="occasion__total">
+      <span class="occasion__label">{{ i18n.t('year.spent') }}</span>
+      <strong>{{ money(year.total) }}</strong>
+      @if (versus(); as text) {
+        <span class="occasion__note">{{ text }}</span>
+      }
+    </p>
+    <dl class="occasion__rows">
+      @for (fact of facts(); track fact.label) {
+        <div class="occasion__row">
+          <dt>{{ fact.label }}</dt>
+          <dd>{{ fact.value }}</dd>
+        </div>
+      }
+    </dl>
+    <button type="button" class="ghost-btn occasion__act" (click)="send()">
+      {{ i18n.t('year.share') }}
+    </button>
+    @if (note()) {
+      <p class="occasion__note" role="status">{{ note() }}</p>
+    }
+  </section>
+}

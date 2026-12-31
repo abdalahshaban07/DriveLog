@@ -6,7 +6,7 @@ import { Db } from '../data/db';
 import { EG_FUEL_MIRRORS } from '../data/remote';
 import { countryFromCurrency } from '../domain/country';
 import { WATCHED_GRADES } from '../domain/models';
-import { reminderLimits } from '../domain/reminder-limits';
+import { reminderHour, reminderLimits } from '../domain/reminder-limits';
 import { planReminders, pruneTold } from '../domain/reminder-plan';
 import { I18n } from '../i18n/i18n';
 import { AutoBackup } from './auto-backup';
@@ -138,7 +138,8 @@ export class LocalReminders {
     const candidates = on ? this.source.candidates(now) : [];
     const stored = read<Record<string, number>>(TOLD_KEY, {});
     const told = on ? pruneTold(stored, candidates) : stored;
-    const plan = planReminders(candidates, now, reminderLimits(settings).hour, told);
+    const limits = reminderLimits(settings);
+    const plan = planReminders(candidates, now, (day) => reminderHour(limits, day), told);
     const fingerprint = JSON.stringify(plan);
     // Nothing new since the last time: leave Android's alarms alone.
     if (this.lastPlan !== fingerprint) {

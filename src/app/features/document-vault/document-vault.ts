@@ -63,6 +63,7 @@ export class DocumentVaultPage {
   readonly composerOpen = signal(inject(ActivatedRoute).snapshot.queryParamMap.has('add'));
   readonly kind = signal<VehicleDocKind>('license');
   readonly label = signal('');
+  readonly yearly = signal(false);
   readonly expiryDate = signal(todayDateOnly());
   readonly note = signal('');
   readonly expiryError = signal('');
@@ -106,6 +107,7 @@ export class DocumentVaultPage {
     this.composerOpen.set(false);
     this.kind.set('license');
     this.label.set('');
+    this.yearly.set(false);
     this.expiryDate.set(todayDateOnly());
     this.note.set('');
     this.expiryError.set('');
@@ -116,6 +118,7 @@ export class DocumentVaultPage {
     this.composerOpen.set(true);
     this.kind.set(row.kind);
     this.label.set(row.label ?? '');
+    this.yearly.set(row.yearly === true);
     this.expiryDate.set(row.expiryDate);
     this.note.set(row.note ?? '');
     this.expiryError.set('');
@@ -165,11 +168,16 @@ export class DocumentVaultPage {
     return this.i18n.t(DAY_UNIT[vaultDayParts(expiry).tone]);
   }
 
-  daySentence(expiry: string): string {
-    const parts = vaultDayParts(expiry);
+  /** A paper runs out. A yearly date is simply today. */
+  todayText(row: VehicleDocument): string {
+    return this.i18n.t(row.yearly ? 'vault.today' : 'vault.dueToday');
+  }
+
+  daySentence(row: VehicleDocument): string {
+    const parts = vaultDayParts(row.expiryDate);
     switch (parts.tone) {
       case 'today':
-        return this.i18n.t('vault.dueToday');
+        return this.todayText(row);
       case 'over':
         return this.i18n.t('vault.daysOver', { days: parts.count });
       case 'left':
@@ -198,6 +206,7 @@ export class DocumentVaultPage {
         id: this.editId() ?? undefined,
         kind: this.kind(),
         label: this.label(),
+        ...(this.yearly() ? { yearly: true as const } : {}),
         expiryDate: expiry,
         note: this.note(),
       });

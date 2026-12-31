@@ -1,3 +1,4 @@
+import type { OccasionPart } from './occasions';
 import type { ReminderLimits } from './reminder-limits';
 
 export type Language = 'en' | 'ar';
@@ -384,6 +385,12 @@ export interface Settings {
   notifyFuelPrices?: boolean;
   /** Phone app only: when to remind and what counts as soon. */
   reminderLimits?: ReminderLimits;
+  /** What the app does on occasions and the user turned off. */
+  occasionsOff?: OccasionPart[];
+  /** Season checklist put away on Home, e.g. "2027-summer". The next season has its own. */
+  seasonDone?: string;
+  /** The year whose summary was put away on Home. */
+  yearDone?: number;
   /** Change-event key the user dismissed on Home; a new event re-shows the card. */
   priceAlertDismissedKey?: string;
   /** Cached fuel tip text + day key. */
@@ -437,6 +444,8 @@ export interface VehicleDocument {
   /** Custom label when kind === 'other'. */
   label?: string;
   expiryDate: DateOnly;
+  /** The user's own date, back every year. Only when kind === 'other': papers do run out. */
+  yearly?: true;
   note?: string;
   createdAt: string;
   updatedAt: string;
