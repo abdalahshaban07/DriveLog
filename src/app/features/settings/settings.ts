@@ -13,7 +13,6 @@ import { filter } from 'rxjs';
 import { isNative } from '../../core/platform';
 import { isAssistantOnline } from '../../data/assistant';
 import { Db } from '../../data/db';
-import { restCountryCurrencies } from '../../data/remote';
 import { listCurrencyOptions, validCurrency } from '../../domain/currencies';
 import { TANK_MAX, TANK_MIN } from '../../domain/fill-up-distance';
 import { odometerInputValue } from '../../domain/odometer';
@@ -127,13 +126,12 @@ export class SettingsPage {
     })),
   );
   readonly currency = signal(validCurrency(this.db.settings().currency));
-  readonly restCurrencies = signal<Awaited<ReturnType<typeof restCountryCurrencies>>>([]);
   readonly langOptions = computed(() => [
     { value: 'en', label: this.i18n.t('settings.lang.en') },
     { value: 'ar', label: this.i18n.t('settings.lang.ar') },
   ]);
   readonly currencyOptions = computed(() =>
-    listCurrencyOptions(this.i18n.language(), this.currency(), this.restCurrencies()),
+    listCurrencyOptions(this.i18n.language(), this.currency()),
   );
   readonly plate = signal(this.db.car()?.plate ?? '');
   readonly license = signal(this.db.car()?.licenseExpiry ?? '');
@@ -173,7 +171,6 @@ export class SettingsPage {
   readonly showTankBanner = computed(() => this.db.car()?.tankCapacityLiters == null);
 
   constructor() {
-    void this.loadRestCurrencies();
     // The odometer reminder lands here, ready to type.
     const injector = inject(Injector);
     inject(ActivatedRoute)
@@ -187,10 +184,6 @@ export class SettingsPage {
           { injector },
         ),
       );
-  }
-
-  async loadRestCurrencies(): Promise<void> {
-    this.restCurrencies.set(await restCountryCurrencies());
   }
 
   notifyStatus(): string {

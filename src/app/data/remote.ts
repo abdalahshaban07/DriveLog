@@ -709,8 +709,6 @@ export async function detectCountryCurrency(): Promise<string | null> {
 
 const HOLIDAY_CACHE_KEY = 'drivelog.holidays.v1';
 const HOLIDAY_TTL_MS = 24 * 60 * 60 * 1000;
-const REST_COUNTRIES_CACHE_KEY = 'drivelog.restcountries.v1';
-const REST_COUNTRIES_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 /**
  * This year's list, and the next one's when it is close. Without the Eids: that list has
@@ -767,69 +765,6 @@ export async function publicHolidays(
     sessionStorage.setItem(HOLIDAY_CACHE_KEY, JSON.stringify(parsed));
   } catch {
     /* ignore */
-  }
-  return list;
-}
-
-export type RestCountryCurrency = { code: string; name: string; flag: string };
-
-export function parseRestCountries(raw: unknown): RestCountryCurrency[] {
-  if (!Array.isArray(raw)) {
-    return [];
-  }
-  const map = new Map<string, RestCountryCurrency>();
-  for (const row of raw) {
-    if (!row || typeof row !== 'object') {
-      continue;
-    }
-    const o = row as Record<string, unknown>;
-    const flag = typeof o['flag'] === 'string' ? o['flag'] : '';
-    const currencies = o['currencies'];
-    if (!currencies || typeof currencies !== 'object') {
-      continue;
-    }
-    for (const [code, meta] of Object.entries(currencies as Record<string, unknown>)) {
-      const cc = code.toUpperCase();
-      if (!/^[A-Z]{3}$/.test(cc) || map.has(cc)) {
-        continue;
-      }
-      const name =
-        meta && typeof meta === 'object' && typeof (meta as { name?: unknown }).name === 'string'
-          ? String((meta as { name: string }).name)
-          : cc;
-      map.set(cc, { code: cc, name, flag });
-    }
-  }
-  return [...map.values()];
-}
-
-export async function restCountryCurrencies(): Promise<RestCountryCurrency[]> {
-  try {
-    const cached = sessionStorage.getItem(REST_COUNTRIES_CACHE_KEY);
-    if (cached) {
-      const parsed = JSON.parse(cached) as { at: number; list: RestCountryCurrency[] };
-      if (Date.now() - parsed.at < REST_COUNTRIES_TTL_MS && parsed.list.length) {
-        return parsed.list;
-      }
-    }
-  } catch {
-    /* ignore */
-  }
-  const raw = await fetchJson(
-    'https://restcountries.com/v3.1/all?fields=name,currencies,flag',
-    undefined,
-    15_000,
-  );
-  const list = parseRestCountries(raw);
-  if (list.length) {
-    try {
-      sessionStorage.setItem(
-        REST_COUNTRIES_CACHE_KEY,
-        JSON.stringify({ at: Date.now(), list }),
-      );
-    } catch {
-      /* ignore */
-    }
   }
   return list;
 }

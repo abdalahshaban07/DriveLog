@@ -77,7 +77,7 @@ async function shotSection(page: Page, label: string, path: string): Promise<voi
 
 async function expectNoAppErrors(issues: { text: string }[]): Promise<void> {
   const real = issues.filter(
-    (i) => !/Failed to load resource|net::ERR|openvan|CORS policy|restcountries/i.test(i.text),
+    (i) => !/Failed to load resource|net::ERR|openvan|CORS policy/i.test(i.text),
   );
   expect(real, real.map((i) => i.text).join('\n')).toEqual([]);
 }
