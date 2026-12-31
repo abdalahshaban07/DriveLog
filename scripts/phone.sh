@@ -2,9 +2,10 @@
 # The phone that the tests in native/e2e use: an emulator on GitHub's machines.
 # Installing Android, starting it and opening the first page takes three minutes. That is done
 # once: the running phone is saved, and every later test starts from that same moment.
-# usage: phone.sh install        Android itself, the same for every machine
-#        phone.sh kind           prints which saved phone fits this machine
-#        phone.sh make           starts a new one and saves it
+# The saved files are artifacts of the run that made them. GitHub keeps those for 90 days.
+# usage: phone.sh get            brings what is saved, and says what is missing
+#        phone.sh install        Android itself, the same for every machine
+#        phone.sh make           starts a new phone and saves it
 #        phone.sh run "<command>" <pictures folder>
 set -euo pipefail
 SDK=${ANDROID_HOME:?}
@@ -18,8 +19,34 @@ LOG=${RUNNER_TEMP:-/tmp}/emulator.log
 # each way is a quarter of the work, and pages keep the width they have on a Pixel 6.
 WIDTH=540 HEIGHT=1200 DENSITY=210
 # swangle, not swiftshader_indirect: on that one an emulator in six died while an app opened.
+ANDROID=android-36
+# A saved phone holds the state of a processor, so each kind of machine has its own.
+cpu=$(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2)
+PHONE=phone-$(sha256sum < "$0" | cut -c1-12)-$(sha256sum <<< "$cpu" | cut -c1-8)
 flags=(-avd phone -port 5554 -no-window -gpu swangle -noaudio -no-boot-anim -no-metrics
   -camera-back emulated -no-snapshot-save)
+
+# From the last run that has it, unpacked while it comes in.
+bring() {
+  local url
+  url=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$1&per_page=20" --jq '
+    first(.artifacts[] | select((.expired | not) and .workflow_run.head_branch == "fe-mobile-app"))
+    | .archive_download_url')
+  [ -n "$url" ] || return 1
+  curl -fsSL -H "Authorization: Bearer $GH_TOKEN" "$url" | funzip | zstd -dc | tar -xP
+  echo "$1 is here after $SECONDS s"
+}
+
+pack() {
+  mkdir -p "$RUNNER_TEMP/saved"
+  tar -cSP "${@:2}" | zstd -T0 -q -o "$RUNNER_TEMP/saved/$1.tar.zst"
+  ls -lh "$RUNNER_TEMP/saved"
+}
+
+# A saved phone works only with the Android it came from.
+builds() {
+  cat "$SDK/emulator/source.properties" "$SDK/system-images"/*/*/*/source.properties
+}
 
 setting() {
   sed -i "/^${1//./\\.} *=/d" "$AVD/config.ini"
@@ -76,24 +103,34 @@ wake() {
 }
 
 case "$1" in
+  get)
+    echo "machine:$cpu"
+    rm -rf "$SDK/emulator" "$SDK/system-images" "$HOME/.android"
+    bring "$ANDROID" & android=$!
+    bring "$PHONE" & phone=$!
+    # The only package that the tests need.
+    version=$(node -p "require('./package-lock.json').packages['node_modules/@playwright/test'].version")
+    npm install --prefix native --no-save --no-audit --no-fund --silent "@playwright/test@$version" & playwright=$!
+    has_android=true has_phone=true
+    wait $android || has_android=false
+    wait $phone || has_phone=false
+    wait $playwright
+    if [ $has_android = false ] || ! builds | cmp -s - "$HOME/.android/came-from"; then has_phone=false; fi
+    echo "Android: $has_android, a phone for this machine: $has_phone"
+    printf '%s\n' "android=$has_android" "phone=$has_phone" "android_name=$ANDROID" "phone_name=$PHONE" >> "$GITHUB_OUTPUT"
+    ;;
+
   install)
-    # Not a mix with the older one that GitHub's machines bring.
     rm -rf "$SDK/emulator" "$SDK/system-images"
     (yes 2> /dev/null || true) | "$tools/sdkmanager" --licenses > /dev/null 2>&1 || true
     "$tools/sdkmanager" --install emulator "$IMAGE" > /dev/null
-    du -sh "$SDK/emulator" "$SDK/system-images"
-    ;;
-
-  kind)
-    # A saved phone holds the state of a processor, and works only with the Android it came from.
-    cpu=$(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2)
-    echo "machine:$cpu" >&2
-    parts=$(cat "$0" "$SDK/emulator/source.properties" "$SDK/system-images"/*/*/*/source.properties | sha256sum | cut -c1-12)
-    echo "phone-$parts-$(sha256sum <<< "$cpu" | cut -c1-8)"
+    pack "$ANDROID" "$SDK/emulator" "$SDK/system-images"
     ;;
 
   make)
+    rm -rf "$HOME/.android"
     mkdir -p "$ANDROID_AVD_HOME"
+    builds > "$HOME/.android/came-from"
     echo no | "$tools/avdmanager" create avd --force -n phone -k "$IMAGE" -d pixel_6
     setting hw.ramSize 4096
     setting hw.cpu.ncore 4
@@ -129,16 +166,18 @@ case "$1" in
       adb uninstall $app
       rm last.apk
     fi
-    # Zeros take no room in the saved phone, and free memory is full of what was there before.
-    adb shell "su 0 sh -c 'sync; echo 3 > /proc/sys/vm/drop_caches'"
+    # Free memory is full of what was there before, and zeros take no room in the saved phone.
+    adb shell "am kill-all; su 0 sh -c 'sync; echo 3 > /proc/sys/vm/drop_caches'"
     free=$(($(adb shell "grep MemFree /proc/meminfo" | tr -dc 0-9) / 1024 - 300))
     echo "$free MB of memory are free"
     adb shell "su 0 sh -c 'dd if=/dev/zero of=/dev/zeros bs=1048576 count=$((free / 2)); dd if=/dev/zero of=/mnt/zeros bs=1048576 count=$((free / 2)); rm /dev/zeros /mnt/zeros'" || true
-    sleep 5
+    # By then Android has done all that it does after a start (native/e2e/app.ts asks for that).
+    adb shell "while [ \$(cut -d. -f1 /proc/uptime) -lt 95 ]; do sleep 1; done"
     adb emu avd snapshot save ready
     adb emu avd snapshot list
     stop
-    du -h "$AVD"/* "$AVD"/snapshots/ready/* | sort -rh | head -12
+    du -h "$AVD"/* | sort -rh | head -5
+    pack "$PHONE" "$HOME/.android"
     ;;
 
   run)
