@@ -37,6 +37,8 @@ ready() {
 }
 
 start() {
+  # Before the phone: both would make a key at the same moment, and then the phone refuses adb.
+  adb start-server > /dev/null 2>&1
   "$SDK/emulator/emulator" "${flags[@]}" "$@" > "$LOG" 2>&1 &
   emulator=$!
 }
@@ -50,6 +52,13 @@ stop() {
   kill -9 "$emulator" 2> /dev/null || true
 }
 
+gone() {
+  tail -40 "$LOG"
+  adb devices -l
+  echo "::error::the phone does not start"
+  exit 1
+}
+
 # From the saved moment. A phone that does not come back that way starts from the beginning.
 wake() {
   local from=$SECONDS
@@ -58,11 +67,7 @@ wake() {
     tail -20 "$LOG"
     stop
     start -no-snapshot-load
-    ready 300 || {
-      tail -40 "$LOG"
-      echo "::error::the phone does not start"
-      exit 1
-    }
+    ready 200 || gone
   fi
   adb shell "su 0 date @$(date +%s)" > /dev/null
   grep -iE 'snapshot|boot completed' "$LOG" || true
@@ -98,11 +103,8 @@ case "$1" in
     setting skin.path ${WIDTH}x$HEIGHT
     setting showDeviceFrame no
     start -no-snapshot-load
-    ready 400 || {
-      tail -40 "$LOG"
-      echo "::error::the phone does not start"
-      exit 1
-    }
+    ready 200 || gone
+    echo "started after $SECONDS s"
     if [[ $(adb shell wm density) != *" $DENSITY"* ]]; then
       # Android's own bars keep the old sizes until Android starts again.
       adb shell "wm density $DENSITY"
