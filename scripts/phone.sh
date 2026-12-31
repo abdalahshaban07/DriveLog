@@ -37,15 +37,17 @@ inside() {
   cat
 }
 
-# From the last run that has it, unpacked while it comes in.
+# From the last run that has it, unpacked while it comes in. All the phones ask at the same moment,
+# so each takes any of the copies which that run saved.
 bring() {
-  local url
-  url=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$1&per_page=20" --jq '
-    first(.artifacts[] | select((.expired | not) and .workflow_run.head_branch == "fe-mobile-app"))
-    | .archive_download_url')
-  [ -n "$url" ] || return 1
+  local copy url
+  copy=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$1&per_page=50" --jq '
+    [.artifacts[] | select((.expired | not) and .workflow_run.head_branch == "fe-mobile-app")]
+    | .[0].workflow_run.id as $last | .[] | select(.workflow_run.id == $last) | .archive_download_url' | shuf -n 1)
+  [ -n "$copy" ] || return 1
+  url=$(curl -fsS -o /dev/null -w '%{redirect_url}' -H "Authorization: Bearer $GH_TOKEN" "$copy")
   # zstd does not like the end of the zip. What matters is a whole archive, and tar knows that.
-  curl -fsSL -H "Authorization: Bearer $GH_TOKEN" "$url" | inside | { zstd -dcq 2> /dev/null || true; } | tar -xP
+  URL=$url node scripts/pour.mjs | inside | { zstd -dcq 2> /dev/null || true; } | tar -xP
   echo "$1 is here after $SECONDS s"
 }
 
