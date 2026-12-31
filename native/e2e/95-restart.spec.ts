@@ -4,14 +4,23 @@ import { expect, PKG, test, wait } from './app';
 test('reminders survive a restart of the phone', async ({ app }) => {
   test.setTimeout(420_000);
   await app.launch();
-  await wait(3000);
-  const { notifications } = await app.native<{
-    notifications: { id: number; schedule?: { at: string } }[];
-  }>('LocalNotifications', 'getPending');
-  const next = notifications
-    .filter((n) => n.schedule?.at)
-    .sort((a, b) => Date.parse(a.schedule!.at) - Date.parse(b.schedule!.at))[0];
-  expect(next, JSON.stringify(notifications)).toBeTruthy();
+  // Every start plans again: the old reminders go, then the new ones come.
+  await wait(8000);
+  let next: { id: number; schedule?: { at: string } } | undefined;
+  await expect
+    .poll(
+      async () => {
+        const { notifications } = await app.native<{
+          notifications: { id: number; schedule?: { at: string } }[];
+        }>('LocalNotifications', 'getPending');
+        next = notifications
+          .filter((n) => n.schedule?.at)
+          .sort((a, b) => Date.parse(a.schedule!.at) - Date.parse(b.schedule!.at))[0];
+        return next?.id;
+      },
+      { timeout: 30_000 },
+    )
+    .toBeTruthy();
 
   app.restart();
   // The app itself stays closed: Android wakes only its reminders.
