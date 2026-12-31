@@ -22,11 +22,7 @@ const DOCKS: Record<string, string> = {
   '/maintenance': '.dock',
 };
 
-// Settings lazily fetches country currencies; keep that call offline-stable.
 test.beforeEach(async ({ page }) => {
-  await page.route('**restcountries.com/**', (route) =>
-    route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }),
-  );
   // Safety net: no page should call the free LLM gateway on its own, but if one
   // did, a rate-limit 429 must not fail the visual matrix.
   await page.route('**/chat/completions**', (route) =>

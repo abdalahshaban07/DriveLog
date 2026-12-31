@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  checks: read
 
 concurrency:
   group: pages
@@ -53,6 +54,13 @@ jobs:
           # ponytail: GitHub Pages has no SPA fallback; 404.html = index
           cp dist/drivelog/browser/index.html dist/drivelog/browser/404.html
           touch dist/drivelog/browser/.nojekyll
+      - name: The merged commit passed its web tests
+        # They run on the app's branch. A commit made straight on main has none.
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if merged=$(git rev-parse -q --verify HEAD^2); then bash scripts/tests-passed.sh "$merged"; fi
       - uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}

@@ -58,9 +58,8 @@ async function seedPriceChange(page: Page): Promise<void> {
 }
 
 async function expectNoAppErrors(page: Page, issues: { text: string }[]): Promise<void> {
-  // restcountries CORS noise comes from the settings currency fetch in sandboxes.
   const real = issues.filter(
-    (i) => !/Failed to load resource|net::ERR|openvan|CORS policy|restcountries/i.test(i.text),
+    (i) => !/Failed to load resource|net::ERR|openvan|CORS policy/i.test(i.text),
   );
   expect(real, real.map((i) => i.text).join('\n')).toEqual([]);
 }

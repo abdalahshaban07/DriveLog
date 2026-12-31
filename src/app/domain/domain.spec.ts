@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { currencyLabel, currencyWord, listCurrencyOptions, validCurrency } from './currencies';
+import { currencyFlag, currencyLabel, currencyWord, listCurrencyOptions, validCurrency } from './currencies';
 import { computeEconomySegments, knownOdometer } from './economy';
 import { runEconomySelfCheck } from './economy.check';
 import { runMaintenanceFieldsSelfCheck } from './maintenance-fields.check';
@@ -461,6 +461,12 @@ describe('currencies', () => {
     expect(currencyLabel('EGP', 'en')).toMatch(/EGP/);
     expect(currencyLabel('EGP', 'ar')).toMatch(/EGP/);
     expect(currencyLabel('EGP', 'ar')).not.toBe('EGP');
+    expect(currencyFlag('EGP')).toBe('🇪🇬');
+    expect(currencyFlag('SAR')).toBe('🇸🇦');
+    expect(currencyFlag('USD')).toBe('🇺🇸');
+    expect(currencyFlag('EUR')).toBe('🇪🇺');
+    expect(currencyFlag('XAF')).toBe('');
+    expect(currencyLabel('EGP', 'ar')).toMatch(/^🇪🇬 EGP · /);
   });
 
   it('says جنيه for EGP in an Arabic sentence', () => {
@@ -1032,17 +1038,6 @@ describe('insights series', () => {
         { from: '2026-02-01', to: '2026-03-31' },
       ),
     ).toEqual([{ grade: 'unknown', cost: 40 }]);
-  });
-});
-
-describe('remote parsers', () => {
-  it('parses REST Countries currencies', async () => {
-    const { parseRestCountries } = await import('../data/remote');
-    const currencies = parseRestCountries([
-      { flag: '🇪🇬', currencies: { EGP: { name: 'Egyptian pound' } } },
-    ]);
-    expect(currencies[0]?.code).toBe('EGP');
-    expect(currencies[0]?.flag).toBe('🇪🇬');
   });
 });
 
