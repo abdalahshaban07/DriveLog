@@ -13,8 +13,8 @@ const read = (path: string): string => readFileSync(path, 'utf8');
 
 describe('service-worker build', () => {
   it('builds through the script that moves the engines out of prefetch', () => {
-    const workflow = read('.github/workflows/pages.yml');
-    const buildLines = workflow
+    const site = read('scripts/site.sh');
+    const buildLines = site
       .split('\n')
       .map((line) => line.trim())
       .filter((line) => line.includes('ng build') || line.includes('npm run build'));
@@ -32,11 +32,11 @@ describe('service-worker build', () => {
 
   it('builds for the Pages subpath so assets do not 404 at the domain root', () => {
     const pkg = JSON.parse(read('package.json')) as { scripts: Record<string, string> };
-    const workflow = read('.github/workflows/pages.yml');
+    const site = read('scripts/site.sh');
     // A build without --base-href /DriveLog/ ships <base href="/">: main-*.js, styles and the SW
     // all resolve to the domain root, return 404, and the site opens as an empty beige page.
     expect(pkg.scripts['build:pages']).toContain('--base-href /DriveLog/');
-    expect(workflow).toContain('npm run build:pages');
-    expect(workflow).toContain('index.html base href is not /DriveLog/');
+    expect(site).toContain('npm run build:pages');
+    expect(site).toContain('index.html base href is not /DriveLog/');
   });
 });

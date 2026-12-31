@@ -10,34 +10,49 @@ inputs:
 runs:
   using: composite
   steps:
-    - id: phone
-      shell: bash
+    - shell: bash
       run: |
         echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
         sudo udevadm control --reload-rules
         sudo udevadm trigger --name-match=kvm
-        echo "key=$(bash scripts/phone.sh prepare)" >> "$GITHUB_OUTPUT"
-    - id: saved
+        rm -rf "$ANDROID_HOME/emulator" "$ANDROID_HOME/system-images"
+    # GitHub drops what nobody asked for in a week. Then these are made again, by themselves.
+    - id: android
       uses: actions/cache/restore@v4
       with:
         path: |
-          ~/.android
           /usr/local/lib/android/sdk/emulator
           /usr/local/lib/android/sdk/system-images
-        key: ${{ steps.phone.outputs.key }}
-    # Only after a change of scripts/phone.sh, on a new kind of machine, or after a quiet week.
-    - if: steps.saved.outputs.cache-hit != 'true'
+        key: android-36-1
+    - if: steps.android.outputs.cache-hit != 'true'
       shell: bash
-      run: bash scripts/phone.sh make
-    - if: steps.saved.outputs.cache-hit != 'true'
+      run: bash scripts/phone.sh install
+    - if: steps.android.outputs.cache-hit != 'true'
       continue-on-error: true
       uses: actions/cache/save@v4
       with:
         path: |
-          ~/.android
           /usr/local/lib/android/sdk/emulator
           /usr/local/lib/android/sdk/system-images
-        key: ${{ steps.phone.outputs.key }}
+        key: android-36-1
+    - id: kind
+      shell: bash
+      run: echo "key=$(bash scripts/phone.sh kind)" >> "$GITHUB_OUTPUT"
+    - id: phone
+      uses: actions/cache/restore@v4
+      with:
+        path: ~/.android
+        key: ${{ steps.kind.outputs.key }}
+    # After a change of scripts/phone.sh, and for a machine with another processor.
+    - if: steps.phone.outputs.cache-hit != 'true'
+      shell: bash
+      run: bash scripts/phone.sh make
+    - if: steps.phone.outputs.cache-hit != 'true'
+      continue-on-error: true
+      uses: actions/cache/save@v4
+      with:
+        path: ~/.android
+        key: ${{ steps.kind.outputs.key }}
     - shell: bash
       env:
         SCRIPT: ${{ inputs.script }}

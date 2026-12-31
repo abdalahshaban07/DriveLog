@@ -2,13 +2,16 @@
 # The phone that the tests in native/e2e use: an emulator on GitHub's machines.
 # Installing Android, starting it and opening the first page takes three minutes. That is done
 # once: the running phone is saved, and every later test starts from that same moment.
-# usage: phone.sh prepare        empties the place for it and prints which phone fits this machine
-#        phone.sh make           installs Android, starts it and saves it
+# usage: phone.sh install        Android itself, the same for every machine
+#        phone.sh kind           prints which saved phone fits this machine
+#        phone.sh make           starts a new one and saves it
 #        phone.sh run "<command>" <pictures folder>
 set -euo pipefail
 SDK=${ANDROID_HOME:?}
 IMAGE='system-images;android-36;google_apis;x86_64'
-AVD=$HOME/.android/avd/phone.avd
+export ANDROID_AVD_HOME=$HOME/.android/avd
+AVD=$ANDROID_AVD_HOME/phone.avd
+tools=$SDK/cmdline-tools/latest/bin
 LOG=${RUNNER_TEMP:-/tmp}/emulator.log
 # There is no graphics card here, so drawing is what everything waits for. Half as many pixels
 # each way is a quarter of the work, and pages keep the width they have on a Pixel 6.
@@ -67,19 +70,24 @@ wake() {
 }
 
 case "$1" in
-  prepare)
-    rm -rf "$SDK/emulator"
-    # The saved moment holds the state of a processor, so each kind of machine has its own.
+  install)
+    # Not a mix with the older one that GitHub's machines bring.
+    rm -rf "$SDK/emulator" "$SDK/system-images"
+    (yes 2> /dev/null || true) | "$tools/sdkmanager" --licenses > /dev/null 2>&1 || true
+    "$tools/sdkmanager" --install emulator "$IMAGE" > /dev/null
+    du -sh "$SDK/emulator" "$SDK/system-images"
+    ;;
+
+  kind)
+    # A saved phone holds the state of a processor, and works only with the Android it came from.
     cpu=$(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2)
     echo "machine:$cpu" >&2
-    echo "phone-$(sha256sum "$0" | cut -c1-12)-$(sha256sum <<< "$cpu" | cut -c1-8)"
+    parts=$(cat "$0" "$SDK/emulator/source.properties" "$SDK/system-images"/*/*/*/source.properties | sha256sum | cut -c1-12)
+    echo "phone-$parts-$(sha256sum <<< "$cpu" | cut -c1-8)"
     ;;
 
   make)
-    mkdir -p "$HOME/.android/avd"
-    tools=$SDK/cmdline-tools/latest/bin
-    (yes || true) | "$tools/sdkmanager" --licenses > /dev/null 2>&1 || true
-    "$tools/sdkmanager" --install emulator platform-tools "$IMAGE" > /dev/null
+    mkdir -p "$ANDROID_AVD_HOME"
     echo no | "$tools/avdmanager" create avd --force -n phone -k "$IMAGE" -d pixel_6
     setting hw.ramSize 4096
     setting hw.cpu.ncore 4
@@ -117,7 +125,7 @@ case "$1" in
     adb emu avd snapshot save ready
     adb emu avd snapshot list
     stop
-    du -sh "$SDK/emulator" "$SDK/system-images" "$AVD" "$AVD"/snapshots/ready/*
+    du -sh "$AVD" "$AVD"/* "$AVD"/snapshots/ready/*
     ;;
 
   run)
