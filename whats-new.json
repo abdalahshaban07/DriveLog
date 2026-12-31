@@ -1,6 +1,12 @@
 {
-  "id": "notes-e7bd3ff7",
+  "id": "notes-5af842c6",
   "en": [
+    {
+      "icon": "sparkle",
+      "kicker": "Settings",
+      "title": "Easier to find",
+      "body": "More fits on one screen now. The settings are a short menu that shows how each part is set, and each part opens on a page of its own."
+    },
     {
       "icon": "sparkle",
       "kicker": "Occasions",
@@ -17,7 +23,7 @@
       "icon": "sparkle",
       "kicker": "Home",
       "title": "A new line each time",
-      "body": "The line at the top says something different about your car every time you open the app, with numbers from your own records."
+      "body": "The line under the title says something different about your car each time, now on every page. A feast that is near comes first on Home."
     },
     {
       "icon": "sparkle",
@@ -65,6 +71,12 @@
   "ar": [
     {
       "icon": "sparkle",
+      "kicker": "الإعدادات",
+      "title": "كل حاجة أسهل توصلها",
+      "body": "المزيد بقت شاشة واحدة. والإعدادات قايمة قصيرة بتقولك كل جزء مظبوط على إيه، وكل جزء بيفتح في صفحة لوحده."
+    },
+    {
+      "icon": "sparkle",
       "kicker": "المناسبات",
       "title": "التطبيق عارف رمضان والعيد",
       "body": "صرفت كام في كل واحد، وتنبيه لو ميعاد صيانة جنب العيد، وكشف سنة عربيتك في يناير. اقفل اللي مش عايزه من الإعدادات."
@@ -79,7 +91,7 @@
       "icon": "sparkle",
       "kicker": "الرئيسية",
       "title": "سطر جديد كل ما تفتح",
-      "body": "السطر اللي فوق بيقول معلومة مختلفة عن عربيتك كل مرة، بأرقام من سجلاتك."
+      "body": "السطر اللي تحت اسم الصفحة بيقولك حاجة مختلفة عن عربيتك كل مرة، ودلوقتي في كل الصفحات. ولو فيه مناسبة قريبة بتظهر الأول في الرئيسية."
     },
     {
       "icon": "sparkle",
