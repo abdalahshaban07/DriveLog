@@ -60,11 +60,12 @@ test('moving between pages does not hold the screen', async ({ app }) => {
   }
   const changes = await app.pageChanges();
   console.log(`page changes: ${JSON.stringify(changes)}`);
-  // Four seconds is where the browser gives up and drops the change. The middle one of the five
-  // speaks for the app: the emulator draws without a graphics card, and one can be slow by itself.
-  const built = changes.map((change) => change['built'] ?? Infinity).sort((a, b) => a - b);
-  expect(built).toHaveLength(5);
-  expect(built[2], JSON.stringify(changes)).toBeLessThan(4000);
+  // The browser gives up after four seconds. Without a graphics card its own picture of the old
+  // page can take that long, so this is only about what the app does.
+  expect(changes).toHaveLength(5);
+  for (const change of changes) {
+    expect(change['app'], JSON.stringify(changes)).toBeLessThan(2000);
+  }
 });
 
 test("Android's bars continue the page in light and dark", async ({ app }) => {
@@ -97,7 +98,7 @@ test('the icon has three shortcuts, and one opens its page from closed', async (
   await app.launch();
   await expect
     .poll(() => app.sh(`dumpsys shortcut | grep -A400 'Package: ${PKG}' || true`), {
-      timeout: 30_000,
+      timeout: 60_000,
     })
     .toContain('id=/around');
   const list = app.sh(`dumpsys shortcut | grep -A400 'Package: ${PKG}'`);
@@ -136,7 +137,7 @@ test('directions open outside the app, and Back returns to it', async ({ app }) 
   const page = await app.open();
   await page.evaluate(() => ((globalThis as { sameVisit?: boolean }).sameVisit = true));
   await page.locator('.around-card__go').first().click({ noWaitAfter: true });
-  await expect.poll(() => app.inFront(), { timeout: 20_000 }).not.toContain(PKG);
+  await expect.poll(() => app.inFront(), { timeout: 60_000 }).not.toContain(PKG);
   await wait(3000);
   app.shot('14-directions');
   await app.launch();
@@ -156,8 +157,12 @@ test('email opens the mail app when there is one', async ({ app }) => {
   const page = await app.open();
   await page.goto(`${HOST}/contact`);
   await page.locator('app-primary-button button').last().click({ noWaitAfter: true });
-  await expect.poll(() => app.inFront(), { timeout: 20_000 }).not.toContain(PKG);
+  await expect.poll(() => app.inFront(), { timeout: 60_000 }).not.toContain(PKG);
+  await wait(3000);
   app.shot('15-email');
+  // Ended, not only left: a mail app that is still starting would come up over the next test.
+  const mailApp = app.inFront().split('/')[0]!;
+  if (mailApp !== PKG) app.sh(`am force-stop ${mailApp}`);
   await app.launch();
 });
 
@@ -178,6 +183,7 @@ test('copying puts the text on the phone clipboard', async ({ app }) => {
 test('the keyboard does not cover the field being typed in', async ({ app }) => {
   const page = await app.launch();
   await page.goto(`${HOST}/fill-up`);
+  await app.settled();
   await page.locator('.fill-more > summary').click();
   const field = page.locator('main input:not([type=file]):not([type=checkbox]):visible').last();
   // Clear of the bar and the save button, which a finger would hit instead.

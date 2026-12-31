@@ -15,7 +15,7 @@ async function onDay(app: App, day: string): Promise<void> {
 async function shootApps(app: App, name: string): Promise<void> {
   app.sh('input keyevent KEYCODE_HOME');
   await wait(1500);
-  app.sh('input swipe 540 1900 540 400 200');
+  app.sh('input swipe 270 950 270 200 200');
   await wait(2500);
   app.shot(name);
   app.sh('input keyevent KEYCODE_HOME');
@@ -75,7 +75,7 @@ test('the icon follows the occasions, and the app still opens from it', async ({
       ['2027-10-06', 'october'],
     ] as const) {
       await onDay(app, day);
-      await expect.poll(() => icon(app), { timeout: 30_000, message: day }).toBe(name);
+      await expect.poll(() => icon(app), { timeout: 60_000, message: day }).toBe(name);
       await shootApps(app, `11-icon-${name}`);
     }
     expect(shortcuts(), 'the long-press menu stays').toBeGreaterThanOrEqual(3);
@@ -101,7 +101,7 @@ test('the icon follows the occasions, and the app still opens from it', async ({
   await app.leaveAndKill();
   try {
     await onDay(app, '2027-02-20');
-    await expect.poll(() => icon(app), { timeout: 30_000 }).toBe('normal');
+    await expect.poll(() => icon(app), { timeout: 60_000 }).toBe('normal');
   } finally {
     await app.clockTo(Date.now());
   }

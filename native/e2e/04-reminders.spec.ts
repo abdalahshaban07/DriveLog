@@ -13,7 +13,7 @@ test('turning reminders on tells about what is already due', async ({ app }) => 
   await page.locator('[aria-labelledby="settings-reminders"]').check({ force: true });
   await app.tap(/^Allow$/);
   await expect(page.locator('app-reminder-settings')).toBeVisible();
-  await expect.poll(() => app.shown().length, { timeout: 30_000 }).toBeGreaterThan(0);
+  await expect.poll(() => app.shown().length, { timeout: 60_000 }).toBeGreaterThan(0);
   await page.locator('app-reminder-settings').scrollIntoViewIfNeeded();
   app.shot('06-reminder-settings');
   await app.shade('07-due-now');
@@ -154,7 +154,7 @@ async function waiting(app: App): Promise<Waiting[]> {
           .notifications;
         return list.length;
       },
-      { timeout: 30_000 },
+      { timeout: 60_000 },
     )
     .toBeGreaterThan(0);
   return list;

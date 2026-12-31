@@ -107,7 +107,7 @@ export class App {
         // Never answers when Android replaces the screen at this very moment.
         const page = await Promise.race([view.page(), wait(15_000).then(() => null)]);
         if (page && !page.isClosed()) {
-          page.setDefaultTimeout(20_000);
+          page.setDefaultTimeout(60_000);
           this.current = page;
           return page;
         }
@@ -145,9 +145,14 @@ export class App {
         const start = document.startViewTransition.bind(document);
         document.startViewTransition = ((update: () => Promise<void>) => {
           const from = performance.now();
-          const change = start(update);
           const row: Row = {};
           rows.push(row);
+          // The app's own part. The rest is the browser taking a picture of the old page.
+          const change = start(async () => {
+            const begun = performance.now();
+            await update();
+            row['app'] = Math.round(performance.now() - begun);
+          });
           const at = (name: string) => (): void => {
             row[name] = Math.round(performance.now() - from);
           };

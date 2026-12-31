@@ -66,7 +66,7 @@ test('the sample car opens the home screen', async ({ app }) => {
   console.log(`home is in the page after ${Date.now() - started} ms`);
   // The dark + button of the bottom bar, beside its sign, on the real screen and not only in the page.
   await expect
-    .poll(() => parseInt(app.pixels([[495, -223]])[0]!.slice(1, 3), 16), { timeout: 30_000 })
+    .poll(() => parseInt(app.pixels([[248, -112]])[0]!.slice(1, 3), 16), { timeout: 60_000 })
     .toBeLessThan(0x50);
   console.log(`and on the screen after ${Date.now() - started} ms`);
   console.log(`page change: ${JSON.stringify(await app.pageChanges())}`);

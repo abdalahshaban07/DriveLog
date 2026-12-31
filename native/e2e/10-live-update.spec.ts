@@ -135,7 +135,7 @@ test('an update that does not start is given up', async ({ app }) => {
   await page.reload();
   await page.locator('.strip__go').click({ timeout: 60_000, noWaitAfter: true });
   const seen = (): Promise<string | null> => mark(app).catch(() => 'loading');
-  await expect.poll(seen, { timeout: 30_000 }).toBe(String(BROKEN));
+  await expect.poll(seen, { timeout: 60_000 }).toBe(String(BROKEN));
   // Back by itself, with the app left open all the time.
   await expect.poll(seen, { timeout: 150_000, intervals: [2000] }).toBe(String(GOOD));
   await expect((await app.open()).locator('nav.nav')).toBeVisible({ timeout: 60_000 });

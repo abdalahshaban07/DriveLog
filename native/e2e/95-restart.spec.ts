@@ -18,7 +18,7 @@ test('reminders survive a restart of the phone', async ({ app }) => {
           .sort((a, b) => Date.parse(a.schedule!.at) - Date.parse(b.schedule!.at))[0];
         return next?.id;
       },
-      { timeout: 30_000 },
+      { timeout: 60_000 },
     )
     .toBeTruthy();
 

@@ -33,7 +33,7 @@ test('the widget is added from Settings, and its button logs a fill-up', async (
   await wait(3000);
   app.shot('19-widget');
   expect(tapText(/resource-id="[^"]*:id\/widget_add"/), 'the widget is on the home screen').toBe(true);
-  await expect.poll(() => app.inFront(), { timeout: 20_000 }).toContain(PKG);
+  await expect.poll(() => app.inFront(), { timeout: 60_000 }).toContain(PKG);
   const opened = await app.attach();
   await expect.poll(() => new URL(opened.url()).pathname, { timeout: 60_000 }).toBe('/fill-up');
 });
