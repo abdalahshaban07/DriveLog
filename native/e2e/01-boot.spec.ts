@@ -1,6 +1,8 @@
 import { expect, PKG, test, wait } from './app';
 
-test.describe.configure({ mode: 'serial' });
+// Once more when it fails: Android's web engine sometimes crashes in its own code while the emulator
+// draws the 3D tour without a graphics card. Such a run is reported as flaky, not as passed.
+test.describe.configure({ mode: 'serial', retries: 1 });
 
 test('a fresh install opens on the app, not on an error page', async ({ app }) => {
   app.uninstall();
@@ -41,6 +43,12 @@ test('a fresh install opens on the app, not on an error page', async ({ app }) =
 });
 
 test('the sample car opens the home screen', async ({ app }) => {
+  if (test.info().retry) {
+    app.forgetCrashes();
+    app.forceStop();
+    app.start();
+    await wait(10_000);
+  }
   // Most parts of scripts/emulator-part.sh leave out the test above.
   if (!app.sh(`pm list packages ${PKG}`).includes(PKG)) {
     app.install(process.env['APK'] ?? '');
