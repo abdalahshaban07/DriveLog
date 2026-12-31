@@ -1,0 +1,1 @@
+import{n as E}from"./chunk-C8ushXBh.js";import"./main-GDJSDWUT.js";var t=class extends E{async get(){throw this.unimplemented(`Not implemented on web.`)}async set(){throw this.unimplemented(`Not implemented on web.`)}async clear(){throw this.unimplemented(`Not implemented on web.`)}};export{t as AppShortcutsWeb};

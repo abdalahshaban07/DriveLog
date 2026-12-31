@@ -1,6 +1,18 @@
 {
-  "id": "notes-652acba8",
+  "id": "notes-e7bd3ff7",
   "en": [
+    {
+      "icon": "sparkle",
+      "kicker": "Occasions",
+      "title": "The app knows Ramadan and Eid",
+      "body": "What you spent in each, a notice when a service is due around Eid, and your car’s year in January. Turn off what you like in Settings."
+    },
+    {
+      "icon": "wrench",
+      "kicker": "Trips",
+      "title": "Ready for a trip?",
+      "body": "Type the km in the pre-trip check to see what comes due on the way and what the fuel may cost."
+    },
     {
       "icon": "sparkle",
       "kicker": "Home",
@@ -51,6 +63,18 @@
     }
   ],
   "ar": [
+    {
+      "icon": "sparkle",
+      "kicker": "المناسبات",
+      "title": "التطبيق عارف رمضان والعيد",
+      "body": "صرفت كام في كل واحد، وتنبيه لو ميعاد صيانة جنب العيد، وكشف سنة عربيتك في يناير. اقفل اللي مش عايزه من الإعدادات."
+    },
+    {
+      "icon": "wrench",
+      "kicker": "السفر",
+      "title": "جاهز للسفر؟",
+      "body": "اكتب كيلومترات المشوار في \"فحص قبل المشوار\"، وشوف إيه اللي ميعاده هييجي في السكة والوقود هيكلف كام."
+    },
     {
       "icon": "sparkle",
       "kicker": "الرئيسية",
