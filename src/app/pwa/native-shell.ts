@@ -120,7 +120,9 @@ export class NativeShell {
     if (closeTopLayer(document)) {
       return;
     }
-    const path = this.router.url.split(/[?#]/)[0]!;
+    // Not router.url: that one is late while a page is still changing, and a quick second tap
+    // on Back would be lost.
+    const path = this.location.path().split(/[?#]/)[0] || '/';
     if (isRoot(path, !!this.db.car(), this.db.error() !== null)) {
       void App.minimizeApp();
       return;
