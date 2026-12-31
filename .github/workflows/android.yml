@@ -48,14 +48,14 @@ jobs:
 
   # The tests in e2e. The pages in every look and theme are the long ones and have two machines.
   browser:
-    name: Browser tests (${{ matrix.shard }} of 5)
+    name: Browser tests (${{ matrix.shard }} of 4)
     if: github.ref_type == 'branch'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5]
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -71,7 +71,7 @@ jobs:
           LONG: 'look \w+ x theme'
         run: |
           if ((N <= 2)); then npx playwright test --grep "$LONG" --shard="$N/2"
-          else npx playwright test --grep-invert "$LONG" --shard="$((N - 2))/3"; fi
+          else npx playwright test --grep-invert "$LONG" --shard="$((N - 2))/2"; fi
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
@@ -220,7 +220,7 @@ jobs:
       fail-fast: false
       matrix:
         # What each part runs is in scripts/emulator-part.sh.
-        part: [start, records, reminders, restart, phone, phone-more, reloads, updates, icon, capture, screens-1, screens-2, screens-3]
+        part: [start, records, reminders, restart, phone, phone-outside, phone-text, reloads, updates, icon, capture, screens-1, screens-2, screens-3]
     env:
       APK: apk/app.apk
       APK_NEXT: apk/app-next.apk
