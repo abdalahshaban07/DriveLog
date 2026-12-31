@@ -471,7 +471,7 @@ export class ReminderSource {
         channel: 'backup',
         fireOn,
         expireOn: addDays(fireOn, 6),
-        url: '/settings',
+        url: '/settings/data',
         action: 'send-backup',
         text: () => ({
           title: this.i18n.t('notify.backup.title'),

@@ -61,7 +61,7 @@ async function reopen(page: Page): Promise<void> {
 
 /** Turns one part off by its own switch. */
 async function turnOff(page: Page, part: string): Promise<void> {
-  await open(page, '/settings');
+  await open(page, '/settings/occasions');
   const toggle = page.locator(`#occasion-${part}`);
   await expect(toggle).toBeChecked();
   await toggle.evaluate((el: HTMLInputElement) => el.click());

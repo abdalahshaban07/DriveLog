@@ -144,7 +144,7 @@ test.describe('Fuel range predictor', () => {
   for (const how of ['double tap', 'tab in'] as const) {
     test(`a new odometer reading replaces the old one and moves the range (${how})`, async ({ page }) => {
       await ensureSampleCar(page);
-      await page.goto('/settings');
+      await page.goto('/settings/car');
       await dismissWhatsNewIfOpen(page);
       await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
       const odometer = page.getByLabel('صحّح العداد');

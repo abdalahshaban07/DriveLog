@@ -35,7 +35,16 @@ const CONTACT_TOPICS: readonly {
 ];
 
 export type FaqGroupId = 'data' | 'log' | 'care' | 'look';
-export type FaqGo = 'settings' | 'fillUp' | 'maint' | 'around' | 'assistant' | 'vault';
+export type FaqGo =
+  | 'data'
+  | 'car'
+  | 'reminders'
+  | 'look'
+  | 'fillUp'
+  | 'maint'
+  | 'around'
+  | 'assistant'
+  | 'vault';
 
 export type FaqItem = {
   q: MsgKey;
@@ -53,7 +62,10 @@ const FAQ_GROUPS: readonly { id: FaqGroupId; labelKey: MsgKey }[] = [
 ];
 
 const FAQ_GO: Record<FaqGo, { labelKey: MsgKey; link: string }> = {
-  settings: { labelKey: 'help.go.settings', link: '/settings' },
+  data: { labelKey: 'help.go.settings', link: '/settings/data' },
+  car: { labelKey: 'help.go.settings', link: '/settings/car' },
+  reminders: { labelKey: 'help.go.settings', link: '/settings/reminders' },
+  look: { labelKey: 'help.go.settings', link: '/settings/look' },
   fillUp: { labelKey: 'help.go.fillUp', link: '/fill-up' },
   maint: { labelKey: 'help.go.maint', link: '/maintenance' },
   around: { labelKey: 'help.go.around', link: '/around' },
@@ -67,21 +79,21 @@ const HELP_FAQ: readonly FaqItem[] = [
     a: 'help.a.data',
     group: 'data',
     steps: ['help.s.data.1', 'help.s.data.2'],
-    go: 'settings',
+    go: 'data',
   },
   {
     q: 'help.q.backup',
     a: 'help.a.backup',
     group: 'data',
     steps: ['help.s.backup.1', 'help.s.backup.2'],
-    go: 'settings',
+    go: 'data',
   },
   {
     q: 'help.q.reset',
     a: 'help.a.reset',
     group: 'data',
     steps: ['help.s.reset.1', 'help.s.reset.2'],
-    go: 'settings',
+    go: 'data',
   },
   {
     q: 'help.q.fillUp',
@@ -95,7 +107,7 @@ const HELP_FAQ: readonly FaqItem[] = [
     a: 'help.a.tank',
     group: 'log',
     steps: ['help.s.tank.1', 'help.s.tank.2'],
-    go: 'settings',
+    go: 'car',
   },
   {
     q: 'help.q.maint',
@@ -109,7 +121,7 @@ const HELP_FAQ: readonly FaqItem[] = [
     a: 'help.a.reminders',
     group: 'care',
     steps: ['help.s.remind.1', 'help.s.remind.2'],
-    go: 'settings',
+    go: 'reminders',
   },
   {
     q: 'help.q.vault',
@@ -130,7 +142,7 @@ const HELP_FAQ: readonly FaqItem[] = [
     a: 'help.a.appearance',
     group: 'look',
     steps: ['help.s.look.1', 'help.s.look.2'],
-    go: 'settings',
+    go: 'look',
   },
   {
     q: 'help.q.around',

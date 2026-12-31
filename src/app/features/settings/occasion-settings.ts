@@ -40,7 +40,8 @@ const HINTS: Partial<Record<OccasionPart, MsgKey>> = {
   `,
   styleUrl: './settings.scss',
   styles: `
-    label.line {
+    :host {
+      display: block;
       padding-block: var(--space-2);
     }
     .line__text {

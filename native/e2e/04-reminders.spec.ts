@@ -9,7 +9,7 @@ test('turning reminders on tells about what is already due', async ({ app }) => 
   const page = await app.open();
   // The sample car's odometer reads 45540, so its oil is 40 km late.
   await app.change('maintenance', 'sample-maint-oil-2', { dueKm: 45500 });
-  await page.goto('https://localhost/settings');
+  await page.goto('https://localhost/settings/reminders');
   await page.locator('[aria-labelledby="settings-reminders"]').check({ force: true });
   await app.tap(/^Allow$/);
   await expect(page.locator('app-reminder-settings')).toBeVisible();

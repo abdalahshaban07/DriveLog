@@ -14,7 +14,7 @@ import {
 const LOOKS = Object.keys(LOOK_LABELS) as (keyof typeof LOOK_LABELS)[];
 const THEMES = Object.keys(THEME_LABELS) as (keyof typeof THEME_LABELS)[];
 
-const PAGES = ['/', '/fuel', '/maintenance', '/history/fill-ups', '/more', '/settings'];
+const PAGES = ['/', '/fuel', '/maintenance', '/history/fill-ups', '/more', '/settings', '/settings/reminders'];
 
 /** Pages whose fixed docks must clear the bottom nav. */
 const DOCKS: Record<string, string> = {

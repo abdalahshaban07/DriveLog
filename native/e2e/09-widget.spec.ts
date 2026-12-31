@@ -8,7 +8,7 @@ const providers = `dumpsys appwidget | grep -A6 '${PKG}/' || true`;
 test('the widget is added from Settings, and its button logs a fill-up', async ({ app }) => {
   const page = await app.launch();
   expect(app.sh(providers)).toContain('CarWidget');
-  await page.goto(`${HOST}/settings`);
+  await page.goto(`${HOST}/settings/phone`);
   // Also for someone who keeps the reminders off, as here.
   await expect(page.locator('app-reminder-settings')).toHaveCount(0);
   await expect(page.locator('#season-icon')).toBeAttached({ timeout: 60_000 });

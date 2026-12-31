@@ -19,7 +19,7 @@ const HOME_OF: Record<ReminderChannel, string> = {
   odometer: '/settings#odometer',
   prices: '/',
   summary: '/',
-  backup: '/settings',
+  backup: '/settings/data',
   updates: '/',
 };
 
@@ -106,7 +106,7 @@ export async function showTest(title: string, body: string): Promise<void> {
         body,
         channelId: 'dues',
         isExactNotification: false,
-        extra: { url: '/settings' },
+        extra: { url: '/settings/reminders' },
         schedule: { at: new Date(Date.now() + 10_000), allowWhileIdle: true },
       },
     ],

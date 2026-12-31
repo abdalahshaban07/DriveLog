@@ -161,6 +161,12 @@ export const routes: Routes = [
     canActivate: [setupGuard],
   },
   {
+    path: 'settings/:section',
+    loadComponent: () =>
+      import('./features/settings/settings').then((m) => m.SettingsPage),
+    canActivate: [setupGuard],
+  },
+  {
     path: 'help',
     loadComponent: () =>
       import('./features/support/support').then((m) => m.SupportPage),

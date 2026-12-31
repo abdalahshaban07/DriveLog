@@ -7,15 +7,16 @@ import {
   Injector,
   signal,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { filter } from 'rxjs';
+import { filter, map } from 'rxjs';
 import { isNative } from '../../core/platform';
 import { isAssistantOnline } from '../../data/assistant';
 import { Db } from '../../data/db';
 import { listCurrencyOptions, validCurrency } from '../../domain/currencies';
 import { TANK_MAX, TANK_MIN } from '../../domain/fill-up-distance';
 import { odometerInputValue } from '../../domain/odometer';
+import { OCCASION_PARTS, occasionOn } from '../../domain/occasions';
 import {
   decryptBackup,
   isEncryptedBackup,
@@ -42,6 +43,26 @@ import { PhoneScreenSettings } from './phone-screen-settings';
 import { ReminderSettings } from './reminder-settings';
 
 type DestructiveAction = 'removeCar' | 'startFresh';
+
+/** The parts of the settings, in the order of the menu. Each has its own page. */
+const SECTIONS = {
+  car: 'settings.vehicleSection',
+  look: 'settings.lookSection',
+  reminders: 'settings.notifySection',
+  occasions: 'settings.occasions',
+  phone: 'settings.phoneScreen',
+  assistant: 'settings.assistantSection',
+  data: 'settings.dataSection',
+} as const satisfies Record<string, MsgKey>;
+type Section = keyof typeof SECTIONS;
+
+interface MenuRow {
+  section: Section;
+  title: MsgKey;
+  /** How it is set now, so that most looks need no tap. */
+  now: string;
+  warn?: boolean;
+}
 
 const SOON_PRESETS = [
   { ratio: 0.1, labelKey: 'settings.soonThreshold.late' as MsgKey },
@@ -97,6 +118,26 @@ export class SettingsPage {
   readonly autoBackup = inject(AutoBackup);
 
   readonly native = isNative();
+  private readonly route = inject(ActivatedRoute);
+  /** Null on the menu itself. */
+  readonly section = toSignal(
+    this.route.paramMap.pipe(
+      map((params) => {
+        const asked = params.get('section') ?? '';
+        return Object.hasOwn(SECTIONS, asked) ? (asked as Section) : null;
+      }),
+    ),
+    { requireSync: true },
+  );
+  readonly titleKey = computed((): MsgKey => {
+    const section = this.section();
+    return section ? SECTIONS[section] : 'settings.title';
+  });
+  readonly menu = computed((): MenuRow[] =>
+    (Object.keys(SECTIONS) as Section[])
+      .filter((section) => section !== 'phone' || this.native)
+      .map((section) => ({ section, title: SECTIONS[section], ...this.now(section) })),
+  );
   readonly remindersLbl = 'settings-reminders';
   readonly assistantOnlineLbl = 'settings-assistant-online';
   readonly theme = computed(() => this.db.settings().theme);
@@ -171,19 +212,68 @@ export class SettingsPage {
   readonly showTankBanner = computed(() => this.db.car()?.tankCapacityLiters == null);
 
   constructor() {
-    // The odometer reminder lands here, ready to type.
+    // The odometer reminder lands here, ready to type. Its address is the one from before the
+    // settings had parts: reminders already waiting on phones carry it.
     const injector = inject(Injector);
-    inject(ActivatedRoute)
-      .fragment.pipe(
+    this.route.fragment
+      .pipe(
         filter((f) => f === 'odometer'),
         takeUntilDestroyed(),
       )
-      .subscribe(() =>
+      .subscribe(() => {
+        if (this.section() !== 'car') {
+          void this.router.navigateByUrl('/settings/car#odometer', { replaceUrl: true });
+          return;
+        }
         afterNextRender(
           () => document.querySelector<HTMLInputElement>('#odometer input')?.focus(),
           { injector },
-        ),
-      );
+        );
+      });
+  }
+
+  private now(section: Section): { now: string; warn?: boolean } {
+    const settings = this.db.settings();
+    const onOff = (on: boolean) => this.i18n.t(on ? 'settings.isOn' : 'settings.isOff');
+    const list = (...parts: (string | undefined)[]) =>
+      parts.filter((part) => part).join(this.i18n.language() === 'ar' ? '، ' : ', ');
+    switch (section) {
+      case 'car': {
+        if (this.showTankBanner()) return { now: this.i18n.t('settings.noTank'), warn: true };
+        const car = this.db.car();
+        return {
+          now: list(car?.plate, this.i18n.formatUnit(car?.currentOdometer ?? 0, 'common.km', 0)),
+        };
+      }
+      case 'look':
+        return {
+          now: list(
+            this.i18n.t(`settings.theme.${settings.theme}`),
+            this.i18n.t(`settings.look.${settings.look}`),
+            this.i18n.t(`settings.lang.${this.i18n.language()}`),
+            this.currency(),
+          ),
+        };
+      case 'reminders':
+        return { now: onOff(this.remindersEnabled()) };
+      case 'occasions': {
+        const on = OCCASION_PARTS.filter((part) => occasionOn(settings, part)).length;
+        const all = OCCASION_PARTS.length;
+        return { now: on && on < all ? this.i18n.t('settings.someOn', { on, all }) : onOff(on > 0) };
+      }
+      case 'phone':
+        return { now: this.i18n.t('settings.phoneNow') };
+      case 'assistant':
+        return { now: onOff(this.assistantOnline()) };
+      case 'data':
+        return this.autoBackup.overdue()
+          ? { now: this.i18n.t('backup.overdue'), warn: true }
+          : { now: `${this.i18n.t('backup.lastBackup')}: ${this.lastBackupLabel()}` };
+      default: {
+        const _never: never = section;
+        return _never;
+      }
+    }
   }
 
   notifyStatus(): string {

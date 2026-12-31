@@ -29,6 +29,13 @@ const ROUTES: readonly { path: string; key: MsgKey }[] = [
   { path: '/passport', key: 'features.passport.title' },
   { path: '/assistant', key: 'features.assistant.title' },
   { path: '/settings/features', key: 'settings.title' },
+  { path: '/settings/car', key: 'settings.vehicleSection' },
+  { path: '/settings/look', key: 'settings.lookSection' },
+  { path: '/settings/reminders', key: 'settings.notifySection' },
+  { path: '/settings/occasions', key: 'settings.occasions' },
+  { path: '/settings/phone', key: 'settings.phoneScreen' },
+  { path: '/settings/assistant', key: 'settings.assistantSection' },
+  { path: '/settings/data', key: 'settings.dataSection' },
   { path: '/settings', key: 'settings.title' },
   { path: '/more', key: 'nav.more' },
 ];

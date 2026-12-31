@@ -4,43 +4,12 @@
   margin-inline: auto;
 }
 
-.car-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  align-self: flex-start;
-  max-width: 100%;
-  margin: 0;
-  padding-block: 6px;
-  padding-inline: 8px 12px;
-  border-radius: 999px;
-  border: var(--border-width) solid var(--hairline);
-  background: var(--fill-surface);
-  box-shadow: var(--shadow-soft);
-  color: var(--text);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  line-height: 1.3;
-}
-
-.car-chip__dot {
-  flex-shrink: 0;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--ok);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--ok) 18%, transparent);
-}
-
 .group {
   display: grid;
   gap: var(--space-2);
 }
 
 .group__label {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-2);
   margin: 0;
   padding-inline: 2px;
   color: var(--muted);
@@ -54,39 +23,64 @@
   text-transform: uppercase;
 }
 
-.panel {
+.tiles,
+.list {
   display: grid;
-  gap: 2px;
-  padding: 6px;
-  border-radius: calc(var(--radius) + 8px);
+}
+
+.tiles {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.list {
+  padding: 4px;
+}
+
+.list,
+.tiles .line {
   border: var(--border-width) solid color-mix(in srgb, var(--hairline) 85%, transparent);
+  border-radius: calc(var(--radius) + 6px);
   background: var(--fill-surface);
   box-shadow: var(--plate-shadow);
 }
 
-.panel--tiles {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-2);
-  padding: 0;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-}
-
 .line {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: var(--space-3);
-  min-height: 60px;
-  margin: 0;
-  padding: 10px var(--space-3);
-  border-radius: calc(var(--radius) + 2px);
   color: inherit;
   text-decoration: none;
   transition:
     background var(--motion) var(--ease),
     transform var(--motion-fast) var(--ease-out);
+}
+
+.line strong {
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+/* The icon over its name. The names start on one line, whether they take one or two. */
+.tiles .line {
+  align-content: start;
+  justify-items: center;
+  gap: var(--space-2);
+  min-height: 98px;
+  padding: var(--space-3) 6px;
+  text-align: center;
+}
+
+.tiles strong {
+  font-size: 0.875rem;
+  text-wrap: balance;
+}
+
+.list .line {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  min-height: 52px;
+  padding-inline: var(--space-2) var(--space-3);
+  border-radius: calc(var(--radius) + 2px);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -99,42 +93,21 @@
   transform: scale(0.985);
 }
 
-.panel--tiles .line {
-  grid-template-columns: auto minmax(0, 1fr);
-  min-height: 64px;
-  border: var(--border-width) solid color-mix(in srgb, var(--hairline) 85%, transparent);
-  background: var(--fill-surface);
-  box-shadow: var(--plate-shadow);
-}
-
-/* An odd last tile takes the whole row. */
-.panel--tiles > :last-child:nth-child(odd) {
-  grid-column: 1 / -1;
-}
-
 .mark {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: calc(var(--radius) + 4px);
-  background: color-mix(in srgb, var(--fuel) 16%, var(--fill-well));
-  color: color-mix(in srgb, var(--fuel) 74%, var(--text));
+  width: 40px;
+  height: 40px;
+  border-radius: calc(var(--radius) + 2px);
+  background: color-mix(in srgb, var(--fuel) 14%, var(--fill-well));
+  color: color-mix(in srgb, var(--fuel) 70%, var(--text));
 }
 
-.mark[data-tone='mint'] {
-  background: color-mix(in srgb, var(--mint) 18%, var(--fill-well));
-  color: color-mix(in srgb, var(--mint) 62%, var(--text));
-}
-
-.mark[data-tone='stop'] {
-  background: color-mix(in srgb, var(--stop) 16%, var(--fill-well));
-  color: color-mix(in srgb, var(--stop) 72%, var(--text));
-}
-
-.mark[data-tone='ink'] {
-  background: var(--fill-well);
-  color: var(--text);
+.list .mark {
+  width: 36px;
+  height: 36px;
+  background: transparent;
+  color: var(--muted);
 }
 
 .mark svg {
@@ -145,25 +118,6 @@
   stroke-width: 1.7;
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-
-.line__text {
-  display: grid;
-  gap: var(--space-2);
-  min-width: 0;
-}
-
-.line__text strong {
-  font-weight: 700;
-  line-height: 1.25;
-}
-
-.line__hint {
-  color: var(--muted);
-  font-size: 0.8125rem;
-  font-weight: 500;
-  line-height: 1.35;
-  text-wrap: pretty;
 }
 
 .line__go {
@@ -183,32 +137,10 @@
 :host-context([data-theme='contrast']) .mark {
   background: var(--surface);
   color: var(--text);
-  border-color: var(--text);
-}
-
-:host-context([data-theme='contrast']) .car-chip__dot {
-  background: var(--text);
-  box-shadow: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .line:active {
     transform: none;
-  }
-}
-
-@media (max-width: 374px) {
-  .panel--tiles .line {
-    gap: var(--space-2);
-    padding-inline: var(--space-2);
-  }
-
-  .panel--tiles .mark {
-    width: 34px;
-    height: 34px;
-  }
-
-  .panel--tiles strong {
-    font-size: 0.9rem;
   }
 }

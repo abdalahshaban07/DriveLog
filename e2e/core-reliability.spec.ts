@@ -12,7 +12,7 @@ async function prepare(page: Page) {
   await ensureEnglishUi(page);
 }
 async function exportData(page: Page) {
-  await page.goto('/settings');
+  await page.goto('/settings/data');
   await dismissWhatsNewIfOpen(page);
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export backup', exact: true }).click();
@@ -66,7 +66,7 @@ test('backup replace and repeated merge round-trip all sample ledgers without du
   await page.locator('app-numeric-field').nth(1).locator('input').fill('9999');
   await page.getByRole('button', { name: 'Save record correction', exact: true }).click();
   await expect(page.locator('.maint-form__edit')).toHaveCount(0);
-  await page.goto('/settings');
+  await page.goto('/settings/data');
   await importData(page, original, 'replace');
   expect(records(await exportData(page))).toEqual(expected);
   await importData(page, original, 'merge');

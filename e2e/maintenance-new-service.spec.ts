@@ -93,7 +93,7 @@ test('correction updates the original without duplicating an expense', async ({ 
 
 test('Arabic mobile edit and new-service views remain readable', async ({ page }) => {
   const old = await prepare(page);
-  await page.goto('/settings');
+  await page.goto('/settings/look');
   await pickLanguage(page, 'ar');
   await page.goto('/maintenance?id=' + old.id);
   await dismissWhatsNewIfOpen(page);
@@ -227,7 +227,7 @@ test('upcoming starts a fresh service and updates home/dues without losing the l
   await page.goto('/maintenance');
   await expect(page.locator('.maint-due--late').filter({hasText:'Engine oil'})).toHaveCount(0);
   await expect(page.locator('.maint-due').filter({hasText:'Engine oil'})).toHaveCount(1);
-  await page.goto('/settings');
+  await page.goto('/settings/look');
   await pickLanguage(page, 'ar');
   await page.goto('/upcoming');
   await page.waitForTimeout(700);
