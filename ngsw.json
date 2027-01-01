@@ -1,6 +1,6 @@
 {
   "configVersion": 1,
-  "timestamp": 1798741401435,
+  "timestamp": 1798800574991,
   "index": "/DriveLog/index.html",
   "assetGroups": [
     {
@@ -291,8 +291,8 @@
     "/DriveLog/chunk-qrI5DTdO.js": "5594efad3592e639dee255833e08d699461fe857",
     "/DriveLog/chunk-reJJFi5y.js": "f4e74fa7232f3646bd7270453065ca8b64290f52",
     "/DriveLog/chunk-uJZrgTOq.js": "e498d0177319974383f522a1d091df542730cac0",
-    "/DriveLog/data/eg-areas.json": "d1a67684c742c149d4f61bc7d35281c804fbbcca",
-    "/DriveLog/data/eg-stations.json": "3872e58a88a0da9b8490cdb7c0ae7d23f853fdf6",
+    "/DriveLog/data/eg-areas.json": "6d6ab3d720af3809431e927e1fa99c1c2ba7a03a",
+    "/DriveLog/data/eg-stations.json": "386d94aaca78f8eac661116183f55b98cfa679a2",
     "/DriveLog/drivelog-sw.js": "7a0040e0042446a252df56cd7e8bf2d6c73dc251",
     "/DriveLog/favicon.ico": "f4fea03297dd6dbf73486a3e2ca27f15f89204cd",
     "/DriveLog/icons/badge-96.png": "96f6cd4e7b7268993cdef80b42afaa7ad74504e1",
